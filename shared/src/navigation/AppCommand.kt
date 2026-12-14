@@ -20,6 +20,12 @@ sealed interface AppCommand {
 
     /** Lo mismo que el botón o el gesto de atrás: cierra la pantalla de detalle o vuelve a Conexión. */
     data object Back : AppCommand
+
+    /** Oculta la barra lateral o la vuelve a mostrar (⌃⌘S). */
+    data object ToggleSidebar : AppCommand
+
+    /** Cambia la barra lateral entre completa y solo iconos. */
+    data object ToggleSidebarIconsOnly : AppCommand
 }
 
 /** Aplica [command] a la pila de pantallas. */
@@ -33,5 +39,7 @@ internal fun MutableList<NavKey>.perform(command: AppCommand) {
         AppCommand.NewProfile -> if (lastOrNull() != Route.ProfileEditor(profileId = null)) add(Route.ProfileEditor(profileId = null))
         // Conexión es siempre la base: desde ella no hay a dónde volver (en el escritorio, atrás no cierra la app).
         AppCommand.Back -> if (size > 1) removeAt(lastIndex)
+        // No tocan la pila: los aplica App a la barra lateral.
+        AppCommand.ToggleSidebar, AppCommand.ToggleSidebarIconsOnly -> Unit
     }
 }

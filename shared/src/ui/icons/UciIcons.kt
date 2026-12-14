@@ -41,6 +41,7 @@ object UciIcons {
     val DragHandle: ImageVector @Composable get() = icon(Res.drawable.ic_drag_indicator)
     val File: ImageVector @Composable get() = icon(Res.drawable.ic_description)
     val Tune: ImageVector @Composable get() = icon(Res.drawable.ic_tune)
+    val Sidebar: ImageVector @Composable get() = icon(Res.drawable.ic_sidebar)
     val Logs: ImageVector @Composable get() = icon(Res.drawable.ic_data_object)
     val Badge: ImageVector @Composable get() = icon(Res.drawable.ic_badge)
     val Dns: ImageVector @Composable get() = icon(Res.drawable.ic_dns)

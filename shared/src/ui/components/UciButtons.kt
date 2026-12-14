@@ -31,6 +31,16 @@ import org.jetbrains.compose.resources.stringResource
 import org.uci.proxy.resources.Res
 import org.uci.proxy.resources.*
 import org.uci.proxy.theme.ProxyUciTheme
+import org.uci.proxy.theme.desktopIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.runtime.remember
 
 enum class UciButtonVariant {
     /** La acción principal de la pantalla: una sola por pantalla. */
@@ -62,18 +72,23 @@ fun UciButton(
 ) {
     val colors = ProxyUciTheme.colors
     val shape = MaterialTheme.shapes.medium
-    val padding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
+    // En el escritorio, del tamaño de los botones de macOS (unos 32 dp); en el móvil, el área de toque de 48 dp.
+    val desktopSize = ProxyUciTheme.desktop
+    val padding = if (desktopSize) PaddingValues(horizontal = 14.dp, vertical = 6.dp) else PaddingValues(horizontal = 20.dp, vertical = 12.dp)
+    val iconSize = if (desktopSize) 16.dp else 18.dp
     val clickable = enabled && !loading
     val loadingText = stringResource(Res.string.ui_loading)
     val loadingModifier = if (loading) Modifier.semantics { stateDescription = loadingText } else Modifier
-    val minSize = Modifier.defaultMinSize(minHeight = 48.dp)
+    val minSize = Modifier.defaultMinSize(minHeight = if (desktopSize) 32.dp else 48.dp)
+    val interaction = remember { MutableInteractionSource() }
+    val desktop = Modifier.desktopIndication(interaction, shape)
 
     val content: @Composable (Color) -> Unit = { tint ->
         if (loading) {
-            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = tint)
+            CircularProgressIndicator(modifier = Modifier.size(iconSize), strokeWidth = 2.dp, color = tint)
             Spacer(Modifier.width(ProxyUciTheme.spacing.sm))
         } else if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(icon, contentDescription = null, modifier = Modifier.size(iconSize))
             Spacer(Modifier.width(ProxyUciTheme.spacing.sm))
         }
         Text(text, style = MaterialTheme.typography.labelLarge)
@@ -82,9 +97,10 @@ fun UciButton(
     when (variant) {
         UciButtonVariant.Primary -> Button(
             onClick = onClick,
-            modifier = modifier.then(minSize).then(loadingModifier),
+            modifier = modifier.then(minSize).then(loadingModifier).then(desktop),
             enabled = clickable,
             shape = shape,
+            interactionSource = interaction,
             contentPadding = padding,
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
@@ -96,9 +112,10 @@ fun UciButton(
 
         UciButtonVariant.Secondary -> OutlinedButton(
             onClick = onClick,
-            modifier = modifier.then(minSize).then(loadingModifier),
+            modifier = modifier.then(minSize).then(loadingModifier).then(desktop),
             enabled = clickable,
             shape = shape,
+            interactionSource = interaction,
             contentPadding = padding,
             border = BorderStroke(1.dp, colors.controlBorder),
             colors = ButtonDefaults.outlinedButtonColors(
@@ -110,17 +127,19 @@ fun UciButton(
 
         UciButtonVariant.Text -> TextButton(
             onClick = onClick,
-            modifier = modifier.then(minSize).then(loadingModifier),
+            modifier = modifier.then(minSize).then(loadingModifier).then(desktop),
             enabled = clickable,
             shape = shape,
+            interactionSource = interaction,
             colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.primary),
         ) { content(MaterialTheme.colorScheme.primary) }
 
         UciButtonVariant.Danger -> OutlinedButton(
             onClick = onClick,
-            modifier = modifier.then(minSize).then(loadingModifier),
+            modifier = modifier.then(minSize).then(loadingModifier).then(desktop),
             enabled = clickable,
             shape = shape,
+            interactionSource = interaction,
             contentPadding = padding,
             border = BorderStroke(1.dp, colors.danger.copy(alpha = if (clickable) 0.5f else 0.2f)),
             colors = ButtonDefaults.outlinedButtonColors(
@@ -148,20 +167,57 @@ fun UciIconButton(
 ) {
     val colors = ProxyUciTheme.colors
     val tint = if (tone == UciTone.Neutral) MaterialTheme.colorScheme.onSurface else tone.colors().content
-    if (bordered) {
-        OutlinedIconButton(
-            onClick = onClick,
-            modifier = modifier.size(44.dp),
-            enabled = enabled,
-            shape = MaterialTheme.shapes.medium,
-            border = BorderStroke(1.dp, colors.controlBorder),
-            colors = IconButtonDefaults.outlinedIconButtonColors(containerColor = colors.control, contentColor = tint),
-        ) { Icon(icon, contentDescription, Modifier.size(20.dp)) }
-    } else {
-        IconButton(onClick = onClick, modifier = modifier, enabled = enabled) {
-            Box(Modifier.alpha(if (enabled) 1f else 0.4f), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription, Modifier.size(22.dp), tint = tint)
+    val interaction = remember { MutableInteractionSource() }
+    DesktopTooltip(contentDescription) {
+        if (bordered) {
+            val shape = MaterialTheme.shapes.medium
+            OutlinedIconButton(
+                onClick = onClick,
+                modifier = modifier.size(if (ProxyUciTheme.desktop) 32.dp else 44.dp).desktopIndication(interaction, shape),
+                enabled = enabled,
+                shape = shape,
+                border = BorderStroke(1.dp, colors.controlBorder),
+                colors = IconButtonDefaults.outlinedIconButtonColors(containerColor = colors.control, contentColor = tint),
+                interactionSource = interaction,
+            ) { Icon(icon, contentDescription, Modifier.size(if (ProxyUciTheme.desktop) 16.dp else 20.dp)) }
+        } else {
+            IconButton(
+                onClick = onClick,
+                modifier = (if (ProxyUciTheme.desktop) modifier.size(28.dp) else modifier).desktopIndication(interaction, CircleShape),
+                enabled = enabled,
+                interactionSource = interaction,
+            ) {
+                Box(Modifier.alpha(if (enabled) 1f else 0.4f), contentAlignment = Alignment.Center) {
+                    Icon(icon, contentDescription, Modifier.size(if (ProxyUciTheme.desktop) 18.dp else 22.dp), tint = tint)
+                }
             }
         }
     }
+}
+
+/**
+ * En el escritorio, [text] aparece al dejar el ratón encima de [content]: un botón de solo icono no dice qué hace hasta
+ * que se lee su tooltip, como en macOS. En el móvil no hay ratón y no se añade nada.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DesktopTooltip(
+    text: String,
+    anchor: TooltipAnchorPosition = TooltipAnchorPosition.Below,
+    content: @Composable () -> Unit,
+) {
+    if (!ProxyUciTheme.desktop) {
+        content()
+        return
+    }
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(anchor),
+        tooltip = {
+            PlainTooltip(containerColor = ProxyUciTheme.colors.control, contentColor = MaterialTheme.colorScheme.onSurface) {
+                Text(text, style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        state = rememberTooltipState(),
+        content = content,
+    )
 }

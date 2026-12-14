@@ -1,6 +1,9 @@
 package org.uci.proxy.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.Arrangement
+import org.uci.proxy.navigation.SidebarState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -66,6 +69,8 @@ fun UciTopBar(
 ) {
     TopAppBar(
         modifier = modifier,
+        // En el escritorio, una cabecera más baja (como la barra de herramientas de una ventana de macOS).
+        expandedHeight = if (ProxyUciTheme.desktop) 52.dp else TopAppBarDefaults.TopAppBarExpandedHeight,
         title = {
             Column {
                 Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
@@ -147,7 +152,7 @@ fun <K> UciNavigationRail(
 }
 
 @Composable
-private fun <K> NavIcon(item: UciNavItem<K>) {
+private fun <K> NavIcon(item: UciNavItem<K>, modifier: Modifier = Modifier) {
     val count = item.badge
     if (count != null && count > 0) {
         BadgedBox(
@@ -156,14 +161,15 @@ private fun <K> NavIcon(item: UciNavItem<K>) {
                     Text(if (count > 99) "99+" else count.toString(), style = ProxyUciTheme.mono.badge)
                 }
             },
-        ) { Icon(item.icon, contentDescription = null) }
+        ) { Icon(item.icon, contentDescription = null, modifier = modifier) }
     } else {
-        Icon(item.icon, contentDescription = null)
+        Icon(item.icon, contentDescription = null, modifier = modifier)
     }
 }
 
 /** Ancho a partir del cual se usa la barra lateral en lugar de la inferior. */
 internal val WideLayoutBreakpoint = 600.dp
+
 
 /**
  * Estructura de las pantallas principales: barra inferior en móvil y barra lateral cuando la ventana es ancha
@@ -174,6 +180,10 @@ internal val WideLayoutBreakpoint = 600.dp
  *
  * [topInset] es el alto que ocupa encima la barra de título del sistema cuando la ventana dibuja por debajo de ella
  * (escritorio en macOS): el fondo de la barra lateral sube hasta arriba, pero sus botones y el contenido empiezan debajo.
+ *
+ * En el escritorio la navegación es la barra lateral de [DesktopNavigationScaffold]: [sidebar] dice cómo se ve y
+ * [onSidebarChange] recibe cada cambio que pide la persona (ocultarla, plegarla, cambiar su ancho). Con
+ * [nativeSidebarToggle], el botón para ocultarla es el de la barra de título de macOS y no se dibuja otro.
  */
 @Composable
 fun <K> UciNavigationScaffold(
@@ -183,9 +193,16 @@ fun <K> UciNavigationScaffold(
     modifier: Modifier = Modifier,
     showNavigation: Boolean = true,
     topInset: Dp = 0.dp,
+    sidebar: SidebarState = SidebarState(),
+    onSidebarChange: ((SidebarState) -> SidebarState) -> Unit = {},
+    nativeSidebarToggle: Boolean = false,
     content: @Composable (wide: Boolean) -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
+        if (ProxyUciTheme.desktop) {
+            DesktopNavigationScaffold(items, selected, onSelect, showNavigation, topInset, maxWidth, sidebar, onSidebarChange, nativeSidebarToggle, content)
+            return@BoxWithConstraints
+        }
         val wide = maxWidth >= WideLayoutBreakpoint
         if (wide) {
             Row(Modifier.fillMaxSize()) {

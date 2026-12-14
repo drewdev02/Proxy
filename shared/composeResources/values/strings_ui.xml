@@ -27,4 +27,9 @@
     <string name="nav_logs">Registros</string>
     <string name="nav_profiles">Perfiles</string>
     <string name="nav_settings">Ajustes</string>
+    <string name="ui_sidebar_hide">Ocultar barra lateral</string>
+    <string name="ui_sidebar_show">Mostrar barra lateral</string>
+    <string name="ui_sidebar_icons_only">Solo iconos</string>
+    <string name="ui_sidebar_icons_and_names">Iconos y nombres</string>
+    <string name="ui_sidebar_resize">Ancho de la barra lateral</string>
 </resources>

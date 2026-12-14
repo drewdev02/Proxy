@@ -8,6 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.platform.SystemFont
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.application
@@ -24,6 +28,20 @@ import org.uci.proxy.di.initKoin
 import org.uci.proxy.i18n.AppLanguageEnvironment
 import org.uci.proxy.i18n.AppLanguageSetting
 import org.uci.proxy.navigation.AppCommand
+import org.uci.proxy.navigation.SidebarSettings
+import org.uci.proxy.navigation.SidebarMode
+import org.jetbrains.compose.resources.stringResource
+import org.uci.proxy.resources.Res
+import org.uci.proxy.resources.ui_sidebar_hide
+import org.uci.proxy.resources.ui_sidebar_show
+import androidx.compose.ui.unit.dp
+import java.awt.EventQueue
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import java.awt.Dimension
 import java.nio.file.Files
 import kotlin.io.path.Path
@@ -31,6 +49,19 @@ import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.milliseconds
 
 private val WINDOW_SAVE_DELAY = 500.milliseconds
+
+/**
+ * En macOS, la letra del sistema (SF), la de Finder y Ajustes del Sistema. No se puede pedir por su nombre («SF Pro» no
+ * existe para las apps): se pide como `.AppleSystemUIFont`. En Windows se queda Inter, la letra de la app.
+ */
+@OptIn(ExperimentalTextApi::class)
+private val systemUiFont: FontFamily? = if (isMac) {
+    FontFamily(
+        listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { SystemFont(".AppleSystemUIFont", it) },
+    )
+} else {
+    null
+}
 
 @OptIn(FlowPreview::class)
 fun main(args: Array<String>) {
@@ -55,6 +86,7 @@ fun main(args: Array<String>) {
     val bounds = SavedWindowBounds(koin.get<KeyValueStore>())
     val tunnel = koin.get<TunnelShortcuts>()
     val language = koin.get<AppLanguageSetting>()
+    val sidebarSettings = koin.get<SidebarSettings>()
     // Del menú y de los atajos a la navegación de la app.
     val commands = MutableSharedFlow<AppCommand>(extraBufferCapacity = 8)
 
@@ -95,17 +127,47 @@ fun main(args: Array<String>) {
             }
         }
 
-        Window(onCloseRequest = closeWindow, visible = windowVisible, state = windowState, title = "ProxyUCI") {
-            val titleBarInset = remember {
+        Window(
+            onCloseRequest = closeWindow,
+            visible = windowVisible,
+            state = windowState,
+            title = "ProxyUCI",
+            // En Windows no hay barra de menús: el atajo de la barra lateral (Ctrl+Alt+S) se atiende aquí.
+            onPreviewKeyEvent = { event ->
+                val toggle = !isMac && event.type == KeyEventType.KeyDown && event.key == Key.S && event.isCtrlPressed && event.isAltPressed
+                if (toggle) commands.tryEmit(AppCommand.ToggleSidebar)
+                toggle
+            },
+        ) {
+            var titleBarInset by remember {
                 applyWindowIcon(window)
                 window.minimumSize = Dimension(SavedWindowBounds.MIN_WIDTH, SavedWindowBounds.MIN_HEIGHT)
-                blendTitleBar(window)
+                mutableStateOf(blendTitleBar(window))
             }
+            // macOS: el botón de la barra lateral, nativo, en la barra de título (ver MacToolbar.kt). Hasta que está
+            // puesto, y si no se pudo poner, la app dibuja el suyo dentro de la barra lateral.
+            var nativeSidebarToggle by remember { mutableStateOf(false) }
             if (isMac) {
                 AppLanguageEnvironment(chosenLanguage) {
+                    val sidebar by sidebarSettings.sidebar.collectAsState()
+                    val toggleLabel = stringResource(
+                        if (sidebar.mode == SidebarMode.HIDDEN) Res.string.ui_sidebar_show else Res.string.ui_sidebar_hide,
+                    )
+                    val toolbar = remember { MacSidebarToolbar(onToggle = { commands.tryEmit(AppCommand.ToggleSidebar) }) }
+                    LaunchedEffect(Unit) {
+                        toolbar.install(window.title, toggleLabel) { height ->
+                            // Llega desde el hilo de AppKit: el estado de Compose se cambia en el de la interfaz.
+                            EventQueue.invokeLater {
+                                titleBarInset = height.toFloat().dp
+                                nativeSidebarToggle = true
+                            }
+                        }
+                    }
+                    LaunchedEffect(toggleLabel) { toolbar.update(toggleLabel) }
                     MacMenuBar(
                         send = { commands.tryEmit(it) },
                         tunnel = tunnel,
+                        sidebar = sidebar,
                         onCloseWindow = closeWindow,
                         onMinimize = { windowState.isMinimized = true },
                     )
@@ -132,6 +194,9 @@ fun main(args: Array<String>) {
                 developerMode = System.getenv("PROXYUCI_DEV") == "1",
                 titleBarInset = titleBarInset,
                 commands = commands,
+                desktop = true,
+                uiFont = systemUiFont,
+                nativeSidebarToggle = nativeSidebarToggle,
             )
             // Solo para pruebas: avisa de que la ventana ya se compuso y sale. Un ejecutor de CI no tiene un
             // escritorio interactivo del que leer el título de la ventana, así que lo dice la propia app.
