@@ -22,4 +22,9 @@
     <string name="nav_logs">Logs</string>
     <string name="nav_profiles">Profiles</string>
     <string name="nav_settings">Settings</string>
+    <string name="ui_sidebar_hide">Hide Sidebar</string>
+    <string name="ui_sidebar_show">Show Sidebar</string>
+    <string name="ui_sidebar_icons_only">Icons Only</string>
+    <string name="ui_sidebar_icons_and_names">Icons and Names</string>
+    <string name="ui_sidebar_resize">Sidebar width</string>
 </resources>

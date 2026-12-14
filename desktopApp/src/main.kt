@@ -28,6 +28,13 @@ import org.uci.proxy.di.initKoin
 import org.uci.proxy.i18n.AppLanguageEnvironment
 import org.uci.proxy.i18n.AppLanguageSetting
 import org.uci.proxy.navigation.AppCommand
+import org.uci.proxy.navigation.SidebarSettings
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import java.awt.Dimension
 import java.nio.file.Files
 import kotlin.io.path.Path
@@ -72,6 +79,7 @@ fun main(args: Array<String>) {
     val bounds = SavedWindowBounds(koin.get<KeyValueStore>())
     val tunnel = koin.get<TunnelShortcuts>()
     val language = koin.get<AppLanguageSetting>()
+    val sidebarSettings = koin.get<SidebarSettings>()
     // Del menú y de los atajos a la navegación de la app.
     val commands = MutableSharedFlow<AppCommand>(extraBufferCapacity = 8)
 
@@ -112,7 +120,18 @@ fun main(args: Array<String>) {
             }
         }
 
-        Window(onCloseRequest = closeWindow, visible = windowVisible, state = windowState, title = "ProxyUCI") {
+        Window(
+            onCloseRequest = closeWindow,
+            visible = windowVisible,
+            state = windowState,
+            title = "ProxyUCI",
+            // En Windows no hay barra de menús: el atajo de la barra lateral (Ctrl+Alt+S) se atiende aquí.
+            onPreviewKeyEvent = { event ->
+                val toggle = !isMac && event.type == KeyEventType.KeyDown && event.key == Key.S && event.isCtrlPressed && event.isAltPressed
+                if (toggle) commands.tryEmit(AppCommand.ToggleSidebar)
+                toggle
+            },
+        ) {
             val titleBarInset = remember {
                 applyWindowIcon(window)
                 window.minimumSize = Dimension(SavedWindowBounds.MIN_WIDTH, SavedWindowBounds.MIN_HEIGHT)
@@ -120,9 +139,11 @@ fun main(args: Array<String>) {
             }
             if (isMac) {
                 AppLanguageEnvironment(chosenLanguage) {
+                    val sidebar by sidebarSettings.sidebar.collectAsState()
                     MacMenuBar(
                         send = { commands.tryEmit(it) },
                         tunnel = tunnel,
+                        sidebar = sidebar,
                         onCloseWindow = closeWindow,
                         onMinimize = { windowState.isMinimized = true },
                     )

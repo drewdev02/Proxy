@@ -14,6 +14,8 @@ import org.slf4j.LoggerFactory
 import org.uci.proxy.connection.TunnelShortcuts
 import org.uci.proxy.core.port.TunnelState
 import org.uci.proxy.navigation.AppCommand
+import org.uci.proxy.navigation.SidebarMode
+import org.uci.proxy.navigation.SidebarState
 import org.uci.proxy.resources.Res
 import org.uci.proxy.resources.*
 import java.awt.Desktop
@@ -28,11 +30,12 @@ import java.net.URI
 
 private const val PROJECT_PAGE = "https://github.com/drewdev02/Proxy"
 
-/** Los menús de la app, con los atajos que espera quien usa un Mac (⌘1…⌘4, ⌘N, ⌘[, ⌘W, ⌘M). */
+/** Los menús de la app, con los atajos que espera quien usa un Mac (⌘1…⌘4, ⌘N, ⌘[, ⌃⌘S, ⌘W, ⌘M). */
 @Composable
 internal fun FrameWindowScope.MacMenuBar(
     send: (AppCommand) -> Unit,
     tunnel: TunnelShortcuts,
+    sidebar: SidebarState,
     onCloseWindow: () -> Unit,
     onMinimize: () -> Unit,
 ) {
@@ -62,6 +65,13 @@ internal fun FrameWindowScope.MacMenuBar(
             Item(stringResource(Res.string.nav_settings), shortcut = command(Key.Four)) { send(AppCommand.ShowSettings) }
             Separator()
             Item(stringResource(Res.string.menu_back), shortcut = command(Key.LeftBracket)) { send(AppCommand.Back) }
+            Separator()
+            // ⌃⌘S es el atajo de macOS para la barra lateral (Finder, Mail, Notas).
+            Item(
+                stringResource(if (sidebar.mode == SidebarMode.HIDDEN) Res.string.ui_sidebar_show else Res.string.ui_sidebar_hide),
+                shortcut = KeyShortcut(Key.S, ctrl = true, meta = true),
+            ) { send(AppCommand.ToggleSidebar) }
+            CheckboxItem(stringResource(Res.string.ui_sidebar_icons_only), checked = sidebar.iconsOnly) { send(AppCommand.ToggleSidebarIconsOnly) }
         }
         Menu(stringResource(Res.string.menu_window)) {
             Item(stringResource(Res.string.menu_minimize), shortcut = command(Key.M), onClick = onMinimize)

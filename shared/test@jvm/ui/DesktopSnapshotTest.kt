@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
+import org.uci.proxy.navigation.SidebarMode
+import org.uci.proxy.navigation.SidebarState
 import org.uci.proxy.ui.catalog.CatalogSection
 import org.uci.proxy.ui.catalog.CatalogSectionView
 import org.uci.proxy.ui.components.UciButton
@@ -24,19 +26,19 @@ import org.uci.proxy.ui.icons.UciIcons
 import kotlin.test.Test
 
 /**
- * El aspecto propio de la app de escritorio (ver [org.uci.proxy.theme.ProxyUciTheme]): la barra lateral, ancha y en
- * iconos, y el anillo de foco que deja el tabulador. El resto de capturas son las del móvil y no cambian.
+ * El aspecto propio de la app de escritorio (ver [org.uci.proxy.theme.ProxyUciTheme]): la barra lateral en sus estados
+ * (completa, más ancha, en iconos, oculta y en una ventana estrecha) y el anillo de foco que deja el tabulador. El resto de capturas son las del móvil y no cambian.
  */
 class DesktopSnapshotTest {
     @Composable
-    private fun scaffold() {
+    private fun scaffold(sidebar: SidebarState = SidebarState()) {
         val items = listOf(
             UciNavItem("connection", "Conexión", UciIcons.Shield),
             UciNavItem("logs", "Registros", UciIcons.Logs, badge = 3),
             UciNavItem("profiles", "Perfiles", UciIcons.Badge),
             UciNavItem("settings", "Ajustes", UciIcons.Tune),
         )
-        UciNavigationScaffold(items, selected = "profiles", onSelect = {}, topInset = 28.dp) {
+        UciNavigationScaffold(items, selected = "profiles", onSelect = {}, topInset = 28.dp, sidebar = sidebar) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Contenido") }
         }
     }
@@ -46,6 +48,9 @@ class DesktopSnapshotTest {
         val snapshots = Snapshots("desktop")
         snapshots.check("sidebar-wide", widthDp = 900, heightDp = 300, desktop = true) { scaffold() }
         snapshots.check("sidebar-compact", widthDp = 600, heightDp = 300, desktop = true) { scaffold() }
+        snapshots.check("sidebar-icons", widthDp = 900, heightDp = 300, desktop = true) { scaffold(SidebarState(mode = SidebarMode.ICONS)) }
+        snapshots.check("sidebar-hidden", widthDp = 900, heightDp = 300, desktop = true) { scaffold(SidebarState(mode = SidebarMode.HIDDEN)) }
+        snapshots.check("sidebar-wider", widthDp = 900, heightDp = 300, desktop = true) { scaffold(SidebarState(width = 260)) }
         snapshots.check("button-focused", widthDp = 420, desktop = true) {
             val focus = remember { FocusRequester() }
             LaunchedEffect(Unit) { focus.requestFocus() }
