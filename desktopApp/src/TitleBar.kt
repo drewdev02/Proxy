@@ -8,6 +8,8 @@ import com.sun.jna.platform.win32.WinDef
 import com.sun.jna.ptr.IntByReference
 import org.slf4j.LoggerFactory
 import java.awt.Color
+import java.awt.Taskbar
+import javax.imageio.ImageIO
 import javax.swing.JFrame
 
 /*
@@ -36,7 +38,26 @@ private val isWindows = System.getProperty("os.name").orEmpty().lowercase().star
  * oscuro como la app, aunque el equipo esté en claro.
  */
 fun prepareSystemAppearance() {
-    if (isMac) System.setProperty("apple.awt.application.appearance", "NSAppearanceNameDarkAqua")
+    if (isMac) {
+        System.setProperty("apple.awt.application.appearance", "NSAppearanceNameDarkAqua")
+        setDevelopmentDockIcon()
+    }
+}
+
+/**
+ * Sin empaquetar (`./kotlin run`) el Dock mostraría el icono de Java. Empaquetada, el icono es el del `.icns` de
+ * ProxyUCI.app y no se toca.
+ */
+private fun setDevelopmentDockIcon() {
+    if (System.getProperty("jpackage.app-path") != null) return
+    try {
+        if (!Taskbar.isTaskbarSupported() || !Taskbar.getTaskbar().isSupported(Taskbar.Feature.ICON_IMAGE)) return
+        val icon = object {}.javaClass.getResource("/proxyuci-icon.png") ?: return
+        Taskbar.getTaskbar().iconImage = ImageIO.read(icon)
+    } catch (e: Exception) {
+        // Un icono genérico en desarrollo no impide nada.
+        LoggerFactory.getLogger("ProxyUCI").debug("No se pudo poner el icono del Dock: {}", e.message)
+    }
 }
 
 /** Integra la barra de título de [window] con la app. Devuelve el alto que la app debe dejar libre arriba. */

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!--
+    Icono de ProxyUCI: un túnel, arcos que se estrechan hacia una luz.
+    Sigue la rejilla de iconos de macOS: la placa mide 824 px dentro del lienzo de 1024, con esquinas redondeadas,
+    y el margen deja sitio a la sombra. tools/icons/build-icons.sh genera a partir de aquí el .icns y los PNG.
+  -->
+  <defs>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000000" flood-opacity="0.4"/>
+    </filter>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#111A2C"/>
+      <stop offset="1" stop-color="#05070C"/>
+    </linearGradient>
+    <radialGradient id="light" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#38BDF8" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#plate)" filter="url(#shadow)"/>
+  <rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="4"/>
+  <ellipse cx="512" cy="700" rx="150" ry="110" fill="url(#light)"/>
+  <!-- Los arcos se apagan hacia fuera. Son tonos sólidos (el cian ya mezclado con la placa al 30, 50 y 75 %) y no
+       transparencias: sips, con el que se generan los PNG, no aplica stroke-opacity. -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M252 760 V460 A260 260 0 0 1 772 460 V760" stroke="#194561" stroke-width="34"/>
+    <path d="M312 760 V520 A200 200 0 0 1 712 520 V760" stroke="#22688C" stroke-width="32"/>
+    <path d="M372 760 V580 A140 140 0 0 1 652 580 V760" stroke="#2D92C2" stroke-width="30"/>
+    <path d="M432 760 V640 A80 80 0 0 1 592 640 V760" stroke="#38BDF8" stroke-width="28"/>
+  </g>
+  <path d="M220 776 H804" stroke="#334155" stroke-width="12" stroke-linecap="round"/>
+</svg>
