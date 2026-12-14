@@ -88,6 +88,7 @@ fun main(args: Array<String>) {
     val readyFile = EngineArguments.value(args.toList(), EngineArguments.READY_FILE)
     if (readyFile != null) reportUncaughtErrorsTo("$readyFile.error")
 
+    TestState.configure(args.toList())
     // Windows: la identidad de ProxyUCI, antes de crear ninguna ventana (ver WindowsAppIdentity).
     WindowsAppIdentity.apply()?.let { TestState.record("aumid", it) }
 
@@ -162,7 +163,7 @@ fun main(args: Array<String>) {
 
         // Solo para pruebas: una notificación por el mismo camino que las de verdad, para que el CI compruebe a quién se la
         // atribuye el sistema.
-        if (hasTray && System.getenv("PROXYUCI_TEST_NOTIFY") == "1") {
+        if (hasTray && TestState.notify) {
             LaunchedEffect(Unit) {
                 delay(TEST_NOTIFICATION_DELAY)
                 notices.post(DesktopNotice("ProxyUCI", "Notificación de prueba del CI."))

@@ -10,8 +10,8 @@
 # Y deja capturas de pantalla en -OutDir, para mirarlas en los artefactos del trabajo.
 #
 # La app se lanza sin privilegios con `runas /trustlevel:0x20000`: el ejecutor de CI es Administrador, y el arranque no
-# crea el acceso directo cuando corre elevado. Las variables de prueba (TestState.kt) se le pasan como variables de
-# entorno del usuario, que es lo que hereda un proceso lanzado así; se borran al terminar.
+# crea el acceso directo cuando corre elevado. Un proceso lanzado así no hereda las variables de entorno, así que el modo
+# de prueba (TestState.kt) se le pasa con argumentos: --test-state, --test-notify y --software-render.
 param(
     [Parameter(Mandatory)][string]$Exe,
     [string]$OutDir = $(Join-Path $(if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() }) "ui-test")
@@ -63,9 +63,8 @@ function StartUnelevated([string]$arguments) {
 }
 function Launchers { @(Get-Process ProxyUCI -ErrorAction SilentlyContinue) }
 
-$testVariables = @{ PROXYUCI_TEST_STATE = $state; PROXYUCI_TEST_NOTIFY = "1"; SKIKO_RENDER_API = "SOFTWARE_COMPAT" }
+$appArguments = "--test-state $state --test-notify --software-render"
 try {
-    foreach ($name in $testVariables.Keys) { [Environment]::SetEnvironmentVariable($name, $testVariables[$name], "User") }
     "Escritorio interactivo: $([Environment]::UserInteractive)"
 
     # 1. Identidad: la autoprueba sin privilegios (que además crea el acceso directo).
@@ -89,7 +88,7 @@ try {
 
     # 2. La app, como la abre una persona.
     Remove-Item $state -ErrorAction SilentlyContinue
-    StartUnelevated ""
+    StartUnelevated $appArguments
     $started = WaitFor { (LastValue "pantalla") -eq "Connection" } 120
     Check $started "la ventana se abre en Conexión"
     if (-not $started) { throw "La app no llegó a mostrar Conexión; estado: $(StateLines -join ' | ')" }
@@ -125,7 +124,7 @@ try {
 
     # 5. Una sola instancia: abrirla otra vez trae la primera delante y no deja dos.
     $before = (Launchers).Count
-    StartUnelevated ""
+    StartUnelevated $appArguments
     Check (WaitFor { (LastValue "mostrar") -eq "otra instancia" } 30) "abrirla otra vez se lo pide a la que ya está abierta"
     Start-Sleep -Seconds 3
     $after = (Launchers).Count
@@ -158,7 +157,6 @@ print('; '.join(mine) if mine else 'ninguna')
         Note "la app no llegó a enviar la notificación de prueba (¿sin bandeja?)"
     }
 } finally {
-    foreach ($name in $testVariables.Keys) { [Environment]::SetEnvironmentVariable($name, $null, "User") }
     Get-Process ProxyUCI, javaw -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     "--- estado anotado por la app"
     StateLines
