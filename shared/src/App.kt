@@ -43,6 +43,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.graphics.painter.Painter
+import org.uci.proxy.ui.components.LocalUciAppIcon
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import org.uci.proxy.navigation.AppCommand
@@ -65,6 +67,7 @@ fun App() = App(filePicker = null)
  * @param desktop la app de escritorio: barra lateral y controles que responden al ratón y al teclado (ver [ProxyUciTheme]).
  * @param uiFont la letra de la interfaz en lugar de Inter (en macOS, la del sistema).
  * @param nativeSidebarToggle el botón de la barra lateral ya está en la barra de título del sistema (macOS).
+ * @param appIcon el icono de la app, para las alertas del escritorio.
  */
 @Composable
 fun App(
@@ -76,8 +79,10 @@ fun App(
     desktop: Boolean = false,
     uiFont: FontFamily? = null,
     nativeSidebarToggle: Boolean = false,
+    appIcon: Painter? = null,
 ) = CompositionLocalProvider(
     LocalFilePicker provides filePicker,
+    LocalUciAppIcon provides appIcon,
     LocalAppCatalog provides appCatalog,
 ) {
     val languageSetting = koinInject<AppLanguageSetting>()

@@ -19,6 +19,10 @@ import org.uci.proxy.navigation.SidebarState
 import org.uci.proxy.ui.catalog.CatalogSection
 import org.uci.proxy.ui.catalog.CatalogSectionView
 import org.uci.proxy.ui.components.UciButton
+import org.uci.proxy.ui.components.DesktopAlertContent
+import org.uci.proxy.ui.components.LocalUciAppIcon
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import org.uci.proxy.ui.components.UciButtonVariant
 import org.uci.proxy.ui.components.UciNavItem
 import org.uci.proxy.ui.components.UciNavigationScaffold
@@ -51,6 +55,21 @@ class DesktopSnapshotTest {
         snapshots.check("sidebar-icons", widthDp = 900, heightDp = 300, desktop = true) { scaffold(SidebarState(mode = SidebarMode.ICONS)) }
         snapshots.check("sidebar-hidden", widthDp = 900, heightDp = 300, desktop = true) { scaffold(SidebarState(mode = SidebarMode.HIDDEN)) }
         snapshots.check("sidebar-wider", widthDp = 900, heightDp = 300, desktop = true) { scaffold(SidebarState(width = 260)) }
+        snapshots.check("alert", widthDp = 320, desktop = true) {
+            // El icono de la app lo pone la de escritorio; aquí, uno del sistema de iconos para ver dónde va.
+            CompositionLocalProvider(LocalUciAppIcon provides rememberVectorPainter(UciIcons.Shield)) {
+                Box(Modifier.padding(20.dp)) {
+                    DesktopAlertContent(
+                        title = "¿Eliminar «UCI Docente»?",
+                        message = "Se eliminan también su contraseña y lo guardado de Otro País. No se puede deshacer.",
+                        confirmLabel = "Eliminar",
+                        onConfirm = {},
+                        onDismiss = {},
+                        dismissLabel = "Cancelar",
+                    )
+                }
+            }
+        }
         snapshots.check("button-focused", widthDp = 420, desktop = true) {
             val focus = remember { FocusRequester() }
             LaunchedEffect(Unit) { focus.requestFocus() }

@@ -197,6 +197,7 @@ fun main(args: Array<String>) {
                 desktop = true,
                 uiFont = systemUiFont,
                 nativeSidebarToggle = nativeSidebarToggle,
+                appIcon = remember { appIconPainter() },
             )
             // Solo para pruebas: avisa de que la ventana ya se compuso y sale. Un ejecutor de CI no tiene un
             // escritorio interactivo del que leer el título de la ventana, así que lo dice la propia app.
