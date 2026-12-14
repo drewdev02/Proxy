@@ -24,6 +24,7 @@ import org.uci.proxy.connection.TunnelShortcuts
 import org.uci.proxy.core.port.KeyValueStore
 import org.uci.proxy.desktop.EngineArguments
 import org.uci.proxy.core.platform.JvmPlatformInfo
+import org.uci.proxy.core.platform.JvmAppDirectories
 import org.uci.proxy.di.initKoin
 import org.uci.proxy.i18n.AppLanguageEnvironment
 import org.uci.proxy.i18n.AppLanguageSetting
@@ -84,9 +85,16 @@ fun main(args: Array<String>) {
     val readyFile = EngineArguments.value(args.toList(), EngineArguments.READY_FILE)
     if (readyFile != null) reportUncaughtErrorsTo("$readyFile.error")
 
+    // Una sola instancia: si ya hay una, se le pide que se muestre y esta sale antes de abrir nada. Las pruebas con
+    // --ready-file no la usan, para no chocar con una app abierta en el mismo equipo.
+    val showRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
+    val platformInfo = JvmPlatformInfo.fromSystemProperties()
+    val instance = SingleInstance(JvmAppDirectories.fromSystem(platformInfo).dataDir)
+    if (readyFile == null && !instance.acquire { showRequests.tryEmit(Unit) }) exitProcess(0)
+
     prepareSystemAppearance()
     val koin = initKoin {
-        modules(desktopAppModule(JvmPlatformInfo.fromSystemProperties()))
+        modules(desktopAppModule(platformInfo))
     }.koin
     val bounds = SavedWindowBounds(koin.get<KeyValueStore>())
     val tunnel = koin.get<TunnelShortcuts>()
@@ -131,6 +139,13 @@ fun main(args: Array<String>) {
                 null -> Unit
             }
             action != null
+        }
+        // Otra instancia pidió mostrarse: se abre esta ventana y se trae delante.
+        LaunchedEffect(Unit) {
+            showRequests.collect {
+                TestState.record("mostrar", "otra instancia")
+                openWindow()
+            }
         }
         remember {
             if (isMac) installMacAppHandlers(onPreferences = { showSettings() }, onReopen = { openWindow() })
