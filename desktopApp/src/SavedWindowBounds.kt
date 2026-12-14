@@ -26,8 +26,8 @@ internal class SavedWindowBounds(
         val saved = KEYS.map { store.getString(it)?.toIntOrNull() }
         val (x, y, width, height) = saved
         val sizeOk = width != null && height != null && width >= MIN_WIDTH && height >= MIN_HEIGHT
-        size = if (sizeOk) DpSize(width!!.dp, height!!.dp) else DEFAULT_SIZE
-        position = if (sizeOk && x != null && y != null && onScreen(Rectangle(x, y, width!!, height!!))) {
+        size = if (sizeOk) DpSize(width.dp, height.dp) else DEFAULT_SIZE
+        position = if (sizeOk && x != null && y != null && onScreen(Rectangle(x, y, width, height))) {
             WindowPosition(x.dp, y.dp)
         } else {
             WindowPosition.PlatformDefault

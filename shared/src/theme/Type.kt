@@ -67,6 +67,28 @@ internal fun proxyUciTypography(inter: FontFamily) = Typography(
     labelSmall = style(inter, 11, 16, FontWeight.Medium, 0.02),
 )
 
+/**
+ * La escala del escritorio, con los tamaños de macOS: el texto normal a 13 pt (el de Finder o Ajustes del Sistema), los
+ * títulos a 17 y las etiquetas a 11. La del móvil es más grande porque se lee a más distancia y se toca con el dedo.
+ */
+internal fun proxyUciDesktopTypography(family: FontFamily) = Typography(
+    displayLarge = style(family, 34, 41, FontWeight.Bold, -0.02),
+    displayMedium = style(family, 28, 34, FontWeight.Bold, -0.02),
+    displaySmall = style(family, 24, 30, FontWeight.Bold, -0.01),
+    headlineLarge = style(family, 24, 30, FontWeight.SemiBold, -0.01),
+    headlineMedium = style(family, 20, 26, FontWeight.SemiBold, -0.01),
+    headlineSmall = style(family, 17, 22, FontWeight.SemiBold),
+    titleLarge = style(family, 17, 22, FontWeight.SemiBold),
+    titleMedium = style(family, 14, 19, FontWeight.SemiBold),
+    titleSmall = style(family, 13, 17, FontWeight.SemiBold),
+    bodyLarge = style(family, 14, 19, FontWeight.Normal),
+    bodyMedium = style(family, 13, 17, FontWeight.Normal),
+    bodySmall = style(family, 11, 14, FontWeight.Normal),
+    labelLarge = style(family, 13, 17, FontWeight.Medium),
+    labelMedium = style(family, 11, 14, FontWeight.Medium, 0.02),
+    labelSmall = style(family, 10, 13, FontWeight.Medium, 0.02),
+)
+
 /** Estilos monoespaciados del diseño, que Material 3 no tiene. */
 @Immutable
 data class ProxyUciMonoTypography(
@@ -85,6 +107,14 @@ internal fun proxyUciMonoTypography(mono: FontFamily) = ProxyUciMonoTypography(
     metricSmall = style(mono, 14, 18, FontWeight.Medium),
     code = style(mono, 13, 18, FontWeight.Normal),
     badge = style(mono, 11, 14, FontWeight.Medium, 0.04),
+)
+
+/** Los monoespaciados del escritorio, un punto por debajo, a juego con [proxyUciDesktopTypography]. */
+internal fun proxyUciDesktopMonoTypography(mono: FontFamily) = ProxyUciMonoTypography(
+    metricLarge = style(mono, 28, 32, FontWeight.SemiBold, -0.03),
+    metricSmall = style(mono, 13, 17, FontWeight.Medium),
+    code = style(mono, 12, 16, FontWeight.Normal),
+    badge = style(mono, 10, 13, FontWeight.Medium, 0.04),
 )
 
 /** Familias cargadas una sola vez por composición. */

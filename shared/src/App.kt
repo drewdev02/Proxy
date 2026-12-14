@@ -42,6 +42,7 @@ import org.uci.proxy.i18n.AppLanguageSetting
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.font.FontFamily
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import org.uci.proxy.navigation.AppCommand
@@ -61,6 +62,7 @@ fun App() = App(filePicker = null)
  * para no poner nada bajo sus botones.
  * @param commands órdenes de fuera de las pantallas (el menú de la app en el escritorio), que se aplican a la navegación.
  * @param desktop la app de escritorio: barra lateral y controles que responden al ratón y al teclado (ver [ProxyUciTheme]).
+ * @param uiFont la letra de la interfaz en lugar de Inter (en macOS, la del sistema).
  */
 @Composable
 fun App(
@@ -70,13 +72,14 @@ fun App(
     titleBarInset: Dp = 0.dp,
     commands: Flow<AppCommand> = emptyFlow(),
     desktop: Boolean = false,
+    uiFont: FontFamily? = null,
 ) = CompositionLocalProvider(
     LocalFilePicker provides filePicker,
     LocalAppCatalog provides appCatalog,
 ) {
     val languageSetting = koinInject<AppLanguageSetting>()
     val language by languageSetting.composeOverride.collectAsStateWithLifecycle()
-    ProxyUciTheme(desktop = desktop) {
+    ProxyUciTheme(desktop = desktop, uiFont = uiFont) {
         val backStack = rememberNavBackStack(routesConfiguration, Route.Connection)
         LaunchedEffect(commands, backStack) {
             commands.collect { backStack.perform(it) }

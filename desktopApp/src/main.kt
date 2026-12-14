@@ -8,6 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.platform.SystemFont
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.application
@@ -31,6 +35,19 @@ import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.milliseconds
 
 private val WINDOW_SAVE_DELAY = 500.milliseconds
+
+/**
+ * En macOS, la letra del sistema (SF), la de Finder y Ajustes del Sistema. No se puede pedir por su nombre («SF Pro» no
+ * existe para las apps): se pide como `.AppleSystemUIFont`. En Windows se queda Inter, la letra de la app.
+ */
+@OptIn(ExperimentalTextApi::class)
+private val systemUiFont: FontFamily? = if (isMac) {
+    FontFamily(
+        listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { SystemFont(".AppleSystemUIFont", it) },
+    )
+} else {
+    null
+}
 
 @OptIn(FlowPreview::class)
 fun main(args: Array<String>) {
@@ -133,6 +150,7 @@ fun main(args: Array<String>) {
                 titleBarInset = titleBarInset,
                 commands = commands,
                 desktop = true,
+                uiFont = systemUiFont,
             )
             // Solo para pruebas: avisa de que la ventana ya se compuso y sale. Un ejecutor de CI no tiene un
             // escritorio interactivo del que leer el título de la ventana, así que lo dice la propia app.

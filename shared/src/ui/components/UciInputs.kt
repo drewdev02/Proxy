@@ -30,6 +30,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -89,6 +92,32 @@ fun UciTextField(
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = ProxyUciTheme.colors.onSurfaceMuted)
+        if (ProxyUciTheme.desktop) {
+            DesktopFieldBox(
+                value = value,
+                onValueChange = onValueChange,
+                textStyle = if (mono) ProxyUciTheme.mono.metricSmall else MaterialTheme.typography.bodyMedium,
+                placeholder = placeholder,
+                leadingIcon = leadingIcon,
+                trailing = trailing,
+                isError = error != null,
+                enabled = enabled,
+                singleLine = singleLine,
+                keyboardOptions = keyboardOptions,
+                keyboardActions = keyboardActions,
+                visualTransformation = visualTransformation,
+                // La etiqueta visible está encima; los lectores de pantalla la oyen con el campo.
+                modifier = Modifier.semantics { contentDescription = label },
+            )
+            (error ?: supportingText)?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (error != null) ProxyUciTheme.colors.danger else ProxyUciTheme.colors.onSurfaceMuted,
+                )
+            }
+            return@Column
+        }
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
@@ -157,6 +186,25 @@ fun UciSearchField(
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    val clear: (@Composable () -> Unit)? = when {
+        query.isNotEmpty() -> {
+            { UciIconButton(UciIcons.Close, stringResource(Res.string.ui_search_clear), { onQueryChange("") }, bordered = false) }
+        }
+        else -> trailing
+    }
+    if (ProxyUciTheme.desktop) {
+        DesktopFieldBox(
+            value = query,
+            onValueChange = onQueryChange,
+            textStyle = MaterialTheme.typography.bodyMedium,
+            modifier = modifier.semantics { contentDescription = placeholder },
+            placeholder = placeholder,
+            leadingIcon = UciIcons.Search,
+            trailing = clear,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        )
+        return
+    }
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
@@ -165,12 +213,7 @@ fun UciSearchField(
         textStyle = MaterialTheme.typography.bodyMedium,
         placeholder = { Text(placeholder, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(UciIcons.Search, contentDescription = null, modifier = Modifier.size(20.dp)) },
-        trailingIcon = when {
-            query.isNotEmpty() -> {
-                { UciIconButton(UciIcons.Close, stringResource(Res.string.ui_search_clear), { onQueryChange("") }, bordered = false) }
-            }
-            else -> trailing
-        },
+        trailingIcon = clear,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         shape = MaterialTheme.shapes.medium,
         colors = fieldColors(),
@@ -191,10 +234,12 @@ fun UciSwitch(
     contentDescription: String? = null,
 ) {
     val c = ProxyUciTheme.colors
+    val described = if (contentDescription != null) modifier.semantics { this.contentDescription = contentDescription } else modifier
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
-        modifier = if (contentDescription != null) modifier.semantics { this.contentDescription = contentDescription } else modifier,
+        // En el escritorio, del tamaño de los de macOS (unos 39 × 24) en lugar de los 52 × 32 de Material.
+        modifier = if (ProxyUciTheme.desktop) described.scaledDown(DESKTOP_SWITCH_SCALE) else described,
         enabled = enabled,
         colors = SwitchDefaults.colors(
             checkedThumbColor = c.switchThumb,
@@ -207,6 +252,24 @@ fun UciSwitch(
             disabledUncheckedTrackColor = c.card,
         ),
     )
+}
+
+private const val DESKTOP_SWITCH_SCALE = 0.75f
+
+/**
+ * Dibuja el control a [factor] de su tamaño y ocupa también ese tamaño: el área que se pulsa se reduce con el dibujo.
+ * Sirve para los controles de Material que no tienen una talla más pequeña, como el interruptor.
+ */
+private fun Modifier.scaledDown(factor: Float) = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val width = (placeable.width * factor).roundToInt()
+    val height = (placeable.height * factor).roundToInt()
+    layout(width, height) {
+        placeable.placeWithLayer((width - placeable.width) / 2, (height - placeable.height) / 2) {
+            scaleX = factor
+            scaleY = factor
+        }
+    }
 }
 
 /** Casilla de verificación. Como el interruptor, suele ir dentro de una fila pulsable ([UciCheckboxRow]). */
@@ -241,14 +304,15 @@ fun <T> UciSegmentedControl(
     enabled: Boolean = true,
 ) {
     val c = ProxyUciTheme.colors
+    val desktop = ProxyUciTheme.desktop
     Row(
         modifier = modifier
             .fillMaxWidth()
             .background(c.card, MaterialTheme.shapes.medium)
             .border(1.dp, c.cardBorder, MaterialTheme.shapes.medium)
-            .padding(4.dp)
+            .padding(if (desktop) 3.dp else 4.dp)
             .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (desktop) 3.dp else 4.dp),
     ) {
         options.forEach { option ->
             val isSelected = option == selected
@@ -260,9 +324,12 @@ fun <T> UciSegmentedControl(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .background(if (isSelected) c.control else Color.Transparent, MaterialTheme.shapes.small)
+                    // Recortada a su forma: el velo del ratón en el escritorio sigue las esquinas.
+                    .clip(MaterialTheme.shapes.small)
+                    .background(if (isSelected) c.control else Color.Transparent)
                     .selectable(selected = isSelected, enabled = enabled, role = Role.RadioButton, onClick = { onSelect(option) })
-                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                    // En el escritorio, de la altura de un control de macOS; en el móvil, fácil de tocar.
+                    .padding(horizontal = 8.dp, vertical = if (desktop) 5.dp else 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

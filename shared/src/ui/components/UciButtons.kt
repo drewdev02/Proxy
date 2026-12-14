@@ -72,20 +72,23 @@ fun UciButton(
 ) {
     val colors = ProxyUciTheme.colors
     val shape = MaterialTheme.shapes.medium
-    val padding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
+    // En el escritorio, del tamaño de los botones de macOS (unos 32 dp); en el móvil, el área de toque de 48 dp.
+    val desktopSize = ProxyUciTheme.desktop
+    val padding = if (desktopSize) PaddingValues(horizontal = 14.dp, vertical = 6.dp) else PaddingValues(horizontal = 20.dp, vertical = 12.dp)
+    val iconSize = if (desktopSize) 16.dp else 18.dp
     val clickable = enabled && !loading
     val loadingText = stringResource(Res.string.ui_loading)
     val loadingModifier = if (loading) Modifier.semantics { stateDescription = loadingText } else Modifier
-    val minSize = Modifier.defaultMinSize(minHeight = 48.dp)
+    val minSize = Modifier.defaultMinSize(minHeight = if (desktopSize) 32.dp else 48.dp)
     val interaction = remember { MutableInteractionSource() }
     val desktop = Modifier.desktopIndication(interaction, shape)
 
     val content: @Composable (Color) -> Unit = { tint ->
         if (loading) {
-            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = tint)
+            CircularProgressIndicator(modifier = Modifier.size(iconSize), strokeWidth = 2.dp, color = tint)
             Spacer(Modifier.width(ProxyUciTheme.spacing.sm))
         } else if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(icon, contentDescription = null, modifier = Modifier.size(iconSize))
             Spacer(Modifier.width(ProxyUciTheme.spacing.sm))
         }
         Text(text, style = MaterialTheme.typography.labelLarge)
@@ -170,22 +173,22 @@ fun UciIconButton(
             val shape = MaterialTheme.shapes.medium
             OutlinedIconButton(
                 onClick = onClick,
-                modifier = modifier.size(44.dp).desktopIndication(interaction, shape),
+                modifier = modifier.size(if (ProxyUciTheme.desktop) 32.dp else 44.dp).desktopIndication(interaction, shape),
                 enabled = enabled,
                 shape = shape,
                 border = BorderStroke(1.dp, colors.controlBorder),
                 colors = IconButtonDefaults.outlinedIconButtonColors(containerColor = colors.control, contentColor = tint),
                 interactionSource = interaction,
-            ) { Icon(icon, contentDescription, Modifier.size(20.dp)) }
+            ) { Icon(icon, contentDescription, Modifier.size(if (ProxyUciTheme.desktop) 16.dp else 20.dp)) }
         } else {
             IconButton(
                 onClick = onClick,
-                modifier = modifier.desktopIndication(interaction, CircleShape),
+                modifier = (if (ProxyUciTheme.desktop) modifier.size(28.dp) else modifier).desktopIndication(interaction, CircleShape),
                 enabled = enabled,
                 interactionSource = interaction,
             ) {
                 Box(Modifier.alpha(if (enabled) 1f else 0.4f), contentAlignment = Alignment.Center) {
-                    Icon(icon, contentDescription, Modifier.size(22.dp), tint = tint)
+                    Icon(icon, contentDescription, Modifier.size(if (ProxyUciTheme.desktop) 18.dp else 22.dp), tint = tint)
                 }
             }
         }

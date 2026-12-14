@@ -4,7 +4,9 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.LocalRippleConfiguration
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.material3.LocalContentColor
@@ -59,13 +61,17 @@ private val LocalProxyUciDesktop = staticCompositionLocalOf { false }
  *
  * @param desktop la app de escritorio (macOS, Windows): los controles responden como en el escritorio, con un velo al
  *   pasar el ratón y un anillo de foco en lugar de la onda de Material, y la navegación es una barra lateral. Android e
- *   iOS lo dejan en false y no cambian.
+ *   iOS lo dejan en false y no cambian. En el escritorio, además, letra a 13 pt y controles más compactos: con ratón no
+ *   hace falta el área de toque de 48 dp.
+ * @param uiFont la letra de la interfaz en lugar de Inter: en macOS, la del sistema. Los números y datos técnicos siguen
+ *   en la monoespaciada.
  */
 @Composable
-fun ProxyUciTheme(desktop: Boolean = false, content: @Composable () -> Unit) {
+fun ProxyUciTheme(desktop: Boolean = false, uiFont: FontFamily? = null, content: @Composable () -> Unit) {
     val (inter, mono) = rememberProxyUciFonts()
-    val typography = remember(inter) { proxyUciTypography(inter) }
-    val monoTypography = remember(mono) { proxyUciMonoTypography(mono) }
+    val family = uiFont ?: inter
+    val typography = remember(family, desktop) { if (desktop) proxyUciDesktopTypography(family) else proxyUciTypography(family) }
+    val monoTypography = remember(mono, desktop) { if (desktop) proxyUciDesktopMonoTypography(mono) else proxyUciMonoTypography(mono) }
 
     CompositionLocalProvider(
         LocalProxyUciColors provides ProxyUciColors(),
@@ -79,8 +85,13 @@ fun ProxyUciTheme(desktop: Boolean = false, content: @Composable () -> Unit) {
             shapes = ProxyUciShapes,
         ) {
             val desktopInteraction = if (desktop) {
-                // Sin la onda de Material; lo que se pulsa con `clickable` usa el velo de escritorio.
-                arrayOf(LocalRippleConfiguration provides null, LocalIndication provides DesktopIndication())
+                // Sin la onda de Material; lo que se pulsa con `clickable` usa el velo de escritorio. Y sin el área de
+                // toque mínima de 48 dp, que con ratón solo agranda los controles.
+                arrayOf(
+                    LocalRippleConfiguration provides null,
+                    LocalIndication provides DesktopIndication(),
+                    LocalMinimumInteractiveComponentSize provides 0.dp,
+                )
             } else {
                 emptyArray()
             }

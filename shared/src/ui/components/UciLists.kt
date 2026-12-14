@@ -129,16 +129,18 @@ private fun RowLayout(
     trailing: (@Composable RowScope.() -> Unit)?,
 ) {
     val c = ProxyUciTheme.colors
+    // En el escritorio, filas de unos 40 dp como las de Ajustes del Sistema; en el móvil, 56 para el dedo.
+    val desktop = ProxyUciTheme.desktop
     Row(
-        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 8.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = if (desktop) 40.dp else 56.dp).padding(vertical = if (desktop) 6.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.gutterSmall),
     ) {
-        if (icon != null) Icon(icon, contentDescription = null, tint = if (enabled) c.onSurfaceMuted else c.onSurfaceFaint, modifier = Modifier.size(22.dp))
+        if (icon != null) Icon(icon, contentDescription = null, tint = if (enabled) c.onSurfaceMuted else c.onSurfaceFaint, modifier = Modifier.size(if (desktop) 18.dp else 22.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 title,
-                style = if (mono) ProxyUciTheme.mono.metricSmall else MaterialTheme.typography.bodyLarge,
+                style = if (mono) ProxyUciTheme.mono.metricSmall else if (desktop) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
                 color = if (enabled) MaterialTheme.colorScheme.onSurface else c.onSurfaceFaint,
             )
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = if (enabled) c.onSurfaceMuted else c.onSurfaceFaint)

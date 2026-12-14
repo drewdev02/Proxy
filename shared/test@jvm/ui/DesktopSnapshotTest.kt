@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
+import org.uci.proxy.ui.catalog.CatalogSection
+import org.uci.proxy.ui.catalog.CatalogSectionView
 import org.uci.proxy.ui.components.UciButton
 import org.uci.proxy.ui.components.UciButtonVariant
 import org.uci.proxy.ui.components.UciNavItem
@@ -51,6 +53,16 @@ class DesktopSnapshotTest {
                 UciButton("Guardar", onClick = {})
                 UciButton("Probar", onClick = {}, variant = UciButtonVariant.Secondary, modifier = Modifier.focusRequester(focus))
             }
+        }
+        snapshots.assertAllMatch()
+    }
+
+    /** El catálogo entero con el tema de escritorio: letra a 13 pt y controles compactos. */
+    @Test
+    fun desktopCatalogMatchesReferences() {
+        val snapshots = Snapshots("desktop-catalog")
+        CatalogSection.entries.forEach { section ->
+            snapshots.check(section.name.lowercase(), widthDp = 560, desktop = true) { CatalogSectionView(section, Modifier.padding(20.dp)) }
         }
         snapshots.assertAllMatch()
     }

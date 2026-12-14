@@ -76,6 +76,8 @@ fun UciTopBar(
 ) {
     TopAppBar(
         modifier = modifier,
+        // En el escritorio, una cabecera más baja (como la barra de herramientas de una ventana de macOS).
+        expandedHeight = if (ProxyUciTheme.desktop) 52.dp else TopAppBarDefaults.TopAppBarExpandedHeight,
         title = {
             Column {
                 Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
