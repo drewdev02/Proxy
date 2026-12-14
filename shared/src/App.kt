@@ -64,6 +64,7 @@ fun App() = App(filePicker = null)
  * @param commands órdenes de fuera de las pantallas (el menú de la app en el escritorio), que se aplican a la navegación.
  * @param desktop la app de escritorio: barra lateral y controles que responden al ratón y al teclado (ver [ProxyUciTheme]).
  * @param uiFont la letra de la interfaz en lugar de Inter (en macOS, la del sistema).
+ * @param nativeSidebarToggle el botón de la barra lateral ya está en la barra de título del sistema (macOS).
  */
 @Composable
 fun App(
@@ -74,6 +75,7 @@ fun App(
     commands: Flow<AppCommand> = emptyFlow(),
     desktop: Boolean = false,
     uiFont: FontFamily? = null,
+    nativeSidebarToggle: Boolean = false,
 ) = CompositionLocalProvider(
     LocalFilePicker provides filePicker,
     LocalAppCatalog provides appCatalog,
@@ -112,6 +114,7 @@ fun App(
                     topInset = titleBarInset,
                     sidebar = sidebar,
                     onSidebarChange = { change -> sidebarSettings.update(change) },
+                    nativeSidebarToggle = nativeSidebarToggle,
                 ) { wide ->
                     NavDisplay(
                         backStack = backStack,

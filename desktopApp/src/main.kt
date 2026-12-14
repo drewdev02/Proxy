@@ -29,6 +29,13 @@ import org.uci.proxy.i18n.AppLanguageEnvironment
 import org.uci.proxy.i18n.AppLanguageSetting
 import org.uci.proxy.navigation.AppCommand
 import org.uci.proxy.navigation.SidebarSettings
+import org.uci.proxy.navigation.SidebarMode
+import org.jetbrains.compose.resources.stringResource
+import org.uci.proxy.resources.Res
+import org.uci.proxy.resources.ui_sidebar_hide
+import org.uci.proxy.resources.ui_sidebar_show
+import androidx.compose.ui.unit.dp
+import java.awt.EventQueue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
@@ -132,14 +139,31 @@ fun main(args: Array<String>) {
                 toggle
             },
         ) {
-            val titleBarInset = remember {
+            var titleBarInset by remember {
                 applyWindowIcon(window)
                 window.minimumSize = Dimension(SavedWindowBounds.MIN_WIDTH, SavedWindowBounds.MIN_HEIGHT)
-                blendTitleBar(window)
+                mutableStateOf(blendTitleBar(window))
             }
+            // macOS: el botón de la barra lateral, nativo, en la barra de título (ver MacToolbar.kt). Hasta que está
+            // puesto, y si no se pudo poner, la app dibuja el suyo dentro de la barra lateral.
+            var nativeSidebarToggle by remember { mutableStateOf(false) }
             if (isMac) {
                 AppLanguageEnvironment(chosenLanguage) {
                     val sidebar by sidebarSettings.sidebar.collectAsState()
+                    val toggleLabel = stringResource(
+                        if (sidebar.mode == SidebarMode.HIDDEN) Res.string.ui_sidebar_show else Res.string.ui_sidebar_hide,
+                    )
+                    val toolbar = remember { MacSidebarToolbar(onToggle = { commands.tryEmit(AppCommand.ToggleSidebar) }) }
+                    LaunchedEffect(Unit) {
+                        toolbar.install(window.title, toggleLabel) { height ->
+                            // Llega desde el hilo de AppKit: el estado de Compose se cambia en el de la interfaz.
+                            EventQueue.invokeLater {
+                                titleBarInset = height.toFloat().dp
+                                nativeSidebarToggle = true
+                            }
+                        }
+                    }
+                    LaunchedEffect(toggleLabel) { toolbar.update(toggleLabel) }
                     MacMenuBar(
                         send = { commands.tryEmit(it) },
                         tunnel = tunnel,
@@ -172,6 +196,7 @@ fun main(args: Array<String>) {
                 commands = commands,
                 desktop = true,
                 uiFont = systemUiFont,
+                nativeSidebarToggle = nativeSidebarToggle,
             )
             // Solo para pruebas: avisa de que la ventana ya se compuso y sale. Un ejecutor de CI no tiene un
             // escritorio interactivo del que leer el título de la ventana, así que lo dice la propia app.

@@ -182,7 +182,8 @@ internal val WideLayoutBreakpoint = 600.dp
  * (escritorio en macOS): el fondo de la barra lateral sube hasta arriba, pero sus botones y el contenido empiezan debajo.
  *
  * En el escritorio la navegación es la barra lateral de [DesktopNavigationScaffold]: [sidebar] dice cómo se ve y
- * [onSidebarChange] recibe cada cambio que pide la persona (ocultarla, plegarla, cambiar su ancho).
+ * [onSidebarChange] recibe cada cambio que pide la persona (ocultarla, plegarla, cambiar su ancho). Con
+ * [nativeSidebarToggle], el botón para ocultarla es el de la barra de título de macOS y no se dibuja otro.
  */
 @Composable
 fun <K> UciNavigationScaffold(
@@ -194,11 +195,12 @@ fun <K> UciNavigationScaffold(
     topInset: Dp = 0.dp,
     sidebar: SidebarState = SidebarState(),
     onSidebarChange: ((SidebarState) -> SidebarState) -> Unit = {},
+    nativeSidebarToggle: Boolean = false,
     content: @Composable (wide: Boolean) -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         if (ProxyUciTheme.desktop) {
-            DesktopNavigationScaffold(items, selected, onSelect, showNavigation, topInset, maxWidth, sidebar, onSidebarChange, content)
+            DesktopNavigationScaffold(items, selected, onSelect, showNavigation, topInset, maxWidth, sidebar, onSidebarChange, nativeSidebarToggle, content)
             return@BoxWithConstraints
         }
         val wide = maxWidth >= WideLayoutBreakpoint

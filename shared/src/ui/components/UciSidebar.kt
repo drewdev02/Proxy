@@ -96,6 +96,7 @@ internal fun <K> DesktopNavigationScaffold(
     windowWidth: Dp,
     sidebar: SidebarState,
     onSidebarChange: ((SidebarState) -> SidebarState) -> Unit,
+    nativeToggle: Boolean,
     content: @Composable (wide: Boolean) -> Unit,
 ) {
     // Mientras se arrastra el borde, la barra sigue al ratón sin guardar nada; se guarda al soltar.
@@ -109,9 +110,8 @@ internal fun <K> DesktopNavigationScaffold(
     }
     val target = state.widthFor(shown).dp
     val width by animateDpAsState(target, if (dragged != null) snap() else tween(SIDEBAR_ANIMATION_MS), label = "sidebar")
-    // El botón va arriba de la barra, justo debajo de la barra de título. En macOS no puede ir dentro de ella, como en
-    // Finder: con el contenido dibujado por debajo de una barra de título transparente, macOS se queda los clics de esa
-    // franja (son para arrastrar la ventana) y no le llegan a la app.
+    // Con [nativeToggle] el botón es el de la barra de herramientas de macOS (MacSidebarToolbar), en la barra de título
+    // como en Finder. Si no lo hay (Windows, o si no se pudo poner), va arriba de la barra y, oculta, en una franja.
 
     Box(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxSize()) {
@@ -125,7 +125,7 @@ internal fun <K> DesktopNavigationScaffold(
                         onSelect = onSelect,
                         compact = shown == SidebarMode.ICONS,
                         topInset = topInset,
-                        toggle = { SidebarToggle(sidebar, onSidebarChange) },
+                        toggle = if (nativeToggle) null else ({ SidebarToggle(sidebar, onSidebarChange) }),
                         sidebar = sidebar,
                         onSidebarChange = onSidebarChange,
                         modifier = Modifier.width(width),
@@ -138,7 +138,7 @@ internal fun <K> DesktopNavigationScaffold(
                         },
                         onDoubleClick = { onSidebarChange { it.resetWidth() } },
                     )
-                } else {
+                } else if (!nativeToggle) {
                     // Oculta: una franja estrecha con el botón, para poder volver a mostrarla.
                     Column(
                         Modifier.width(HiddenStripWidth).fillMaxHeight().background(ProxyUciTheme.colors.card).padding(top = topInset + 4.dp),
@@ -149,7 +149,7 @@ internal fun <K> DesktopNavigationScaffold(
                     VerticalDivider(color = ProxyUciTheme.colors.cardBorder)
                 }
             }
-            val used = if (showNavigation && target == 0.dp) HiddenStripWidth else target
+            val used = if (showNavigation && target == 0.dp && !nativeToggle) HiddenStripWidth else target
             Box(Modifier.weight(1f).fillMaxHeight().padding(top = topInset)) { content(windowWidth - used >= DesktopWideContent) }
         }
     }
@@ -174,7 +174,7 @@ private fun <K> SidebarColumn(
     onSelect: (K) -> Unit,
     compact: Boolean,
     topInset: Dp,
-    toggle: @Composable () -> Unit,
+    toggle: (@Composable () -> Unit)?,
     sidebar: SidebarState,
     onSidebarChange: ((SidebarState) -> SidebarState) -> Unit,
     modifier: Modifier = Modifier,
@@ -197,11 +197,13 @@ private fun <K> SidebarColumn(
             },
     ) {
         Column(
-            Modifier.padding(top = topInset + 4.dp, start = 8.dp, end = 8.dp).selectableGroup(),
+            Modifier.padding(top = topInset + if (toggle != null) 4.dp else 12.dp, start = 8.dp, end = 8.dp).selectableGroup(),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            // Arriba a la derecha con la barra completa (como en Mail); centrado con solo iconos.
-            Box(Modifier.fillMaxWidth().padding(bottom = 6.dp), contentAlignment = if (compact) Alignment.Center else Alignment.CenterEnd) { toggle() }
+            if (toggle != null) {
+                // Arriba a la derecha con la barra completa; centrado con solo iconos.
+                Box(Modifier.fillMaxWidth().padding(bottom = 6.dp), contentAlignment = if (compact) Alignment.Center else Alignment.CenterEnd) { toggle() }
+            }
             items.forEach { item ->
                 if (compact) {
                     DesktopTooltip(item.label, TooltipAnchorPosition.End) { SidebarItem(item, item.key == selected, compact = true) { onSelect(item.key) } }
