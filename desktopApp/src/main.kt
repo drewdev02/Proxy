@@ -204,6 +204,15 @@ fun main(args: Array<String>) {
                     )
                 }
             }
+            // Windows: el estado del túnel como un punto sobre el botón de la barra de tareas.
+            if (!isMac) {
+                val tunnelState by tunnel.state.collectAsState()
+                LaunchedEffect(tunnelState) {
+                    val status = TrayStatus.of(tunnelState)
+                    TaskbarBadge.show(window, status)
+                    TestState.record("insignia", if (TaskbarBadge.supported) status.name else "no admitida")
+                }
+            }
             // Al abrirla (icono, Dock, «Ajustes…») se trae delante, aunque estuviera minimizada u otra app tuviera el foco.
             LaunchedEffect(windowVisible, frontRequests) {
                 if (windowVisible) {

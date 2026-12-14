@@ -76,4 +76,13 @@ class TrayMenuModelTest {
         assertNull(model.profileName)
         assertTrue(model.profiles.isEmpty())
     }
+
+    @Test
+    fun `the taskbar badge has a colour for every state but no tunnel`() {
+        assertNull(badgeColor(TrayStatus.DISCONNECTED), "sin túnel no hay punto")
+        val colours = listOf(TrayStatus.CONNECTING, TrayStatus.CONNECTED, TrayStatus.CONNECTED_WITH_PROBLEM, TrayStatus.FAILED).map(::badgeColor)
+        assertTrue(colours.all { it != null })
+        assertEquals(colours.size, colours.toSet().size, "cada estado con su color")
+        assertEquals(TrayStatus.CONNECTED, TrayStatus.of(TunnelState.Connected("p1")))
+    }
 }
