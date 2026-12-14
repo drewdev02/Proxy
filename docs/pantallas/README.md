@@ -70,11 +70,7 @@ Captura real en el emulador, contra el simulador del servicio (`tools/test_cuota
 
 ![](android/consumo-cuota.png)
 
-En la app de macOS, la barra de título es transparente y la app ocupa toda la ventana: los botones de cerrar,
-minimizar y ampliar quedan sobre el fondo de la app (captura real de la ventana, no de las pruebas). En Windows 11 la
-barra se pinta del color del fondo.
-
-![](escritorio/macos-conexion.png)
+Cómo se ve la app de escritorio, con su barra lateral y sus controles: [Escritorio](#escritorio).
 
 ## Perfiles
 
@@ -107,6 +103,38 @@ Escritorio:
 Escritorio:
 
 ![](../../shared/test@jvm/snapshots/macos/settings/desktop-services.png)
+
+## Escritorio
+
+La app de escritorio usa las mismas pantallas con el tema en modo escritorio: barra lateral como la del Finder, letra a
+13 pt (en macOS, la del sistema), controles de tamaño de escritorio, un velo al pasar el ratón y un anillo de foco con
+el teclado. Cómo está hecho: [«El escritorio»](../architecture.md#el-escritorio).
+
+En macOS la barra de título es transparente y la app ocupa toda la ventana; el botón de la barra lateral es el del
+sistema, junto a los de cerrar, minimizar y ampliar (captura real de la ventana, no de las pruebas). En Windows 11 la
+barra de título se pinta del color del fondo y el botón va arriba de la barra lateral.
+
+![](escritorio/macos-ajustes.png)
+
+La barra lateral se oculta (botón o ⌃⌘S), se pliega en iconos (Visualización › Solo iconos o el clic derecho) y se
+ensancha arrastrando su borde. Con la ventana estrecha se muestra en iconos sola:
+
+| Completa | Más ancha | Solo iconos | Oculta |
+|---|---|---|---|
+| ![](../../shared/test@jvm/snapshots/macos/desktop/sidebar-wide.png) | ![](../../shared/test@jvm/snapshots/macos/desktop/sidebar-wider.png) | ![](../../shared/test@jvm/snapshots/macos/desktop/sidebar-icons.png) | ![](../../shared/test@jvm/snapshots/macos/desktop/sidebar-hidden.png) |
+
+Las confirmaciones son alertas como las de macOS (el icono de la app arriba, Cancelar a la izquierda, Return para el
+botón predeterminado, Esc para cancelar), y el foco del teclado se ve con un anillo:
+
+| Alerta | Anillo de foco |
+|---|---|
+| ![](../../shared/test@jvm/snapshots/macos/desktop/alert.png) | ![](../../shared/test@jvm/snapshots/macos/desktop/button-focused.png) |
+
+Los componentes en modo escritorio:
+
+| Botones | Formularios | Listas |
+|---|---|---|
+| ![](../../shared/test@jvm/snapshots/macos/desktop-catalog/buttons.png) | ![](../../shared/test@jvm/snapshots/macos/desktop-catalog/forms.png) | ![](../../shared/test@jvm/snapshots/macos/desktop-catalog/lists.png) |
 
 ## Catálogo de componentes
 

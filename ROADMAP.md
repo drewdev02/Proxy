@@ -71,6 +71,7 @@ Lo que cada capa declara pendiente en su estado; los detalles, en su documento.
 | [10](docs/capas/10-resistencia.md) | Toda la capa: reconexión al cambiar de red, límites y restauración de rutas y DNS tras un cierre anómalo |
 | [11](docs/capas/11-reglas-de-salida.md) | Reglas por app en Windows y macOS, crear reglas desde el registro, plantillas, y que la subred del túnel evite los rangos de la intranet |
 | [12](docs/capas/12-motores-de-otro-pais.md) | Probarlo en la red de la UCI con un nodo de salida real, en Android y en escritorio; inicio de sesión interactivo (sin clave) desde el editor |
+| Escritorio nativo | Notificaciones en macOS (el sistema no las permite con la firma local: falta la de Apple Developer); ver en Windows la barra lateral, la bandeja y las notificaciones; modo claro; opción de ocultar el icono del Dock |
 
 ## Hecho desde la capa 12
 
@@ -83,7 +84,13 @@ Ya está en `master` y no tiene capa propia:
 - **Idiomas:** español e inglés, con el idioma elegible en Ajustes.
 - **Fallos con motivo y con su arreglo**, y una prueba del proxy antes de decir «Conectado».
 - **Red local sin proxy** y el ajuste «Si Otro País se cae, salir por el proxy».
-- **Pre-lanzamiento `v1.0.0-rc1`.** Cómo se publica una versión: [`PUBLICAR.md`](PUBLICAR.md).
+- **Pre-lanzamientos `v1.0.0-rc1` y `v1.0.0-rc2`.** Cómo se publica una versión: [`PUBLICAR.md`](PUBLICAR.md).
+- **Escritorio nativo.** Icono propio en todas las plataformas; en macOS, menú de la app con sus atajos, icono en la barra
+  de menús (en Windows, en la bandeja) con el estado y un menú para conectar y elegir perfil, la ventana que sigue viva al
+  cerrarla, barra lateral como la del Finder (se oculta, se pliega y se ensancha), controles y letra de escritorio,
+  barras de desplazamiento, clic derecho, alertas como las de macOS y notificaciones del sistema. Cómo está hecho:
+  [«El escritorio»](docs/architecture.md#el-escritorio) y los ADR [0008](docs/adr/0008-modo-escritorio-en-el-tema.md) y
+  [0009](docs/adr/0009-appkit-por-jna.md).
 
 ---
 
