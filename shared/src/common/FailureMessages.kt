@@ -67,6 +67,10 @@ internal fun TunnelFailure.reasonText(): String = when (this) {
     TunnelFailure.EngineInternal -> stringResource(Res.string.error_tunnel_engine_internal)
 }
 
+/** Por qué falló el túnel, para las notificaciones del sistema del escritorio (el título ya dice qué pasó). */
+@Composable
+fun TunnelFailure.reasonForNotification(): String = reasonText()
+
 /** La frase completa: «No se pudo conectar. …». */
 @Composable
 internal fun TunnelFailure.message(): String = stringResource(Res.string.error_tunnel_failed, reasonText())

@@ -12,6 +12,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.window.ApplicationScope
 import androidx.compose.ui.window.Tray
+import androidx.compose.ui.window.Notification
+import androidx.compose.ui.window.rememberTrayState
+import androidx.compose.runtime.mutableStateOf
+import org.uci.proxy.common.reasonForNotification
+import org.uci.proxy.core.port.TunnelState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -31,11 +36,26 @@ private val CONNECTING_FRAME = 600.milliseconds
 @Composable
 internal fun ApplicationScope.ProxyTray(
     tunnel: TunnelShortcuts,
+    notices: DesktopNotices,
+    macNotifications: MacNotifications?,
+    developerMode: Boolean,
     onOpen: () -> Unit,
     onSettings: () -> Unit,
     onQuit: () -> Unit,
 ) {
     val state by tunnel.state.collectAsState()
+    val trayState = rememberTrayState()
+    TunnelNotifications(state, notices)
+    LaunchedEffect(notices) {
+        notices.notices.collect { notice ->
+            // En macOS, las de UNUserNotificationCenter (MacNotifications.kt); las de Java no llegan a mostrarse.
+            if (macNotifications?.available == true) {
+                macNotifications.show(notice.title, notice.message)
+            } else {
+                trayState.sendNotification(Notification(notice.title, notice.message, if (notice.warning) Notification.Type.Warning else Notification.Type.Info))
+            }
+        }
+    }
     val profiles by tunnel.profileList.collectAsState()
     val chosen by tunnel.chosenProfileId.collectAsState()
     val model = remember(state, profiles, chosen) { TrayMenuModel.of(state, profiles, chosen) }
@@ -56,7 +76,7 @@ internal fun ApplicationScope.ProxyTray(
     val statusText = statusText(model.status)
     val title = model.profileName?.let { stringResource(Res.string.tray_status_with_profile, statusText, it) } ?: statusText
 
-    Tray(icon = icon, tooltip = "ProxyUCI · $title", onAction = onOpen) {
+    Tray(icon = icon, state = trayState, tooltip = "ProxyUCI · $title", onAction = onOpen) {
         Item(title, enabled = false) {}
         if (tunnel.isAvailable) {
             if (model.offersConnect) {
@@ -77,8 +97,47 @@ internal fun ApplicationScope.ProxyTray(
         Separator()
         Item(stringResource(Res.string.tray_open), onClick = onOpen)
         Item(stringResource(Res.string.tray_settings), onClick = onSettings)
+        if (developerMode) {
+            // Solo en modo desarrollo: comprueba de punta a punta que el sistema muestra las notificaciones de la app.
+            // Espera unos segundos: macOS no muestra el aviso si la app que lo envía está delante, y abrir este menú la trae.
+            Item("Probar notificación en 5 s") {
+                scope.launch {
+                    delay(5_000)
+                    notices.post(DesktopNotice("ProxyUCI", "Notificación de prueba del modo desarrollo."))
+                }
+            }
+        }
         Separator()
         Item(stringResource(Res.string.tray_quit), onClick = onQuit)
+    }
+}
+
+/**
+ * Avisa de los cambios del túnel que importan aunque la ventana esté cerrada (ver [TunnelNotice]). Los textos se leen
+ * aquí, en la composición, porque los de los fallos solo existen como texto de la interfaz.
+ */
+@Composable
+private fun TunnelNotifications(state: TunnelState, notices: DesktopNotices) {
+    var previous by remember { mutableStateOf(state) }
+    val failure = (state as? TunnelState.Failed)?.failure?.reasonForNotification()
+    val connectFailed = stringResource(Res.string.notice_connect_failed_title)
+    val connectionLost = stringResource(Res.string.notice_connection_lost_title)
+    val countryDownTitle = stringResource(Res.string.connection_vpn_down_title)
+    val countryDown = stringResource(Res.string.connection_vpn_down_message)
+    val countryBlocked = stringResource(Res.string.connection_vpn_down_blocked_message)
+    val countryBackTitle = stringResource(Res.string.notice_country_back_title)
+    val countryBack = stringResource(Res.string.notice_country_back_text)
+    LaunchedEffect(state) {
+        val notice = when (TunnelNotice.between(previous, state)) {
+            TunnelNotice.CONNECT_FAILED -> DesktopNotice(connectFailed, failure.orEmpty(), warning = true)
+            TunnelNotice.CONNECTION_LOST -> DesktopNotice(connectionLost, failure.orEmpty(), warning = true)
+            TunnelNotice.COUNTRY_DOWN ->
+                DesktopNotice(countryDownTitle, if ((state as? TunnelState.Connected)?.vpnBlocked == true) countryBlocked else countryDown, warning = true)
+            TunnelNotice.COUNTRY_BACK -> DesktopNotice(countryBackTitle, countryBack)
+            null -> null
+        }
+        previous = state
+        notice?.let(notices::post)
     }
 }
 

@@ -22,4 +22,8 @@
     <string name="tray_status_disconnected">No tunnel</string>
     <string name="tray_status_failed">Could not connect</string>
     <string name="tray_status_with_profile">%1$s · %2$s</string>
+    <string name="notice_connect_failed_title">Could not connect</string>
+    <string name="notice_connection_lost_title">Connection lost</string>
+    <string name="notice_country_back_title">Other Country is back</string>
+    <string name="notice_country_back_text">Traffic for Other Country goes through the VPN again.</string>
 </resources>

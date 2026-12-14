@@ -87,6 +87,10 @@ fun main(args: Array<String>) {
     val tunnel = koin.get<TunnelShortcuts>()
     val language = koin.get<AppLanguageSetting>()
     val sidebarSettings = koin.get<SidebarSettings>()
+    val notices = koin.get<DesktopNotices>()
+    val developerMode = System.getenv("PROXYUCI_DEV") == "1"
+    // macOS pide el permiso de notificaciones la primera vez que se abre la app empaquetada.
+    val macNotifications = if (isMac) MacNotifications().also { it.start() } else null
     // Del menú y de los atajos a la navegación de la app.
     val commands = MutableSharedFlow<AppCommand>(extraBufferCapacity = 8)
 
@@ -123,7 +127,7 @@ fun main(args: Array<String>) {
 
         if (hasTray) {
             AppLanguageEnvironment(chosenLanguage) {
-                ProxyTray(tunnel = tunnel, onOpen = openWindow, onSettings = showSettings, onQuit = ::exitApplication)
+                ProxyTray(tunnel = tunnel, notices = notices, macNotifications = macNotifications, developerMode = developerMode, onOpen = openWindow, onSettings = showSettings, onQuit = ::exitApplication)
             }
         }
 
@@ -191,7 +195,7 @@ fun main(args: Array<String>) {
             }
             App(
                 filePicker = AwtFilePicker(),
-                developerMode = System.getenv("PROXYUCI_DEV") == "1",
+                developerMode = developerMode,
                 titleBarInset = titleBarInset,
                 commands = commands,
                 desktop = true,
