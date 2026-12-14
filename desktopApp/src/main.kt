@@ -224,7 +224,7 @@ fun main(args: Array<String>) {
             if (!isMac) {
                 val tunnelState by tunnel.state.collectAsState()
                 LaunchedEffect(tunnelState) {
-                    val status = TrayStatus.of(tunnelState)
+                    val status = TestState.badge ?: TrayStatus.of(tunnelState)
                     TaskbarBadge.show(window, status)
                     TestState.record("insignia", if (TaskbarBadge.supported) status.name else "no admitida")
                 }

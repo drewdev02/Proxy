@@ -63,7 +63,7 @@ function StartUnelevated([string]$arguments) {
 }
 function Launchers { @(Get-Process ProxyUCI -ErrorAction SilentlyContinue) }
 
-$appArguments = "--test-state $state --test-notify --software-render"
+$appArguments = "--test-state $state --test-notify --software-render --test-badge CONNECTED"
 try {
     "Escritorio interactivo: $([Environment]::UserInteractive)"
 
@@ -93,10 +93,12 @@ try {
     Check $started "la ventana se abre en Conexión"
     if (-not $started) { throw "La app no llegó a mostrar Conexión; estado: $(StateLines -join ' | ')" }
     Check ((LastValue "aumid") -eq $appId) "el proceso de la ventana tiene la identidad de la app"
-    Start-Sleep -Seconds 2
-    Shot "01-conexion"
+    # La notificación de prueba sale unos segundos después de abrir: se captura enseguida, antes de que se vaya.
+    $notified = WaitFor { (LastValue "notificacion") -eq "enviada" } 20
+    Start-Sleep -Milliseconds 1500
+    Shot "01-conexion-y-notificacion"
 
-    # 3. El punto de estado en la barra de tareas (sin túnel no lleva punto; se anota si Windows lo admite).
+    # 3. El punto de estado en la barra de tareas: --test-badge CONNECTED lo pone en verde para verlo en la captura.
     Note "insignia en la barra de tareas: $(LastValue 'insignia')"
 
     # 4. Atajos de teclado, si se puede traer la ventana delante.
@@ -131,24 +133,27 @@ try {
     Check ($after -eq $before) "sigue habiendo una sola app abierta (antes $before, después $after)"
     Shot "03-segunda-instancia"
 
-    # 6. La notificación de prueba: a quién la atribuye Windows.
-    if (WaitFor { (LastValue "notificacion") -eq "enviada" } 20) {
-        Start-Sleep -Seconds 3
-        Shot "04-notificacion"
+    # 6. La notificación de prueba: a quién la atribuye Windows. Se listan los dueños de todas las notificaciones que
+    #    guarda Windows (no solo la nuestra, por si el texto se guarda en otra codificación).
+    if ($notified) {
         $db = Join-Path $env:LOCALAPPDATA "Microsoft\Windows\Notifications\wpndatabase.db"
         if (Test-Path $db) {
             $copy = Join-Path $OutDir "wpndatabase.db"
             Copy-Item $db $copy -Force
-            Get-ChildItem "$db-*" -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName "$copy$($_.Name.Substring((Split-Path $db -Leaf).Length))" -Force }
-            $query = @"
+            foreach ($suffix in "-wal", "-shm") { if (Test-Path "$db$suffix") { Copy-Item "$db$suffix" "$copy$suffix" -Force } }
+            $query = @'
 import sqlite3, sys
 db = sqlite3.connect(sys.argv[1])
 rows = db.execute("SELECT h.PrimaryId, n.Payload FROM Notification n JOIN NotificationHandler h ON n.HandlerId = h.RecordId").fetchall()
-mine = [r[0] for r in rows if b'prueba del CI' in (r[1] if isinstance(r[1], bytes) else str(r[1]).encode())]
-print('; '.join(mine) if mine else 'ninguna')
-"@
+def text(payload):
+    raw = payload if isinstance(payload, bytes) else str(payload).encode()
+    return raw.decode("utf-8", "ignore") + raw.decode("utf-16-le", "ignore")
+owners = sorted({r[0] for r in rows})
+ours = sorted({r[0] for r in rows if "prueba del CI" in text(r[1])})
+print("con nuestra notificación: " + (", ".join(ours) or "ninguna") + " | todas: " + (", ".join(owners) or "ninguna"))
+'@
             $owner = $query | python - $copy
-            Note "Windows atribuye la notificación de prueba a: $owner (esperado: $appId)"
+            Note "Windows guarda la notificación de prueba como de: $owner (esperado: $appId)"
             Remove-Item "$copy*" -ErrorAction SilentlyContinue
         } else {
             Note "no hay base de datos de notificaciones en este ejecutor"

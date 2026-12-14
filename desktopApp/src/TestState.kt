@@ -21,8 +21,13 @@ internal object TestState {
     /** Dibujar sin tarjeta gráfica, como hace falta en los ejecutores de CI. */
     const val SOFTWARE_RENDER_ARGUMENT = "--software-render"
 
+    /** Mostrar en la barra de tareas el punto de un estado (CONNECTED, FAILED…) aunque no haya túnel, para verlo. */
+    const val BADGE_ARGUMENT = "--test-badge"
+
     private var file = System.getenv("PROXYUCI_TEST_STATE")?.takeIf { it.isNotBlank() }?.let(::Path)
     var notify = System.getenv("PROXYUCI_TEST_NOTIFY") == "1"
+        private set
+    var badge: TrayStatus? = null
         private set
 
     /** Lee los argumentos de prueba de [args]; se llama al empezar `main`. */
@@ -30,6 +35,8 @@ internal object TestState {
         args.indexOf(ARGUMENT).takeIf { it >= 0 }?.let { args.getOrNull(it + 1) }?.let { file = Path(it) }
         if (NOTIFY_ARGUMENT in args) notify = true
         if (SOFTWARE_RENDER_ARGUMENT in args) System.setProperty("skiko.renderApi", "SOFTWARE_COMPAT")
+        args.indexOf(BADGE_ARGUMENT).takeIf { it >= 0 }?.let { args.getOrNull(it + 1) }
+            ?.let { name -> TrayStatus.entries.firstOrNull { it.name == name } }?.let { badge = it }
     }
 
     val enabled: Boolean get() = file != null
