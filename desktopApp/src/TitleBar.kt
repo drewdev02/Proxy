@@ -31,7 +31,7 @@ private val TitleText = Color(0xDF, 0xE2, 0xEE)
 /** Alto de la barra de título de macOS: la app no pone nada en esa franja, que es donde están los botones. */
 private val MacTitleBarHeight = 28.dp
 
-private val isMac = System.getProperty("os.name").orEmpty().lowercase().startsWith("mac")
+internal val isMac = System.getProperty("os.name").orEmpty().lowercase().startsWith("mac")
 private val isWindows = System.getProperty("os.name").orEmpty().lowercase().startsWith("windows")
 
 /**
@@ -41,6 +41,10 @@ private val isWindows = System.getProperty("os.name").orEmpty().lowercase().star
 fun prepareSystemAppearance() {
     if (isMac) {
         System.setProperty("apple.awt.application.appearance", "NSAppearanceNameDarkAqua")
+        // El menú de la app va en la barra de arriba de la pantalla, no dentro de la ventana.
+        System.setProperty("apple.laf.useScreenMenuBar", "true")
+        // El nombre del primer menú y de «Ocultar» y «Salir». Empaquetada lo da el Info.plist; sin empaquetar sería «java».
+        System.setProperty("apple.awt.application.name", "ProxyUCI")
         setDevelopmentDockIcon()
     }
 }

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El menú de la app en el escritorio (la barra de menús de macOS), con los nombres que usa el propio sistema. -->
+<resources>
+    <string name="menu_back">Atrás</string>
+    <string name="menu_close_window">Cerrar ventana</string>
+    <string name="menu_connect">Conectar</string>
+    <string name="menu_connection">Conexión</string>
+    <string name="menu_disconnect">Desconectar</string>
+    <string name="menu_file">Archivo</string>
+    <string name="menu_help">Ayuda</string>
+    <string name="menu_minimize">Minimizar</string>
+    <string name="menu_new_profile">Nuevo perfil</string>
+    <string name="menu_project_page">Página de ProxyUCI</string>
+    <string name="menu_view">Visualización</string>
+    <string name="menu_window">Ventana</string>
+</resources>

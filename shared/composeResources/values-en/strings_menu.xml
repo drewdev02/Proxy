@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_back">Back</string>
+    <string name="menu_close_window">Close Window</string>
+    <string name="menu_connect">Connect</string>
+    <string name="menu_connection">Connection</string>
+    <string name="menu_disconnect">Disconnect</string>
+    <string name="menu_file">File</string>
+    <string name="menu_help">Help</string>
+    <string name="menu_minimize">Minimize</string>
+    <string name="menu_new_profile">New Profile</string>
+    <string name="menu_project_page">ProxyUCI Website</string>
+    <string name="menu_view">View</string>
+    <string name="menu_window">Window</string>
+</resources>
