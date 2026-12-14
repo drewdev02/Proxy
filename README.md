@@ -61,11 +61,17 @@ tools/tsbridge/build.sh testnet         # la red de Tailscale de pruebas
 Para Android e iOS: `./kotlin run -m androidApp` y
 `./kotlin run -m iosApp -p iosSimulatorArm64 -d <simulador>`.
 
+Los iconos de la app de todas las plataformas salen de `assets/icon/proxyuci.svg`. Si cambia, se regeneran en un Mac con
+`tools/icons/build-icons.sh` (los vectores del icono de Android se ajustan a mano). Con `PROXYUCI_DEV=1` la app de
+escritorio muestra herramientas de desarrollo: el catálogo de componentes y «Probar notificación» en el menú del icono.
+
 ## Código
 
 `core` es el motor, sin Compose; `database` guarda el registro y el consumo con Room; `shared` es la interfaz;
 `androidApp`, `desktopApp` e `iosApp` son los puntos de entrada. `desktopEngine` es cómo la ventana de escritorio lanza el
-motor con permisos de administrador, y `coreTesting` reúne los dobles de prueba de `core`.
+motor con permisos de administrador, y `coreTesting` reúne los dobles de prueba de `core`. La app de escritorio se integra
+con macOS y Windows (menú, icono en la barra de menús o en la bandeja, barra lateral, notificaciones): ver
+[«El escritorio»](docs/architecture.md#el-escritorio).
 
 Para entender el proyecto:
 

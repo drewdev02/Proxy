@@ -85,8 +85,8 @@ Con Koin, siempre por constructor. Los adaptadores son interfaces (puertos) y el
 | `coreModule` | `core/src/di` | Reloj, `LogBuffer`, `TrafficStore`, repositorios, conectores de proxy (con nombre `ProxyConnectors`), `ProxyDialer`, `TailscaleEngine`, `CountryEngineCatalog`, `ProxyTester` |
 | `tunnelModule` | `core/src/di` | Solo procesos que ejecutan el túnel: `TunnelRunner`, `TunnelEngineFactory`, `OpenVpnEngine`, `CountryEngines`, `DnsTransport` |
 | `databaseModule` | `database/src/di` | Room, `LogHistory`, `TrafficHistory` y sus grabadores |
-| `uiModule` | `shared/src/di` | View models, `QuotaMonitor`, el servicio de la cuota |
-| `androidAppModule`, `desktopAppModule` | las apps | El `TunnelControl` real de cada sistema |
+| `uiModule` | `shared/src/di` | View models, `QuotaMonitor`, el servicio de la cuota, `TunnelShortcuts` y `SidebarSettings` |
+| `androidAppModule`, `desktopAppModule` | las apps | El `TunnelControl` real de cada sistema; en escritorio, también `DesktopNotices` como `QuotaNotifier` |
 
 El túnel corre en un proceso distinto de la interfaz en escritorio (y lo hará en iOS), así que cada proceso arranca su
 propio Koin:
@@ -121,6 +121,32 @@ la cuota), `navigation`, `i18n`, `theme` y `ui` (componentes `Uci*`, iconos y el
 perfil guarda cada sección en un borrador con funciones puras (`RoutingDraft`, `VpnDraft`, `TailscaleDraft`); el
 `ViewModel` solo decide cuándo llamarlas. Ver [ADR 0006](adr/0006-borradores-con-funciones-puras.md).
 
+## El escritorio
+
+La app de escritorio usa las mismas pantallas que el móvil con el tema en **modo escritorio**
+(`ProxyUciTheme(desktop = true)`): velo al pasar el ratón y anillo de foco en lugar de la onda de Material, letra a 13 pt
+(en macOS, la del sistema), controles de tamaño de escritorio y la barra lateral como navegación. Android e iOS no lo
+activan y no cambian. Ver [ADR 0008](adr/0008-modo-escritorio-en-el-tema.md).
+
+Lo que es solo del escritorio vive en `desktopApp/src`:
+
+| Archivo | Qué hace |
+|---|---|
+| `main.kt` | La ventana, que al cerrarla no cierra la app (el túnel sigue y se vuelve a abrir desde el Dock o el icono), y recuerda su posición y tamaño (`SavedWindowBounds.kt`) |
+| `MacMenu.kt` | El menú de la app en macOS (Archivo, Conexión, Visualización, Ventana, Ayuda) con sus atajos, y «Ajustes…» y la reapertura desde el Dock |
+| `TrayIcon.kt`, `TrayIcons.kt`, `TrayMenuModel.kt` | El icono de la barra de menús o de la bandeja: estado del túnel, conectar, elegir perfil, abrir y salir |
+| `DesktopNotices.kt` | Qué cambios del túnel merecen notificación (`TunnelNotice`) y la cola de avisos, que también recibe los de la cuota |
+| `MacToolbar.kt`, `MacNotifications.kt` | Lo que Java no da en macOS, con AppKit por JNA: el botón nativo de la barra lateral y las notificaciones. Ver [ADR 0009](adr/0009-appkit-por-jna.md) |
+| `TitleBar.kt` | La barra de título integrada, el icono de la ventana y del Dock, y las propiedades de macOS que hay que fijar antes de crear ventanas |
+
+El menú y los atajos no tocan la navegación directamente: mandan una `AppCommand` que `App` aplica a la pila de pantallas
+o a la barra lateral. Conectar, desconectar y elegir perfil desde el menú o desde el icono pasan por `TunnelShortcuts`
+(`shared/src/connection`), con las mismas reglas que la pantalla de Conexión. La barra lateral (completa, en iconos u
+oculta, y su ancho) sigue las reglas de `SidebarState` y se guarda con `SidebarSettings` (`shared/src/navigation`).
+
+Los iconos de todas las plataformas salen de `assets/icon/proxyuci.svg` (y `proxyuci-full.svg` para iOS) con
+`tools/icons/build-icons.sh`; lo generado está en el repositorio.
+
 ## Pruebas
 
 | Dónde | Qué prueba |
@@ -129,7 +155,8 @@ perfil guarda cada sección en un borrador con funciones puras (`RoutingDraft`, 
 | `core/test@jvm` | Lo propio de la JVM: red real, Wintun, utun, Llavero; `LayersTest` y `CoreGraphTest` |
 | `desktopEngine/test` | La ventana y el motor elevado, de punta a punta con un motor falso |
 | `shared/test` | View models y borradores |
-| `shared/test@jvm` | Capturas de cada pantalla (`snapshots/`), que sirven de referencia visual |
+| `shared/test@jvm` | Capturas de cada pantalla (`snapshots/`), que sirven de referencia visual; `DesktopSnapshotTest`, las del modo escritorio |
+| `desktopApp/test` | Las reglas del escritorio: ventana, menú del icono, notificaciones |
 | `database/test@jvm`, `database/test@ios` | Room (el CI aún no las ejecuta) |
 
 El CI (`.github/workflows/ci.yml`) corre las pruebas de `core`, `desktopEngine` y `shared` en Linux, macOS y Windows, más un

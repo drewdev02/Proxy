@@ -13,6 +13,8 @@ la sustituya y se marca la vieja como «sustituida».
 | [0005](0005-cuota-uci-en-core-y-cliente-http-en-shared.md) | La cuota de la UCI: lógica en `core`, cliente HTTP en `shared` | Aceptada |
 | [0006](0006-borradores-con-funciones-puras.md) | El editor de perfil con borradores de funciones puras | Aceptada |
 | [0007](0007-modulos-coretesting-y-desktopengine.md) | Los módulos `coreTesting` y `desktopEngine` | Aceptada |
+| [0008](0008-modo-escritorio-en-el-tema.md) | El aspecto de escritorio como un modo del tema | Aceptada |
+| [0009](0009-appkit-por-jna.md) | Lo que Java no da en macOS, con AppKit por JNA | Aceptada |
 
 ## Formato
 
