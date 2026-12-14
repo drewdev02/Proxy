@@ -85,6 +85,9 @@ fun main(args: Array<String>) {
     val readyFile = EngineArguments.value(args.toList(), EngineArguments.READY_FILE)
     if (readyFile != null) reportUncaughtErrorsTo("$readyFile.error")
 
+    // Windows: la identidad de ProxyUCI, antes de crear ninguna ventana (ver WindowsAppIdentity).
+    WindowsAppIdentity.apply()?.let { TestState.record("aumid", it) }
+
     // Una sola instancia: si ya hay una, se le pide que se muestre y esta sale antes de abrir nada. Las pruebas con
     // --ready-file no la usan, para no chocar con una app abierta en el mismo equipo.
     val showRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
