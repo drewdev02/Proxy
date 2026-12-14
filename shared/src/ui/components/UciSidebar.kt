@@ -25,9 +25,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -223,32 +220,15 @@ private fun <K> SidebarColumn(
 /** El menú del clic derecho: cómo se ve la barra. */
 @Composable
 private fun SidebarMenu(sidebar: SidebarState, onSidebarChange: ((SidebarState) -> SidebarState) -> Unit, onDismiss: () -> Unit) {
-    val c = ProxyUciTheme.colors
-    fun choose(mode: SidebarMode) {
-        onSidebarChange { it.show(mode) }
-        onDismiss()
-    }
-    @Composable
-    fun check(on: Boolean) = Icon(UciIcons.Check, contentDescription = null, modifier = Modifier.size(16.dp), tint = if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
-
-    DropdownMenu(expanded = true, onDismissRequest = onDismiss, containerColor = c.control) {
-        DropdownMenuItem(
-            text = { Text(stringResource(Res.string.ui_sidebar_icons_and_names), style = MaterialTheme.typography.bodyMedium) },
-            leadingIcon = { check(sidebar.mode == SidebarMode.FULL) },
-            onClick = { choose(SidebarMode.FULL) },
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(Res.string.ui_sidebar_icons_only), style = MaterialTheme.typography.bodyMedium) },
-            leadingIcon = { check(sidebar.mode == SidebarMode.ICONS) },
-            onClick = { choose(SidebarMode.ICONS) },
-        )
-        HorizontalDivider(color = c.controlBorder)
-        DropdownMenuItem(
-            text = { Text(stringResource(Res.string.ui_sidebar_hide), style = MaterialTheme.typography.bodyMedium) },
-            leadingIcon = { check(false) },
-            onClick = { choose(SidebarMode.HIDDEN) },
-        )
-    }
+    fun choose(mode: SidebarMode) = onSidebarChange { it.show(mode) }
+    UciActionMenu(
+        listOf(
+            UciMenuAction(stringResource(Res.string.ui_sidebar_icons_and_names), { choose(SidebarMode.FULL) }, checked = sidebar.mode == SidebarMode.FULL),
+            UciMenuAction(stringResource(Res.string.ui_sidebar_icons_only), { choose(SidebarMode.ICONS) }, checked = sidebar.mode == SidebarMode.ICONS),
+            UciMenuAction(stringResource(Res.string.ui_sidebar_hide), { choose(SidebarMode.HIDDEN) }, checked = false),
+        ),
+        onDismiss,
+    )
 }
 
 /**

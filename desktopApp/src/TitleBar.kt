@@ -7,6 +7,9 @@ import com.sun.jna.Native
 import com.sun.jna.platform.win32.WinDef
 import com.sun.jna.ptr.IntByReference
 import org.slf4j.LoggerFactory
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import java.awt.Color
 import java.awt.Taskbar
 import java.awt.image.BufferedImage
@@ -75,6 +78,9 @@ private fun setDevelopmentDockIcon() {
 fun applyWindowIcon(window: JFrame) {
     appIcon?.let { window.iconImage = it }
 }
+
+/** El icono de la app para Compose (las alertas lo muestran arriba, como las de macOS), o null si no se pudo leer. */
+fun appIconPainter(): Painter? = appIcon?.let { BitmapPainter(it.toComposeImageBitmap()) }
 
 /** El icono de la app (tools/icons/build-icons.sh), o null si no se pudo leer: entonces queda el del sistema. */
 private val appIcon: BufferedImage? by lazy {

@@ -30,6 +30,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.foundation.text.selection.SelectionContainer
+import org.uci.proxy.ui.components.UciContextMenuArea
+import org.uci.proxy.ui.components.UciMenuAction
+import org.uci.proxy.ui.components.scrollIndicator
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
@@ -153,14 +157,17 @@ fun LogsScreen(
                         modifier = Modifier.fillMaxSize().padding(horizontal = spacing.screenMargin).padding(top = spacing.sm, bottom = spacing.md),
                         contentPadding = PaddingValues(0.dp),
                     ) {
-                        LazyColumn(
-                            state = listState,
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(vertical = spacing.xs),
-                        ) {
-                            itemsIndexed(state.entries, key = { _, entry -> entry.id }) { index, entry ->
-                                if (index > 0) UciDivider(Modifier.padding(horizontal = spacing.md))
-                                LogRow(entry)
+                        // El texto se puede seleccionar con el ratón y copiar con ⌘C, como en Consola.
+                        SelectionContainer {
+                            LazyColumn(
+                                state = listState,
+                                modifier = Modifier.fillMaxSize().scrollIndicator(listState),
+                                contentPadding = PaddingValues(vertical = spacing.xs),
+                            ) {
+                                itemsIndexed(state.entries, key = { _, entry -> entry.id }) { index, entry ->
+                                    if (index > 0) UciDivider(Modifier.padding(horizontal = spacing.md))
+                                    LogRow(entry)
+                                }
                             }
                         }
                     }
@@ -200,6 +207,15 @@ private fun summary(state: LogsUiState): String {
 /** Una línea del registro: nivel, hora, origen y mensaje. */
 @Composable
 private fun LogRow(entry: LogEntry) {
+    // LocalClipboard (con ClipEntry) no tiene un constructor común a todas las plataformas; el gestor clásico sí.
+    @Suppress("DEPRECATION")
+    val clipboard = LocalClipboardManager.current
+    val copy = UciMenuAction(stringResource(Res.string.ui_menu_copy_line), { clipboard.setText(AnnotatedString(entry.toLine())) })
+    UciContextMenuArea(listOf(copy)) { LogRowContent(entry) }
+}
+
+@Composable
+private fun LogRowContent(entry: LogEntry) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = ProxyUciTheme.spacing.md, vertical = 8.dp).semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(10.dp),

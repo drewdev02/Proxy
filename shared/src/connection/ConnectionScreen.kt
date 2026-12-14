@@ -12,11 +12,10 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import org.uci.proxy.ui.components.verticalScrollWithIndicator
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -186,7 +185,7 @@ internal fun ConnectionScreen(
 @Composable
 private fun ScrollColumn(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier.verticalScroll(rememberScrollState()).padding(bottom = ProxyUciTheme.spacing.lg),
+        modifier.verticalScrollWithIndicator().padding(bottom = ProxyUciTheme.spacing.lg),
         verticalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.md),
         content = content,
     )

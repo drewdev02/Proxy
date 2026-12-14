@@ -17,6 +17,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.lazy.rememberLazyListState
+import org.uci.proxy.ui.components.UciContextMenuArea
+import org.uci.proxy.ui.components.UciMenuAction
+import org.uci.proxy.ui.components.scrollIndicator
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -128,8 +132,10 @@ fun ProfileListScreen(
                 UciButton(stringResource(Res.string.profile_list_new), onAdd, icon = UciIcons.Add)
             },
         )
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val listState = rememberLazyListState()
+        Box(Modifier.fillMaxSize().scrollIndicator(listState), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
+                state = listState,
                 modifier = Modifier.widthIn(max = 720.dp).fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = spacing.screenMargin, vertical = spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(spacing.gutterSmall),
@@ -216,6 +222,33 @@ private fun ProfileCard(
     val isActive = tunnel.activeProfileId == profile.id
     val connected = (tunnel.state as? TunnelState.Connected)?.takeIf { isActive }
     val connecting = isActive && tunnel.state is TunnelState.Connecting
+    // El clic derecho (en el escritorio) ofrece lo mismo que los botones de la tarjeta, con sus mismas reglas.
+    val menu = buildList {
+        add(UciMenuAction(stringResource(Res.string.ui_menu_edit), onEdit, enabled = !isActive))
+        if (tunnel.isAvailable) {
+            if (connected != null) {
+                add(UciMenuAction(stringResource(Res.string.menu_disconnect), onDisconnect))
+            } else {
+                add(UciMenuAction(stringResource(Res.string.menu_connect), onConnect, enabled = tunnel.activeProfileId == null))
+            }
+        }
+        add(UciMenuAction(stringResource(Res.string.ui_menu_delete_confirming), onDelete, destructive = true, enabled = !isActive))
+    }
+    UciContextMenuArea(menu) { ProfileCardRow(profile, tunnel, isActive, connected, connecting, onEdit, onDelete, onConnect, onDisconnect) }
+}
+
+@Composable
+private fun ProfileCardRow(
+    profile: ProxyProfile,
+    tunnel: TunnelUiModel,
+    isActive: Boolean,
+    connected: TunnelState.Connected?,
+    connecting: Boolean,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onConnect: () -> Unit,
+    onDisconnect: () -> Unit,
+) {
     UciProfileRow(
         name = profile.name,
         address = profile.address(),

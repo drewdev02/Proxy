@@ -32,4 +32,7 @@
     <string name="ui_sidebar_icons_only">Solo iconos</string>
     <string name="ui_sidebar_icons_and_names">Iconos y nombres</string>
     <string name="ui_sidebar_resize">Ancho de la barra lateral</string>
+    <string name="ui_menu_edit">Editar</string>
+    <string name="ui_menu_delete_confirming">Eliminar…</string>
+    <string name="ui_menu_copy_line">Copiar línea</string>
 </resources>
