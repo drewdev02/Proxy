@@ -40,6 +40,8 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import java.awt.Dimension
@@ -49,6 +51,9 @@ import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.milliseconds
 
 private val WINDOW_SAVE_DELAY = 500.milliseconds
+
+private fun androidx.compose.ui.input.key.KeyEvent.modifiers() =
+    Modifiers(ctrl = isCtrlPressed, alt = isAltPressed, shift = isShiftPressed, meta = isMetaPressed)
 
 /**
  * En macOS, la letra del sistema (SF), la de Finder y Ajustes del Sistema. No se puede pedir por su nombre («SF Pro» no
@@ -118,6 +123,15 @@ fun main(args: Array<String>) {
                 exitApplication()
             }
         }
+        // Lo que hace un atajo de teclado de Windows; true si era uno.
+        val run: (ShortcutAction?) -> Boolean = { action ->
+            when (action) {
+                is ShortcutAction.Send -> commands.tryEmit(action.command)
+                ShortcutAction.CloseWindow -> closeWindow()
+                null -> Unit
+            }
+            action != null
+        }
         remember {
             if (isMac) installMacAppHandlers(onPreferences = { showSettings() }, onReopen = { openWindow() })
         }
@@ -136,12 +150,10 @@ fun main(args: Array<String>) {
             visible = windowVisible,
             state = windowState,
             title = "ProxyUCI",
-            // En Windows no hay barra de menús: el atajo de la barra lateral (Ctrl+Alt+S) se atiende aquí.
-            onPreviewKeyEvent = { event ->
-                val toggle = !isMac && event.type == KeyEventType.KeyDown && event.key == Key.S && event.isCtrlPressed && event.isAltPressed
-                if (toggle) commands.tryEmit(AppCommand.ToggleSidebar)
-                toggle
-            },
+            // En Windows no hay barra de menús: los atajos (DesktopShortcuts.kt) se atienden aquí. Los de Ctrl y Alt, antes
+            // que nadie; Esc, solo si nada de la pantalla lo usó (un campo, un menú o una alerta lo atienden primero).
+            onPreviewKeyEvent = { event -> !isMac && event.type == KeyEventType.KeyDown && run(DesktopShortcuts.commandFor(event.key, event.modifiers())) },
+            onKeyEvent = { event -> !isMac && event.type == KeyEventType.KeyDown && run(DesktopShortcuts.escape(event.key, event.modifiers())) },
         ) {
             var titleBarInset by remember {
                 applyWindowIcon(window)
@@ -202,6 +214,7 @@ fun main(args: Array<String>) {
                 uiFont = systemUiFont,
                 nativeSidebarToggle = nativeSidebarToggle,
                 appIcon = remember { appIconPainter() },
+                onScreenChange = if (TestState.enabled) ({ TestState.record("pantalla", it) }) else null,
             )
             // Solo para pruebas: avisa de que la ventana ya se compuso y sale. Un ejecutor de CI no tiene un
             // escritorio interactivo del que leer el título de la ventana, así que lo dice la propia app.
