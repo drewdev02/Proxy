@@ -46,8 +46,8 @@ internal class SavedWindowBounds(
         const val MIN_WIDTH = 420
         const val MIN_HEIGHT = 560
 
-        /** El de Compose cuando no se le da ninguno: el que tenía la ventana hasta ahora. */
-        val DEFAULT_SIZE = DpSize(800.dp, 600.dp)
+        /** El de la primera vez: con la barra lateral, el contenido aún cabe en dos columnas. */
+        val DEFAULT_SIZE = DpSize(960.dp, 680.dp)
 
         private val KEYS = listOf("window.x", "window.y", "window.width", "window.height")
     }

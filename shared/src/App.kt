@@ -60,6 +60,7 @@ fun App() = App(filePicker = null)
  * @param titleBarInset el alto de la barra de título del sistema cuando la ventana dibuja por debajo de ella (macOS),
  * para no poner nada bajo sus botones.
  * @param commands órdenes de fuera de las pantallas (el menú de la app en el escritorio), que se aplican a la navegación.
+ * @param desktop la app de escritorio: barra lateral y controles que responden al ratón y al teclado (ver [ProxyUciTheme]).
  */
 @Composable
 fun App(
@@ -68,13 +69,14 @@ fun App(
     developerMode: Boolean = false,
     titleBarInset: Dp = 0.dp,
     commands: Flow<AppCommand> = emptyFlow(),
+    desktop: Boolean = false,
 ) = CompositionLocalProvider(
     LocalFilePicker provides filePicker,
     LocalAppCatalog provides appCatalog,
 ) {
     val languageSetting = koinInject<AppLanguageSetting>()
     val language by languageSetting.composeOverride.collectAsStateWithLifecycle()
-    ProxyUciTheme {
+    ProxyUciTheme(desktop = desktop) {
         val backStack = rememberNavBackStack(routesConfiguration, Route.Connection)
         LaunchedEffect(commands, backStack) {
             commands.collect { backStack.perform(it) }

@@ -132,6 +132,7 @@ fun main(args: Array<String>) {
                 developerMode = System.getenv("PROXYUCI_DEV") == "1",
                 titleBarInset = titleBarInset,
                 commands = commands,
+                desktop = true,
             )
             // Solo para pruebas: avisa de que la ventana ya se compuso y sale. Un ejecutor de CI no tiene un
             // escritorio interactivo del que leer el título de la ventana, así que lo dice la propia app.

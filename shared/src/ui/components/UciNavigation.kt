@@ -1,5 +1,15 @@
 package org.uci.proxy.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -147,7 +157,7 @@ fun <K> UciNavigationRail(
 }
 
 @Composable
-private fun <K> NavIcon(item: UciNavItem<K>) {
+private fun <K> NavIcon(item: UciNavItem<K>, modifier: Modifier = Modifier) {
     val count = item.badge
     if (count != null && count > 0) {
         BadgedBox(
@@ -156,14 +166,94 @@ private fun <K> NavIcon(item: UciNavItem<K>) {
                     Text(if (count > 99) "99+" else count.toString(), style = ProxyUciTheme.mono.badge)
                 }
             },
-        ) { Icon(item.icon, contentDescription = null) }
+        ) { Icon(item.icon, contentDescription = null, modifier = modifier) }
     } else {
-        Icon(item.icon, contentDescription = null)
+        Icon(item.icon, contentDescription = null, modifier = modifier)
     }
 }
 
 /** Ancho a partir del cual se usa la barra lateral en lugar de la inferior. */
 internal val WideLayoutBreakpoint = 600.dp
+
+/** Escritorio: la barra lateral con iconos y nombres, y la de solo iconos cuando la ventana es más estrecha que esto. */
+private val SidebarWidth = 180.dp
+private val CompactSidebarWidth = 60.dp
+private val FullSidebarBreakpoint = 760.dp
+
+/** Escritorio: el contenido pasa a dos columnas con este ancho libre (sin la barra lateral); con menos no caben bien. */
+private val DesktopWideContent = 680.dp
+
+/**
+ * La barra lateral del escritorio, como la del Finder o la de Ajustes del Sistema: filas con el icono y el nombre al
+ * lado, y la elegida sobre un rectángulo redondeado. Su fondo sube por detrás de los botones de la ventana ([topInset]).
+ * En modo [compact] solo hay iconos y el nombre sale al dejar el ratón encima.
+ */
+@Composable
+private fun <K> UciSidebar(
+    items: List<UciNavItem<K>>,
+    selected: K,
+    onSelect: (K) -> Unit,
+    compact: Boolean,
+    topInset: Dp,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier
+            .fillMaxHeight()
+            .background(ProxyUciTheme.colors.card)
+            .padding(top = topInset + 12.dp, start = 8.dp, end = 8.dp)
+            .selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        items.forEach { item ->
+            if (compact) {
+                DesktopTooltip(item.label, TooltipAnchorPosition.End) { SidebarItem(item, item.key == selected, compact = true) { onSelect(item.key) } }
+            } else {
+                SidebarItem(item, item.key == selected, compact = false) { onSelect(item.key) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun <K> SidebarItem(item: UciNavItem<K>, selected: Boolean, compact: Boolean, onClick: () -> Unit) {
+    val c = ProxyUciTheme.colors
+    val shape = RoundedCornerShape(6.dp)
+    val tint = if (selected) MaterialTheme.colorScheme.primary else c.onSurfaceMuted
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(32.dp)
+            .clip(shape)
+            .background(if (selected) c.control else Color.Transparent)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .then(if (compact) Modifier.semantics { contentDescription = item.label } else Modifier)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = if (compact) Arrangement.Center else Arrangement.spacedBy(10.dp),
+    ) {
+        // El contador va como en Mail: un número al final de la fila y, sin nombres, un punto sobre el icono.
+        val count = item.badge?.takeIf { it > 0 }
+        if (compact) {
+            BadgedBox(badge = { if (count != null) Badge(containerColor = MaterialTheme.colorScheme.primary) }) {
+                Icon(item.icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = tint)
+            }
+        } else {
+            Icon(item.icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = tint)
+            Text(
+                item.label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (selected) MaterialTheme.colorScheme.onSurface else c.onSurfaceMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (count != null) {
+                Text(if (count > 99) "99+" else count.toString(), style = ProxyUciTheme.mono.badge, color = c.onSurfaceMuted)
+            }
+        }
+    }
+}
 
 /**
  * Estructura de las pantallas principales: barra inferior en móvil y barra lateral cuando la ventana es ancha
@@ -186,6 +276,24 @@ fun <K> UciNavigationScaffold(
     content: @Composable (wide: Boolean) -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
+        if (ProxyUciTheme.desktop) {
+            // Escritorio: siempre barra lateral, como el Finder; con la ventana estrecha se queda en iconos.
+            val compact = maxWidth < FullSidebarBreakpoint
+            val sidebarWidth = when {
+                !showNavigation -> 0.dp
+                compact -> CompactSidebarWidth
+                else -> SidebarWidth
+            }
+            val contentWide = maxWidth - sidebarWidth >= DesktopWideContent
+            Row(Modifier.fillMaxSize()) {
+                if (showNavigation) {
+                    UciSidebar(items, selected, onSelect, compact, topInset, Modifier.width(sidebarWidth))
+                    VerticalDivider(color = ProxyUciTheme.colors.cardBorder)
+                }
+                Box(Modifier.weight(1f).fillMaxHeight().padding(top = topInset)) { content(contentWide) }
+            }
+            return@BoxWithConstraints
+        }
         val wide = maxWidth >= WideLayoutBreakpoint
         if (wide) {
             Row(Modifier.fillMaxSize()) {

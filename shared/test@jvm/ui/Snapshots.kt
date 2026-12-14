@@ -49,10 +49,10 @@ class Snapshots(private val group: String) {
 
     /**
      * Dibuja [content] con el tema de la app en [widthDp] de ancho. Con [heightDp] la imagen tiene ese alto fijo
-     * (pantallas completas); sin él, se recorta donde acaba el contenido.
+     * (pantallas completas); sin él, se recorta donde acaba el contenido. Con [desktop], el tema de la app de escritorio.
      */
-    fun check(name: String, widthDp: Int, heightDp: Int? = null, content: @Composable () -> Unit) {
-        val png = render(widthDp, heightDp, content)
+    fun check(name: String, widthDp: Int, heightDp: Int? = null, desktop: Boolean = false, content: @Composable () -> Unit) {
+        val png = render(widthDp, heightDp, desktop, content)
         val file = "$name.png"
         File(outputDir, file).writeBytes(png)
         val reference = File(referenceDir, file)
@@ -71,7 +71,7 @@ class Snapshots(private val group: String) {
         if (failures.isNotEmpty()) fail("Cambió el aspecto de ${failures.size} captura(s) de $group:\n" + failures.joinToString("\n"))
     }
 
-    private fun render(widthDp: Int, heightDp: Int?, content: @Composable () -> Unit): ByteArray {
+    private fun render(widthDp: Int, heightDp: Int?, desktop: Boolean, content: @Composable () -> Unit): ByteArray {
         val widthPx = (widthDp * density).toInt()
         val heightPx = ((heightDp ?: MAX_HEIGHT_DP) * density).toInt()
         // La escena, sus fotogramas y sus efectos (LaunchedEffect, produceState) corren en un hilo propio que se cierra
@@ -83,7 +83,7 @@ class Snapshots(private val group: String) {
         val image = try {
             runBlocking(dispatcher) {
                 ImageComposeScene(width = widthPx, height = heightPx, density = Density(density), coroutineContext = dispatcher) {
-                    ProxyUciTheme {
+                    ProxyUciTheme(desktop = desktop) {
                         // Fondo en toda la imagen: así el recorte encuentra dónde acaba el contenido.
                         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() }
                     }
