@@ -83,6 +83,8 @@ jobs:
         run: ${{ matrix.kotlin }} test -m desktopEngine --platform jvm
       - name: Pruebas de la interfaz
         run: ${{ matrix.kotlin }} test -m shared --platform jvm
+      - name: Pruebas del escritorio
+        run: ${{ matrix.kotlin }} test -m desktopApp --platform jvm
       # Que los documentos no apunten a enlaces ni rutas de código que ya no existen.
       - name: Documentos al día
         if: matrix.name == 'Linux'
@@ -253,6 +255,18 @@ jobs:
       # Autoprueba (dos veces) y ventana de Compose con la Java recortada: ver tools/windows-exe/smoke-test.ps1.
       - name: Probar el .exe
         run: ./tools/windows-exe/smoke-test.ps1 -Exe build/exe/ProxyUCI.exe
+      # Como lo usa una persona: sin privilegios, con ventana, teclado y bandeja. Ver tools/windows-exe/ui-test.ps1.
+      - name: Probar el .exe como una persona
+        if: ${{ !cancelled() }}
+        run: ./tools/windows-exe/ui-test.ps1 -Exe build/exe/ProxyUCI.exe -OutDir "$env:RUNNER_TEMP/ui-test"
+      - name: Capturas de la prueba
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ProxyUCI-windows-capturas
+          path: ${{ runner.temp }}/ui-test
+          retention-days: 14
+          if-no-files-found: ignore
       # Los servidores de prueba y la prueba van en el MISMO paso: los procesos que un paso deja en segundo plano
       # mueren al terminar ese paso.
       - name: Túnel real con el .exe como motor

@@ -50,8 +50,11 @@ import java.nio.file.Files
 import kotlin.io.path.Path
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 
 private val WINDOW_SAVE_DELAY = 500.milliseconds
+private val TEST_NOTIFICATION_DELAY = 3.seconds
 
 private fun androidx.compose.ui.input.key.KeyEvent.modifiers() =
     Modifiers(ctrl = isCtrlPressed, alt = isAltPressed, shift = isShiftPressed, meta = isMetaPressed)
@@ -157,6 +160,15 @@ fun main(args: Array<String>) {
         // Los menús leen sus textos fuera de App: hay que darles también el idioma elegido en Ajustes.
         val chosenLanguage by language.composeOverride.collectAsState()
 
+        // Solo para pruebas: una notificación por el mismo camino que las de verdad, para que el CI compruebe a quién se la
+        // atribuye el sistema.
+        if (hasTray && System.getenv("PROXYUCI_TEST_NOTIFY") == "1") {
+            LaunchedEffect(Unit) {
+                delay(TEST_NOTIFICATION_DELAY)
+                notices.post(DesktopNotice("ProxyUCI", "Notificación de prueba del CI."))
+                TestState.record("notificacion", "enviada")
+            }
+        }
         if (hasTray) {
             AppLanguageEnvironment(chosenLanguage) {
                 ProxyTray(tunnel = tunnel, notices = notices, macNotifications = macNotifications, developerMode = developerMode, onOpen = openWindow, onSettings = showSettings, onQuit = ::exitApplication)
