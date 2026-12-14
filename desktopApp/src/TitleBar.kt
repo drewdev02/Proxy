@@ -9,6 +9,7 @@ import com.sun.jna.ptr.IntByReference
 import org.slf4j.LoggerFactory
 import java.awt.Color
 import java.awt.Taskbar
+import java.awt.image.BufferedImage
 import javax.imageio.ImageIO
 import javax.swing.JFrame
 
@@ -50,13 +51,31 @@ fun prepareSystemAppearance() {
  */
 private fun setDevelopmentDockIcon() {
     if (System.getProperty("jpackage.app-path") != null) return
+    val icon = appIcon ?: return
     try {
         if (!Taskbar.isTaskbarSupported() || !Taskbar.getTaskbar().isSupported(Taskbar.Feature.ICON_IMAGE)) return
-        val icon = object {}.javaClass.getResource("/proxyuci-icon.png") ?: return
-        Taskbar.getTaskbar().iconImage = ImageIO.read(icon)
+        Taskbar.getTaskbar().iconImage = icon
     } catch (e: Exception) {
         // Un icono genérico en desarrollo no impide nada.
         LoggerFactory.getLogger("ProxyUCI").debug("No se pudo poner el icono del Dock: {}", e.message)
+    }
+}
+
+/**
+ * El icono de [window]: en Windows es el de la barra de título y la barra de tareas, que sin él mostrarían la taza de
+ * Java (el proceso es javaw.exe, no ProxyUCI.exe). En macOS la ventana no muestra icono y no cambia nada.
+ */
+fun applyWindowIcon(window: JFrame) {
+    appIcon?.let { window.iconImage = it }
+}
+
+/** El icono de la app (tools/icons/build-icons.sh), o null si no se pudo leer: entonces queda el del sistema. */
+private val appIcon: BufferedImage? by lazy {
+    try {
+        object {}.javaClass.getResource("/proxyuci-icon.png")?.let(ImageIO::read)
+    } catch (e: Exception) {
+        LoggerFactory.getLogger("ProxyUCI").debug("No se pudo leer el icono de la app: {}", e.message)
+        null
     }
 }
 

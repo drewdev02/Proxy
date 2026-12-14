@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  El túnel de assets/icon/proxyuci.svg, con las mismas coordenadas (lienzo de 1024). El grupo lo reduce y lo centra
+  en la parte visible del icono adaptativo (72 dp de los 108), tan grande como cabe sin que la máscara redonda del
+  lanzador lo recorte; el suelo es algo más corto que en el SVG por eso. Si cambia el SVG, cambia esto y
+  ic_launcher_monochrome.xml.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.085"
+        android:scaleY="0.085"
+        android:translateX="10.48"
+        android:translateY="13.71">
+        <!-- La luz al fondo del túnel. -->
+        <path android:pathData="M362,700a150,110 0,1 0,300 0a150,110 0,1 0,-300 0z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="radial"
+                    android:centerX="512"
+                    android:centerY="700"
+                    android:gradientRadius="140"
+                    android:startColor="#E638BDF8"
+                    android:endColor="#0038BDF8" />
+            </aapt:attr>
+        </path>
+        <path
+            android:pathData="M252,760V460A260,260 0,0 1,772 460V760"
+            android:strokeColor="#FF194561"
+            android:strokeWidth="34"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M312,760V520A200,200 0,0 1,712 520V760"
+            android:strokeColor="#FF22688C"
+            android:strokeWidth="32"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M372,760V580A140,140 0,0 1,652 580V760"
+            android:strokeColor="#FF2D92C2"
+            android:strokeWidth="30"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M432,760V640A80,80 0,0 1,592 640V760"
+            android:strokeColor="#FF38BDF8"
+            android:strokeWidth="28"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M236,776H788"
+            android:strokeColor="#FF334155"
+            android:strokeWidth="12"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

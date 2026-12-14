@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!--
+    El túnel de proxyuci.svg a sangre: la placa ocupa todo el lienzo, sin esquinas ni sombra, porque iOS pone su
+    propia máscara. El dibujo es el mismo, algo más grande y centrado. Si cambia uno, cambia el otro.
+  -->
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#111A2C"/>
+      <stop offset="1" stop-color="#05070C"/>
+    </linearGradient>
+    <radialGradient id="light" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#38BDF8" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#plate)"/>
+  <g transform="translate(512 512) scale(1.2) translate(-512 -482)">
+    <ellipse cx="512" cy="700" rx="150" ry="110" fill="url(#light)"/>
+    <g fill="none" stroke-linecap="round">
+      <path d="M252 760 V460 A260 260 0 0 1 772 460 V760" stroke="#194561" stroke-width="34"/>
+      <path d="M312 760 V520 A200 200 0 0 1 712 520 V760" stroke="#22688C" stroke-width="32"/>
+      <path d="M372 760 V580 A140 140 0 0 1 652 580 V760" stroke="#2D92C2" stroke-width="30"/>
+      <path d="M432 760 V640 A80 80 0 0 1 592 640 V760" stroke="#38BDF8" stroke-width="28"/>
+    </g>
+    <path d="M220 776 H804" stroke="#334155" stroke-width="12" stroke-linecap="round"/>
+  </g>
+</svg>

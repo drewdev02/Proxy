@@ -32,7 +32,10 @@ fun main(args: Array<String>) {
     }
     application {
         Window(onCloseRequest = ::exitApplication, title = "ProxyUCI") {
-            val titleBarInset = remember { blendTitleBar(window) }
+            val titleBarInset = remember {
+                applyWindowIcon(window)
+                blendTitleBar(window)
+            }
             App(
                 filePicker = AwtFilePicker(),
                 developerMode = System.getenv("PROXYUCI_DEV") == "1",
