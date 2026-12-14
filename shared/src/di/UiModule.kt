@@ -13,6 +13,7 @@ import org.uci.proxy.core.data.StoredQuotaStore
 import org.uci.proxy.core.port.QuotaStore
 import org.uci.proxy.core.port.UciQuotaService
 import org.uci.proxy.connection.ConnectionViewModel
+import org.uci.proxy.connection.TunnelShortcuts
 import org.uci.proxy.logs.LogsViewModel
 import org.uci.proxy.profile.ProfileEditorViewModel
 import org.uci.proxy.profile.ProfileListViewModel
@@ -47,6 +48,8 @@ val uiModule = module {
             logger = get(),
         )
     } bind QuotaTracker::class
+    // Conectar y desconectar desde el menú de la app en el escritorio.
+    single { TunnelShortcuts(get(), get(), get(), get(), get()) }
     viewModelOf(::ProfileListViewModel)
     viewModel {
         ProfileEditorViewModel(

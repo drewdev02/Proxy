@@ -41,6 +41,11 @@ import org.uci.proxy.i18n.AppLanguageEnvironment
 import org.uci.proxy.i18n.AppLanguageSetting
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import org.uci.proxy.navigation.AppCommand
+import org.uci.proxy.navigation.perform
 
 /** Requiere que la app haya llamado antes a [org.uci.proxy.di.initKoin]. */
 @Composable
@@ -54,6 +59,7 @@ fun App() = App(filePicker = null)
  * depuración (Android) o con la variable de entorno PROXYUCI_DEV=1 (escritorio).
  * @param titleBarInset el alto de la barra de título del sistema cuando la ventana dibuja por debajo de ella (macOS),
  * para no poner nada bajo sus botones.
+ * @param commands órdenes de fuera de las pantallas (el menú de la app en el escritorio), que se aplican a la navegación.
  */
 @Composable
 fun App(
@@ -61,6 +67,7 @@ fun App(
     appCatalog: AppCatalog? = null,
     developerMode: Boolean = false,
     titleBarInset: Dp = 0.dp,
+    commands: Flow<AppCommand> = emptyFlow(),
 ) = CompositionLocalProvider(
     LocalFilePicker provides filePicker,
     LocalAppCatalog provides appCatalog,
@@ -69,6 +76,9 @@ fun App(
     val language by languageSetting.composeOverride.collectAsStateWithLifecycle()
     ProxyUciTheme {
         val backStack = rememberNavBackStack(routesConfiguration, Route.Connection)
+        LaunchedEffect(commands, backStack) {
+            commands.collect { backStack.perform(it) }
+        }
         // El idioma va por debajo de la navegación: al cambiarlo se releen los textos sin perder la pantalla en la que se está.
         AppLanguageEnvironment(language) {
             val tabs = listOf<UciNavItem<Route>>(

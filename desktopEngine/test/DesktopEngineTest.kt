@@ -204,12 +204,14 @@ class MacElevatedEngineLauncherTest {
     fun `arguments are quoted for the shell and the whole line for AppleScript`() {
         val command = MacElevatedEngineLauncher.osascriptCommand(
             listOf("/Library/Java/bin/java", "-cp", "/Users/a b/app's \"libs\"/*", "org.uci.proxy.MainKt", "--engine"),
+            // El texto viene de las traducciones: unas comillas o una barra en él tampoco pueden romper el script.
+            prompt = "ProxyUCI needs \"admin\" rights \\ now",
         )
 
         assertEquals(listOf("/usr/bin/osascript", "-e"), command.take(2))
         assertEquals(
             "do shell script \"'/Library/Java/bin/java' '-cp' '/Users/a b/app'\\\\''s \\\"libs\\\"/*' 'org.uci.proxy.MainKt' '--engine'\" " +
-                "with prompt \"ProxyUCI necesita permisos de administrador para crear la conexión de red.\" " +
+                "with prompt \"ProxyUCI needs \\\"admin\\\" rights \\\\ now\" " +
                 "with administrator privileges",
             command[2],
         )

@@ -1,6 +1,10 @@
 package org.uci.proxy
 
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.getString
 import org.koin.dsl.binds
+import org.uci.proxy.resources.Res
+import org.uci.proxy.resources.connection_admin_prompt
 import org.koin.dsl.module
 import org.uci.proxy.desktop.DesktopTunnelController
 import org.uci.proxy.desktop.EngineLauncher
@@ -21,7 +25,10 @@ internal const val MAIN_CLASS = "org.uci.proxy.MainKt"
  */
 fun desktopAppModule(platformInfo: PlatformInfo) = module {
     val launcher: EngineLauncher? = when (platformInfo.kind) {
-        PlatformKind.MACOS -> MacElevatedEngineLauncher.forCurrentProcess(MAIN_CLASS)
+        // Los recursos leen el idioma de Locale.getDefault(), que la app cambia al elegir otro en Ajustes.
+        PlatformKind.MACOS -> MacElevatedEngineLauncher.forCurrentProcess(MAIN_CLASS) {
+            runBlocking { getString(Res.string.connection_admin_prompt) }
+        }
         PlatformKind.WINDOWS -> WindowsElevatedEngineLauncher.forCurrentProcess(MAIN_CLASS)
         else -> null
     }

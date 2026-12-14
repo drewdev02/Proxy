@@ -8,6 +8,9 @@ import com.sun.jna.platform.win32.WinDef
 import com.sun.jna.ptr.IntByReference
 import org.slf4j.LoggerFactory
 import java.awt.Color
+import java.awt.Taskbar
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
 import javax.swing.JFrame
 
 /*
@@ -28,7 +31,7 @@ private val TitleText = Color(0xDF, 0xE2, 0xEE)
 /** Alto de la barra de título de macOS: la app no pone nada en esa franja, que es donde están los botones. */
 private val MacTitleBarHeight = 28.dp
 
-private val isMac = System.getProperty("os.name").orEmpty().lowercase().startsWith("mac")
+internal val isMac = System.getProperty("os.name").orEmpty().lowercase().startsWith("mac")
 private val isWindows = System.getProperty("os.name").orEmpty().lowercase().startsWith("windows")
 
 /**
@@ -36,7 +39,51 @@ private val isWindows = System.getProperty("os.name").orEmpty().lowercase().star
  * oscuro como la app, aunque el equipo esté en claro.
  */
 fun prepareSystemAppearance() {
-    if (isMac) System.setProperty("apple.awt.application.appearance", "NSAppearanceNameDarkAqua")
+    if (isMac) {
+        System.setProperty("apple.awt.application.appearance", "NSAppearanceNameDarkAqua")
+        // El menú de la app va en la barra de arriba de la pantalla, no dentro de la ventana.
+        System.setProperty("apple.laf.useScreenMenuBar", "true")
+        // El nombre del primer menú y de «Ocultar» y «Salir». Empaquetada lo da el Info.plist; sin empaquetar sería «java».
+        System.setProperty("apple.awt.application.name", "ProxyUCI")
+        // El icono de la barra de menús es una «imagen plantilla»: macOS lo pinta de negro o blanco según el modo, como
+        // los del sistema (JDK-8252015, desde JDK 17). Afecta a todos los TrayIcon: el único es el de TrayIcon.kt.
+        System.setProperty("apple.awt.enableTemplateImages", "true")
+        setDevelopmentDockIcon()
+    }
+}
+
+/**
+ * Sin empaquetar (`./kotlin run`) el Dock mostraría el icono de Java. Empaquetada, el icono es el del `.icns` de
+ * ProxyUCI.app y no se toca.
+ */
+private fun setDevelopmentDockIcon() {
+    if (System.getProperty("jpackage.app-path") != null) return
+    val icon = appIcon ?: return
+    try {
+        if (!Taskbar.isTaskbarSupported() || !Taskbar.getTaskbar().isSupported(Taskbar.Feature.ICON_IMAGE)) return
+        Taskbar.getTaskbar().iconImage = icon
+    } catch (e: Exception) {
+        // Un icono genérico en desarrollo no impide nada.
+        LoggerFactory.getLogger("ProxyUCI").debug("No se pudo poner el icono del Dock: {}", e.message)
+    }
+}
+
+/**
+ * El icono de [window]: en Windows es el de la barra de título y la barra de tareas, que sin él mostrarían la taza de
+ * Java (el proceso es javaw.exe, no ProxyUCI.exe). En macOS la ventana no muestra icono y no cambia nada.
+ */
+fun applyWindowIcon(window: JFrame) {
+    appIcon?.let { window.iconImage = it }
+}
+
+/** El icono de la app (tools/icons/build-icons.sh), o null si no se pudo leer: entonces queda el del sistema. */
+private val appIcon: BufferedImage? by lazy {
+    try {
+        object {}.javaClass.getResource("/proxyuci-icon.png")?.let(ImageIO::read)
+    } catch (e: Exception) {
+        LoggerFactory.getLogger("ProxyUCI").debug("No se pudo leer el icono de la app: {}", e.message)
+        null
+    }
 }
 
 /** Integra la barra de título de [window] con la app. Devuelve el alto que la app debe dejar libre arriba. */

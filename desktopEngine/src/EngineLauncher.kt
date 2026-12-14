@@ -65,16 +65,19 @@ object EngineArguments {
  *
  * @param programCommand cómo se invoca este programa, sin las opciones del motor: el lanzador de la app
  *   empaquetada (`ProxyUCI.app`), o `java -cp <ruta> <clase principal>` al ejecutar desde el entorno de desarrollo.
+ * @param prompt el texto del diálogo de contraseña. Se pide en cada conexión, para que salga en el idioma que la
+ *   persona tenga elegido en ese momento.
  */
 class MacElevatedEngineLauncher(
     private val programCommand: List<String>,
     private val extraFlags: List<String>,
+    private val prompt: () -> String,
 ) : EngineLauncher {
     override fun launch(port: Int, tokenFile: Path): EngineProcess {
         val engineCommand = programCommand + EngineArguments.ENGINE +
             listOf(EngineArguments.PORT, port.toString(), EngineArguments.TOKEN_FILE, tokenFile.toString()) +
             extraFlags
-        val process = ProcessBuilder(osascriptCommand(engineCommand))
+        val process = ProcessBuilder(osascriptCommand(engineCommand, prompt()))
             .redirectErrorStream(true)
             .redirectOutput(ProcessBuilder.Redirect.DISCARD)
             .start()
@@ -88,16 +91,14 @@ class MacElevatedEngineLauncher(
     }
 
     companion object {
-        private const val PROMPT = "ProxyUCI necesita permisos de administrador para crear la conexión de red."
-
         /**
-         * `osascript` que ejecuta [command] como root, pidiendo antes la contraseña con el diálogo del sistema.
-         * Cada argumento se entrecomilla para la shell y el conjunto se escapa para AppleScript.
+         * `osascript` que ejecuta [command] como root, pidiendo antes la contraseña con el diálogo del sistema, que
+         * muestra [prompt]. Cada argumento se entrecomilla para la shell y el conjunto se escapa para AppleScript.
          */
-        fun osascriptCommand(command: List<String>): List<String> {
+        fun osascriptCommand(command: List<String>, prompt: String): List<String> {
             val shellLine = command.joinToString(" ", transform = ::shellQuote)
             val script = "do shell script ${appleScriptString(shellLine)} " +
-                "with prompt ${appleScriptString(PROMPT)} with administrator privileges"
+                "with prompt ${appleScriptString(prompt)} with administrator privileges"
             return listOf("/usr/bin/osascript", "-e", script)
         }
 
@@ -113,7 +114,7 @@ class MacElevatedEngineLauncher(
         const val JPACKAGE_APP_PATH_PROPERTY = "jpackage.app-path"
 
         /** Lanzador para el proceso actual. */
-        fun forCurrentProcess(mainClass: String): MacElevatedEngineLauncher {
+        fun forCurrentProcess(mainClass: String, prompt: () -> String): MacElevatedEngineLauncher {
             val packaged = System.getProperty(JPACKAGE_APP_PATH_PROPERTY)
             val program = if (packaged != null) {
                 listOf(packaged)
@@ -128,6 +129,7 @@ class MacElevatedEngineLauncher(
             return MacElevatedEngineLauncher(
                 programCommand = program,
                 extraFlags = System.getenv(EngineArguments.EXTRA_FLAGS_ENV)?.split(' ')?.filter { it.isNotBlank() }.orEmpty(),
+                prompt = prompt,
             )
         }
     }

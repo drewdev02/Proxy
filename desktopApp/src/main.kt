@@ -1,16 +1,38 @@
 package org.uci.proxy
 
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.application
+import androidx.compose.ui.window.isTraySupported
+import androidx.compose.ui.window.rememberWindowState
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.debounce
+import org.uci.proxy.connection.TunnelShortcuts
+import org.uci.proxy.core.port.KeyValueStore
 import org.uci.proxy.desktop.EngineArguments
 import org.uci.proxy.core.platform.JvmPlatformInfo
 import org.uci.proxy.di.initKoin
+import org.uci.proxy.i18n.AppLanguageEnvironment
+import org.uci.proxy.i18n.AppLanguageSetting
+import org.uci.proxy.navigation.AppCommand
+import java.awt.Dimension
 import java.nio.file.Files
 import kotlin.io.path.Path
 import kotlin.system.exitProcess
+import kotlin.time.Duration.Companion.milliseconds
 
+private val WINDOW_SAVE_DELAY = 500.milliseconds
+
+@OptIn(FlowPreview::class)
 fun main(args: Array<String>) {
     EngineArguments.value(args.toList(), EngineArguments.SELF_TEST)?.let { reportFile ->
         runSelfTest(reportFile)
@@ -27,16 +49,89 @@ fun main(args: Array<String>) {
     if (readyFile != null) reportUncaughtErrorsTo("$readyFile.error")
 
     prepareSystemAppearance()
-    initKoin {
+    val koin = initKoin {
         modules(desktopAppModule(JvmPlatformInfo.fromSystemProperties()))
-    }
+    }.koin
+    val bounds = SavedWindowBounds(koin.get<KeyValueStore>())
+    val tunnel = koin.get<TunnelShortcuts>()
+    val language = koin.get<AppLanguageSetting>()
+    // Del menú y de los atajos a la navegación de la app.
+    val commands = MutableSharedFlow<AppCommand>(extraBufferCapacity = 8)
+
     application {
-        Window(onCloseRequest = ::exitApplication, title = "ProxyUCI") {
-            val titleBarInset = remember { blendTitleBar(window) }
+        // Cerrar la ventana no cierra la app: el túnel sigue activo y se vuelve a abrir desde el icono de la barra de menús
+        // (o de la bandeja de Windows) y, en macOS, desde el Dock, como en las demás apps de VPN. Se sale con «Salir» del
+        // icono o con ⌘Q. Sin icono (un Windows sin bandeja) no habría dónde volver a abrirla: entonces cerrar sale.
+        val hasTray = remember { isTraySupported }
+        val keepsRunning = isMac || hasTray
+        var windowVisible by remember { mutableStateOf(true) }
+        // Cada «abrir» la trae delante, aunque ya estuviera visible detrás de otra app.
+        var frontRequests by remember { mutableIntStateOf(0) }
+        val openWindow: () -> Unit = {
+            windowVisible = true
+            frontRequests++
+        }
+        val showSettings: () -> Unit = {
+            openWindow()
+            commands.tryEmit(AppCommand.ShowSettings)
+        }
+        val closeWindow: () -> Unit = {
+            if (keepsRunning) {
+                windowVisible = false
+            } else {
+                exitApplication()
+            }
+        }
+        remember {
+            if (isMac) installMacAppHandlers(onPreferences = { showSettings() }, onReopen = { openWindow() })
+        }
+        val windowState = rememberWindowState(position = bounds.position, size = bounds.size)
+        // Los menús leen sus textos fuera de App: hay que darles también el idioma elegido en Ajustes.
+        val chosenLanguage by language.composeOverride.collectAsState()
+
+        if (hasTray) {
+            AppLanguageEnvironment(chosenLanguage) {
+                ProxyTray(tunnel = tunnel, onOpen = openWindow, onSettings = showSettings, onQuit = ::exitApplication)
+            }
+        }
+
+        Window(onCloseRequest = closeWindow, visible = windowVisible, state = windowState, title = "ProxyUCI") {
+            val titleBarInset = remember {
+                applyWindowIcon(window)
+                window.minimumSize = Dimension(SavedWindowBounds.MIN_WIDTH, SavedWindowBounds.MIN_HEIGHT)
+                blendTitleBar(window)
+            }
+            if (isMac) {
+                AppLanguageEnvironment(chosenLanguage) {
+                    MacMenuBar(
+                        send = { commands.tryEmit(it) },
+                        tunnel = tunnel,
+                        onCloseWindow = closeWindow,
+                        onMinimize = { windowState.isMinimized = true },
+                    )
+                }
+            }
+            // Al abrirla (icono, Dock, «Ajustes…») se trae delante, aunque estuviera minimizada u otra app tuviera el foco.
+            LaunchedEffect(windowVisible, frontRequests) {
+                if (windowVisible) {
+                    windowState.isMinimized = false
+                    window.toFront()
+                    bringAppToFront()
+                }
+            }
+            // Se guarda al moverla o cambiarla de tamaño, con un respiro para no escribir en cada píxel del arrastre.
+            LaunchedEffect(windowState) {
+                snapshotFlow { windowState.position to windowState.size }
+                    .debounce(WINDOW_SAVE_DELAY)
+                    .collect { (position, size) ->
+                        if (windowState.placement == WindowPlacement.Floating) bounds.save(position, size)
+                    }
+            }
             App(
                 filePicker = AwtFilePicker(),
                 developerMode = System.getenv("PROXYUCI_DEV") == "1",
                 titleBarInset = titleBarInset,
+                commands = commands,
             )
             // Solo para pruebas: avisa de que la ventana ya se compuso y sale. Un ejecutor de CI no tiene un
             // escritorio interactivo del que leer el título de la ventana, así que lo dice la propia app.

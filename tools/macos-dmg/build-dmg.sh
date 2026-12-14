@@ -24,7 +24,8 @@ REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$REPO"
 OUT="$(mkdir -p "$OUT" && cd "$OUT" && pwd)"
 WORK="$OUT/work"
-rm -rf "$WORK" "$OUT"/*.dmg
+# También la ProxyUCI.app de una ejecución anterior: si quedara, el mv del final metería la nueva dentro de ella.
+rm -rf "$WORK" "$OUT"/*.dmg "$OUT/ProxyUCI.app"
 mkdir -p "$WORK/input/lib" "$WORK/stub"
 
 # 1. El classpath con el que Amper ejecuta la app. La autoprueba lo escribe en su informe, y de paso comprueba
@@ -74,13 +75,28 @@ echo "Módulos de Java: $MODULES"
   --strip-debug --no-header-files --no-man-pages --compress zip-6 --output "$WORK/runtime"
 
 # 5. ProxyUCI.app. jpackage no admite versiones que empiecen por 0 en macOS: se le da 1.0.0 y se corrige después.
+#    El identificador es fijo: sin él jpackage usaría el nombre de la clase principal. El icono sale de
+#    tools/icons/build-icons.sh.
 "$JAVA_HOME/bin/jpackage" --type app-image --name ProxyUCI --dest "$WORK/app" \
   --input "$WORK/input" --main-jar app.jar --main-class org.uci.proxy.MainKt \
   --runtime-image "$WORK/runtime" --app-version 1.0.0 --vendor "ProxyUCI" \
+  --icon "$REPO/assets/icon/ProxyUCI.icns" \
+  --mac-package-identifier org.uci.proxy.desktop --mac-package-name ProxyUCI --mac-app-category utilities \
+  --copyright "© $(date +%Y) ProxyUCI" \
+  --description "Conecta el equipo a Internet a través del proxy institucional" \
   --java-options "--enable-native-access=ALL-UNNAMED" --java-options "-Dfile.encoding=UTF-8"
 APP="$WORK/app/ProxyUCI.app"
 PLIST="$APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $NUMERIC_VERSION" -c "Set :CFBundleVersion $NUMERIC_VERSION" "$PLIST"
+# El nombre que muestra el Finder y la versión mínima de macOS: la más antigua que se certifica para la Java que va
+# dentro (JDK 25: macOS 14). En un sistema más viejo, macOS lo dice al abrir en lugar de dejar que la app falle.
+plist_set() {
+  /usr/libexec/PlistBuddy -c "Set :$1 $2" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :$1 string $2" "$PLIST"
+}
+plist_set CFBundleDisplayName ProxyUCI
+plist_set LSMinimumSystemVersion 14.0
+# jpackage declara siempre el uso del micrófono; ProxyUCI no lo usa, y macOS no debe ofrecer ese permiso.
+/usr/libexec/PlistBuddy -c "Delete :NSMicrophoneUsageDescription" "$PLIST" 2>/dev/null || true
 # Cambiar el Info.plist invalida la firma ad hoc que jpackage dejó; en Apple Silicon hace falta al menos esa.
 codesign --force --deep --sign - "$APP"
 

@@ -114,6 +114,9 @@ try {
     $exe = Join-Path $OutDir "ProxyUCI.exe"
     $source = (Resolve-Path (Join-Path $repo "tools\windows-exe\Launcher.cs")).Path
     $manifestCs = (Resolve-Path (Join-Path $repo "tools\windows-exe\app.manifest")).Path
+    # El icono del .exe en el Explorador y en los accesos directos (lo genera tools/icons/build-icons.sh). El de la
+    # ventana y la barra de tareas lo pone la propia app.
+    $icon = (Resolve-Path (Join-Path $repo "assets\icon\ProxyUCI.ico")).Path
     # La versión que Windows muestra en «Propiedades > Detalles»: solo cifras (0.1.0.0); la completa, en la informativa.
     $numeric = ($Version -split "-")[0]
     if ($numeric -notmatch '^\d+\.\d+\.\d+$') { throw "Versión no válida: $Version (se espera 1.2.3 o 1.2.3-rc1)" }
@@ -128,7 +131,7 @@ using System.Reflection;
 "@ | Set-Content $assemblyInfo -Encoding ASCII
     Invoke-Native "csc" {
         & $csc /nologo /target:winexe /platform:x64 /optimize+ "/out:$exe" `
-            "/win32manifest:$manifestCs" `
+            "/win32manifest:$manifestCs" "/win32icon:$icon" `
             "/resource:$zip,payload.zip" "/resource:$idFile,payload.id" `
             /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll `
             $source $assemblyInfo

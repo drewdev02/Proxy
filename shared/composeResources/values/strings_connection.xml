@@ -13,6 +13,7 @@
     <string name="connection_empty_title">Aún no hay perfiles</string>
     <string name="connection_empty_message">Añade el proxy de tu facultad o residencia para empezar a navegar a través de él.</string>
     <string name="connection_add_profile">Añadir perfil</string>
+    <string name="connection_admin_prompt">ProxyUCI necesita permisos de administrador para crear la conexión de red.</string>
 
     <!-- La tarjeta del perfil activo. -->
     <string name="connection_profile_label">PERFIL</string>
