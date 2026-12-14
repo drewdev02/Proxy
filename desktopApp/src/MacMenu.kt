@@ -84,6 +84,16 @@ private fun openProjectPage() {
 }
 
 /**
+ * En macOS, abrir la ventana desde el icono de la barra de menús no activa la app por sí solo: la ventana quedaría
+ * detrás de la app que tenga el foco. En Windows basta con traer la ventana delante.
+ */
+internal fun bringAppToFront() {
+    if (!isMac || !Desktop.isDesktopSupported()) return
+    val desktop = Desktop.getDesktop()
+    if (desktop.isSupported(Desktop.Action.APP_REQUEST_FOREGROUND)) desktop.requestForeground(true)
+}
+
+/**
  * Lo que macOS pide a la app sin pasar por sus menús: «Ajustes…» (⌘,) del primer menú, y el clic en el icono del Dock
  * cuando la ventana está cerrada, que la vuelve a abrir. Se llama una vez, antes de abrir la ventana.
  */

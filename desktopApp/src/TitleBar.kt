@@ -45,6 +45,9 @@ fun prepareSystemAppearance() {
         System.setProperty("apple.laf.useScreenMenuBar", "true")
         // El nombre del primer menú y de «Ocultar» y «Salir». Empaquetada lo da el Info.plist; sin empaquetar sería «java».
         System.setProperty("apple.awt.application.name", "ProxyUCI")
+        // El icono de la barra de menús es una «imagen plantilla»: macOS lo pinta de negro o blanco según el modo, como
+        // los del sistema (JDK-8252015, desde JDK 17). Afecta a todos los TrayIcon: el único es el de TrayIcon.kt.
+        System.setProperty("apple.awt.enableTemplateImages", "true")
         setDevelopmentDockIcon()
     }
 }

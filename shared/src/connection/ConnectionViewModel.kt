@@ -185,8 +185,7 @@ class ConnectionViewModel(
 
     fun selectProfile(id: String) {
         // Con el túnel ocupado no se cambia de perfil: primero hay que desconectar.
-        val tunnel = monitor.state.value
-        if (tunnel !is TunnelState.Disconnected && tunnel !is TunnelState.Failed) return
+        if (!TunnelShortcuts.canChangeProfile(monitor.state.value)) return
         activeProfileStore.select(id)
         // El resultado anterior era de otro perfil.
         check.value = ProxyCheck.Idle

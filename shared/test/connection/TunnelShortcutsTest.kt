@@ -62,6 +62,27 @@ class TunnelShortcutsTest {
     }
 
     @Test
+    fun `a profile can be chosen without a tunnel but not while connected`() = runTest {
+        val shortcuts = shortcuts()
+
+        shortcuts.selectProfile("p2")
+        assertEquals("p2", shortcuts.activeProfileId())
+
+        shortcuts.connect()
+        shortcuts.selectProfile("p1")
+        assertEquals("p2", shortcuts.activeProfileId(), "conectado no se cambia de perfil")
+        assertEquals("p2", shortcuts.chosenProfileId.value)
+    }
+
+    @Test
+    fun `after a failure the profile can be changed again`() {
+        assertTrue(TunnelShortcuts.canChangeProfile(TunnelState.Disconnected))
+        assertTrue(TunnelShortcuts.canChangeProfile(TunnelState.Failed(org.uci.proxy.core.port.TunnelFailure.EngineStopped)))
+        assertFalse(TunnelShortcuts.canChangeProfile(TunnelState.Connecting("p1")))
+        assertFalse(TunnelShortcuts.canChangeProfile(TunnelState.Connected("p1")))
+    }
+
+    @Test
     fun `disconnect stops the tunnel`() = runTest {
         val shortcuts = shortcuts()
         shortcuts.connect()

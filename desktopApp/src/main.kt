@@ -3,6 +3,7 @@ package org.uci.proxy
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -10,6 +11,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.application
+import androidx.compose.ui.window.isTraySupported
 import androidx.compose.ui.window.rememberWindowState
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -57,28 +59,41 @@ fun main(args: Array<String>) {
     val commands = MutableSharedFlow<AppCommand>(extraBufferCapacity = 8)
 
     application {
-        // En macOS cerrar la ventana no cierra la app: el túnel sigue activo y el icono del Dock la vuelve a abrir, como
-        // en las demás apps de VPN. Se sale con ⌘Q. En Windows aún no hay dónde volver a abrirla, así que cerrar sale.
+        // Cerrar la ventana no cierra la app: el túnel sigue activo y se vuelve a abrir desde el icono de la barra de menús
+        // (o de la bandeja de Windows) y, en macOS, desde el Dock, como en las demás apps de VPN. Se sale con «Salir» del
+        // icono o con ⌘Q. Sin icono (un Windows sin bandeja) no habría dónde volver a abrirla: entonces cerrar sale.
+        val hasTray = remember { isTraySupported }
+        val keepsRunning = isMac || hasTray
         var windowVisible by remember { mutableStateOf(true) }
+        // Cada «abrir» la trae delante, aunque ya estuviera visible detrás de otra app.
+        var frontRequests by remember { mutableIntStateOf(0) }
+        val openWindow: () -> Unit = {
+            windowVisible = true
+            frontRequests++
+        }
+        val showSettings: () -> Unit = {
+            openWindow()
+            commands.tryEmit(AppCommand.ShowSettings)
+        }
         val closeWindow: () -> Unit = {
-            if (isMac) {
+            if (keepsRunning) {
                 windowVisible = false
             } else {
                 exitApplication()
             }
         }
         remember {
-            if (isMac) {
-                installMacAppHandlers(
-                    onPreferences = {
-                        windowVisible = true
-                        commands.tryEmit(AppCommand.ShowSettings)
-                    },
-                    onReopen = { windowVisible = true },
-                )
-            }
+            if (isMac) installMacAppHandlers(onPreferences = { showSettings() }, onReopen = { openWindow() })
         }
         val windowState = rememberWindowState(position = bounds.position, size = bounds.size)
+        // Los menús leen sus textos fuera de App: hay que darles también el idioma elegido en Ajustes.
+        val chosenLanguage by language.composeOverride.collectAsState()
+
+        if (hasTray) {
+            AppLanguageEnvironment(chosenLanguage) {
+                ProxyTray(tunnel = tunnel, onOpen = openWindow, onSettings = showSettings, onQuit = ::exitApplication)
+            }
+        }
 
         Window(onCloseRequest = closeWindow, visible = windowVisible, state = windowState, title = "ProxyUCI") {
             val titleBarInset = remember {
@@ -87,9 +102,7 @@ fun main(args: Array<String>) {
                 blendTitleBar(window)
             }
             if (isMac) {
-                // El menú lee los textos fuera de App: hay que darle también el idioma elegido en Ajustes.
-                val chosen by language.composeOverride.collectAsState()
-                AppLanguageEnvironment(chosen) {
+                AppLanguageEnvironment(chosenLanguage) {
                     MacMenuBar(
                         send = { commands.tryEmit(it) },
                         tunnel = tunnel,
@@ -98,9 +111,13 @@ fun main(args: Array<String>) {
                     )
                 }
             }
-            // Al volver a abrirla (Dock, «Ajustes…») se trae delante, aunque otra app tuviera el foco.
-            LaunchedEffect(windowVisible) {
-                if (windowVisible) window.toFront()
+            // Al abrirla (icono, Dock, «Ajustes…») se trae delante, aunque estuviera minimizada u otra app tuviera el foco.
+            LaunchedEffect(windowVisible, frontRequests) {
+                if (windowVisible) {
+                    windowState.isMinimized = false
+                    window.toFront()
+                    bringAppToFront()
+                }
             }
             // Se guarda al moverla o cambiarla de tamaño, con un respiro para no escribir en cada píxel del arrastre.
             LaunchedEffect(windowState) {

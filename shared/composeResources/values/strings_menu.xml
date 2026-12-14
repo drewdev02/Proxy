@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- El menú de la app en el escritorio (la barra de menús de macOS), con los nombres que usa el propio sistema. -->
+<!-- Los menús del escritorio: el de la app (barra de menús de macOS), con los nombres que usa el propio sistema, y el del
+     icono de la barra de menús o de la bandeja de Windows (tray_*). -->
 <resources>
     <string name="menu_back">Atrás</string>
     <string name="menu_close_window">Cerrar ventana</string>
@@ -13,4 +14,14 @@
     <string name="menu_project_page">Página de ProxyUCI</string>
     <string name="menu_view">Visualización</string>
     <string name="menu_window">Ventana</string>
+    <string name="tray_open">Abrir ProxyUCI</string>
+    <string name="tray_profile">Perfil</string>
+    <string name="tray_quit">Salir de ProxyUCI</string>
+    <string name="tray_settings">Ajustes…</string>
+    <string name="tray_status_connected">Conectado</string>
+    <string name="tray_status_connected_problem">Conectado, con avisos</string>
+    <string name="tray_status_connecting">Conectando…</string>
+    <string name="tray_status_disconnected">Sin túnel</string>
+    <string name="tray_status_failed">No se pudo conectar</string>
+    <string name="tray_status_with_profile">%1$s · %2$s</string>
 </resources>
