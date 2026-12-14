@@ -10,6 +10,7 @@
     <string name="connection_empty_title">No profiles yet</string>
     <string name="connection_empty_message">Add your faculty or residence proxy to start browsing through it.</string>
     <string name="connection_add_profile">Add profile</string>
+    <string name="connection_admin_prompt">ProxyUCI needs administrator permission to create the network connection.</string>
 
     <string name="connection_profile_label">PROFILE</string>
     <string name="connection_change_profile">Change profile</string>
