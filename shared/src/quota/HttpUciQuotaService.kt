@@ -8,7 +8,7 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
-import org.uci.proxy.common.catchingFailures
+import kotlinx.coroutines.CancellationException
 import org.uci.proxy.core.port.QuotaFetch
 import org.uci.proxy.core.port.UciQuotaService
 import org.uci.proxy.core.port.classifyNetworkError
@@ -30,14 +30,7 @@ class HttpUciQuotaService internal constructor(
     constructor() : this(::quotaHttpClient)
 
     override suspend fun fetch(account: String, password: String, url: String, verifyCertificate: Boolean): QuotaFetch {
-        val body = catchingFailures(
-            onFailure = { e ->
-                val message = e.message ?: e::class.simpleName.orEmpty()
-                // El tiempo agotado de Ktor es una CancellationException en algunas plataformas; se trata arriba como
-                // cancelación solo si de verdad se canceló quien llama.
-                return if (isCertificateError(e)) QuotaFetch.UntrustedCertificate(message) else QuotaFetch.Unreachable(classifyNetworkError(e), message)
-            },
-        ) {
+        val body = try {
             client(verifyCertificate).use { http ->
                 http.post(url) {
                     contentType(ContentType.Text.Xml.withParameter("charset", "utf-8"))
@@ -45,6 +38,13 @@ class HttpUciQuotaService internal constructor(
                     setBody(QuotaSoap.request(account, password))
                 }.bodyAsText()
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val message = e.message ?: e::class.simpleName.orEmpty()
+            // El tiempo agotado de Ktor es una CancellationException en algunas plataformas; se trata arriba como cancelación
+            // solo si de verdad se canceló quien llama.
+            return if (isCertificateError(e)) QuotaFetch.UntrustedCertificate(message) else QuotaFetch.Unreachable(classifyNetworkError(e), message)
         }
         // SOAP devuelve los fallos con un 500, pero con el detalle en el cuerpo: se lee el cuerpo sea cual sea el código.
         return try {
