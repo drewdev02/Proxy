@@ -7,7 +7,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
 import kotlin.time.Clock
 import kotlin.time.Duration
 
@@ -15,8 +14,8 @@ import kotlin.time.Duration
  * El bucle de los grabadores que pasan a disco lo que se acumula en memoria: al arrancar hace lo que se le pide y
  * luego guarda cada [saveInterval] y poda cada [pruneInterval].
  *
- * Quien lo usa decide qué hace con [lock] (el cerrojo entre guardar, podar y lo que añada) y envuelve cada paso en
- * [retryLater] para que un fallo se reintente en la siguiente vuelta.
+ * Quien lo usa pone su propio cerrojo entre guardar, podar y lo que añada, y envuelve cada paso en [retryLater] para
+ * que un fallo se reintente en la siguiente vuelta.
  */
 class PeriodicPersister(
     dispatchers: AppDispatchers,
@@ -24,10 +23,11 @@ class PeriodicPersister(
     private val saveInterval: Duration,
     private val pruneInterval: Duration,
 ) {
-    /** Donde corre el bucle y cualquier otra tarea del grabador. */
-    val scope = CoroutineScope(SupervisorJob() + dispatchers.background)
-    val lock = Mutex()
+    private val scope = CoroutineScope(SupervisorJob() + dispatchers.background)
     private var job: Job? = null
+
+    /** Lanza otra tarea del grabador donde corre el bucle. */
+    fun launch(block: suspend CoroutineScope.() -> Unit): Job = scope.launch(block = block)
 
     /** Empieza el bucle. Llamarlo otra vez no hace nada. */
     fun start(

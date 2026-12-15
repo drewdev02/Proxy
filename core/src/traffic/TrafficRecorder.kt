@@ -2,6 +2,7 @@ package org.uci.proxy.core.traffic
 
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -35,7 +36,7 @@ class TrafficRecorder(
     private val retentionDays: Int = RETENTION_DAYS,
 ) {
     private val persister = PeriodicPersister(dispatchers, clock, saveInterval, PRUNE_INTERVAL)
-    private val lock = persister.lock
+    private val lock = Mutex()
 
     /** Lo medido y aún no guardado, por día. */
     private val pending = LinkedHashMap<Int, UsageAccumulator>()

@@ -1,7 +1,7 @@
 package org.uci.proxy.core.log
 
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.uci.proxy.core.common.AppDispatchers
 import org.uci.proxy.core.common.PeriodicPersister
@@ -32,7 +32,7 @@ class LogRecorder(
     private val maxEntries: Int = MAX_ENTRIES,
 ) {
     private val persister = PeriodicPersister(dispatchers, clock, saveInterval, PRUNE_INTERVAL)
-    private val lock = persister.lock
+    private val lock = Mutex()
     private var lastSavedId = -1L
 
     /** Empieza a guardar. Llamarlo otra vez no hace nada. */
@@ -64,7 +64,7 @@ class LogRecorder(
         val clearedAt = clock.now().toEpochMilliseconds()
         buffer.clear()
         // Con el cerrojo: un lote leído antes de vaciar y escrito después también se borra.
-        return persister.scope.launch { lock.withLock { retryLater { history.deleteBefore(clearedAt + 1) } } }
+        return persister.launch { lock.withLock { retryLater { history.deleteBefore(clearedAt + 1) } } }
     }
 
     fun stop() = persister.stop()
