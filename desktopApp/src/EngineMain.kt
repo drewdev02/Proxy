@@ -28,6 +28,8 @@ import org.uci.proxy.core.port.PlatformKind
 import org.uci.proxy.core.traffic.TrafficStore
 import org.uci.proxy.core.vpn.tailscale.NativeTailscaleBridge
 import org.uci.proxy.core.vpn.tailscale.TailscaleBridge
+import org.uci.proxy.core.vpn.tailscale.desktopResourceDir
+import org.uci.proxy.core.vpn.tailscale.fromResource
 import org.uci.proxy.desktop.EngineArguments
 import org.uci.proxy.desktop.EngineNameForwarder
 import org.uci.proxy.desktop.EngineSession

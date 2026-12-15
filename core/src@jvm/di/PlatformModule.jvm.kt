@@ -42,6 +42,8 @@ import org.uci.proxy.core.vpn.SslEngineTlsSessionFactory
 import org.uci.proxy.core.vpn.TlsSessionFactory
 import org.uci.proxy.core.vpn.tailscale.NativeTailscaleBridge
 import org.uci.proxy.core.vpn.tailscale.TailscaleBridge
+import org.uci.proxy.core.vpn.tailscale.desktopResourceDir
+import org.uci.proxy.core.vpn.tailscale.fromResource
 
 private const val KEYCHAIN_SERVICE = "org.uci.proxy"
 

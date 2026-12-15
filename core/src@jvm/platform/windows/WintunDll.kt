@@ -1,10 +1,11 @@
 package org.uci.proxy.core.platform.windows
 
-import java.io.IOException
+import org.uci.proxy.core.platform.VerifiedLibraryExtractor
+import org.uci.proxy.core.platform.VerifiedLibraryExtractor.Failure
+import org.uci.proxy.core.platform.nativeArchitecture
 import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
-import java.security.MessageDigest
 
 /** Versión de `wintun.dll` que se empaqueta, tal como sale del ZIP oficial de wintun.net, sin modificar. */
 object WintunDll {
@@ -17,11 +18,7 @@ object WintunDll {
     )
 
     /** Arquitectura de Windows que corresponde a `os.arch` de la JVM, o null si no se empaqueta DLL para ella. */
-    fun architectureFor(osArch: String): String? = when (osArch.lowercase()) {
-        "amd64", "x86_64" -> "amd64"
-        "aarch64", "arm64" -> "arm64"
-        else -> null
-    }
+    fun architectureFor(osArch: String): String? = nativeArchitecture(osArch)
 }
 
 /** Entrega la ruta de una `wintun.dll` lista para cargar. */
@@ -57,31 +54,23 @@ class ResourceWintunDllLocator(
         val resource = "/native/windows-$architecture/wintun.dll"
         val input = openResource(resource) ?: throw WindowsNetworkException("Falta el recurso $resource")
 
-        val base = prepareRoot(root)
-        val directory = try {
-            Files.createDirectories(base)
-            Files.createTempDirectory(base, "wintun-")
-        } catch (e: IOException) {
-            throw WindowsNetworkException("No se pudo crear la carpeta para wintun.dll en $root: ${e.message}")
-        }
-        val dll = directory.resolve("wintun.dll")
-        try {
-            input.use { Files.copy(it, dll) }
-        } catch (e: IOException) {
-            throw WindowsNetworkException("No se pudo extraer wintun.dll: ${e.message}")
-        }
-
-        val actual = sha256(dll)
-        if (actual != expected) {
-            Files.deleteIfExists(dll)
-            throw WindowsNetworkException("La wintun.dll extraída no es la esperada (SHA-256 $actual)")
-        }
-        // Mientras la DLL esté cargada Windows no deja borrarla; se intenta al salir.
-        dll.toFile().deleteOnExit()
-        directory.toFile().deleteOnExit()
-        return dll
+        return VerifiedLibraryExtractor.extract(
+            root = root,
+            prepareRoot = prepareRoot,
+            prefix = "wintun-",
+            fileName = "wintun.dll",
+            expectedSha256 = expected,
+            write = { dll -> input.use { Files.copy(it, dll) } },
+            fail = { failure ->
+                throw WindowsNetworkException(
+                    when (failure) {
+                        is Failure.Directory -> "No se pudo crear la carpeta para wintun.dll en $root: ${failure.error.message}"
+                        is Failure.Write -> "No se pudo extraer wintun.dll: ${failure.error.message}"
+                        is Failure.Mismatch -> "La wintun.dll extraída no es la esperada (SHA-256 ${failure.actualSha256})"
+                    },
+                )
+            },
+            load = { it },
+        )
     }
-
-    private fun sha256(file: Path): String =
-        MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file)).joinToString("") { "%02x".format(it) }
 }
