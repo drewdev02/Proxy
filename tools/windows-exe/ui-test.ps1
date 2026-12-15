@@ -57,6 +57,44 @@ function Shot([string]$name) {
         Note "no se pudo capturar la pantalla ($name): $($_.Exception.Message)"
     }
 }
+# El rectángulo del botón de la barra de tareas cuyo nombre empieza por $name, o $null (UI Automation).
+function TaskbarButton([string]$name) {
+    try {
+        Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
+        $automation = [System.Windows.Automation.AutomationElement]
+        $tray = $automation::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children,
+            (New-Object System.Windows.Automation.PropertyCondition $automation::ClassNameProperty, "Shell_TrayWnd"))
+        if (-not $tray) { return $null }
+        $buttons = $tray.FindAll([System.Windows.Automation.TreeScope]::Descendants,
+            (New-Object System.Windows.Automation.PropertyCondition $automation::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button))
+        foreach ($button in $buttons) {
+            if ($button.Current.Name -like "$name*") {
+                $r = $button.Current.BoundingRectangle
+                return [System.Drawing.Rectangle]::new([int]$r.X, [int]$r.Y, [int]$r.Width, [int]$r.Height)
+            }
+        }
+    } catch {
+        Note "UI Automation no pudo leer la barra de tareas: $($_.Exception.Message)"
+    }
+    return $null
+}
+# Cuántos píxeles del rectángulo de la pantalla son del verde del punto (0x10B981, con margen).
+function GreenPixels([System.Drawing.Rectangle]$rect) {
+    Add-Type -AssemblyName System.Drawing
+    $bitmap = New-Object System.Drawing.Bitmap $rect.Width, $rect.Height
+    $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+    $graphics.CopyFromScreen($rect.X, $rect.Y, 0, 0, $bitmap.Size)
+    $bitmap.Save((Join-Path $OutDir "boton-barra-de-tareas.png"))
+    $count = 0
+    for ($x = 0; $x -lt $bitmap.Width; $x++) {
+        for ($y = 0; $y -lt $bitmap.Height; $y++) {
+            $c = $bitmap.GetPixel($x, $y)
+            if ($c.G -gt 140 -and $c.R -lt 80 -and $c.B -gt 90 -and $c.B -lt 170 -and $c.G - $c.B -gt 25) { $count++ }
+        }
+    }
+    $graphics.Dispose(); $bitmap.Dispose()
+    return $count
+}
 function StartUnelevated([string]$arguments) {
     $command = if ($arguments) { "$Exe $arguments" } else { $Exe }
     & runas.exe /trustlevel:0x20000 $command | Out-Null
@@ -98,8 +136,17 @@ try {
     Start-Sleep -Milliseconds 1500
     Shot "01-conexion-y-notificacion"
 
-    # 3. El punto de estado en la barra de tareas: --test-badge CONNECTED lo pone en verde para verlo en la captura.
-    Note "insignia en la barra de tareas: $(LastValue 'insignia')"
+    # 3. El punto de estado en la barra de tareas: --test-badge CONNECTED lo pone en verde. La app anota si lo pudo
+    #    poner; luego se busca el botón de ProxyUCI en la barra con UI Automation y se cuentan sus píxeles verdes.
+    Check (WaitFor { (LastValue "insignia") -eq "CONNECTED" } 15) "la app pone el punto en su botón de la barra de tareas (anotó: $(LastValue 'insignia'))"
+    $button = TaskbarButton "ProxyUCI"
+    if (-not $button) {
+        Note "no se encontró el botón de ProxyUCI en la barra de tareas: el punto no se puede mirar"
+    } else {
+        $green = GreenPixels $button
+        Note "botón de la barra de tareas en $($button.X),$($button.Y) ($($button.Width)x$($button.Height)): $green píxeles verdes"
+        Check ($green -ge 12) "el punto verde se ve en el botón de la barra de tareas ($green píxeles verdes)"
+    }
 
     # 4. Atajos de teclado, si se puede traer la ventana delante.
     $shell = New-Object -ComObject WScript.Shell
