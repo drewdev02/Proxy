@@ -1,11 +1,32 @@
 package org.uci.proxy.connection
 
-import kotlin.test.Test
-import org.uci.proxy.core.traffic.TrafficDelta
-import org.uci.proxy.core.traffic.TrafficStore
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.uci.proxy.core.data.StoredActiveProfileStore
+import org.uci.proxy.core.fakes.InMemoryKeyValueStore
+import org.uci.proxy.core.log.LogBuffer
+import org.uci.proxy.core.model.CountryExit
+import org.uci.proxy.core.model.LogLevel
+import org.uci.proxy.core.model.ProxyProfile
+import org.uci.proxy.core.model.ProxyProtocol
+import org.uci.proxy.core.model.RouteExit
+import org.uci.proxy.core.model.RouteRule
+import org.uci.proxy.core.model.RoutingRules
+import org.uci.proxy.core.model.RuleKind
+import org.uci.proxy.core.port.TunnelFailure
+import org.uci.proxy.core.port.TunnelState
+import org.uci.proxy.core.proxy.ProxyFailure
+import org.uci.proxy.core.proxy.ProxyTestResult
 import org.uci.proxy.core.quota.QuotaStatus
 import org.uci.proxy.core.quota.QuotaTracker
+import org.uci.proxy.core.traffic.TrafficDelta
+import org.uci.proxy.core.traffic.TrafficStore
+import org.uci.proxy.fakes.FakeLocalNetworkPermission
+import org.uci.proxy.fakes.FakeProfileRepository
+import org.uci.proxy.fakes.FakeProxyTester
+import org.uci.proxy.fakes.FakeTunnel
+import org.uci.proxy.fakes.MainDispatcherTest
+import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -14,27 +35,6 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
-import kotlinx.coroutines.CompletableDeferred
-import org.uci.proxy.core.log.LogBuffer
-import org.uci.proxy.core.model.CountryExit
-import org.uci.proxy.core.model.ProxyProfile
-import org.uci.proxy.core.model.ProxyProtocol
-import org.uci.proxy.core.model.RouteExit
-import org.uci.proxy.core.model.RouteRule
-import org.uci.proxy.core.model.RoutingRules
-import org.uci.proxy.core.model.RuleKind
-import org.uci.proxy.core.model.LogLevel
-import org.uci.proxy.core.port.TunnelFailure
-import org.uci.proxy.core.port.TunnelState
-import org.uci.proxy.core.data.StoredActiveProfileStore
-import org.uci.proxy.core.proxy.ProxyFailure
-import org.uci.proxy.core.proxy.ProxyTestResult
-import org.uci.proxy.fakes.FakeLocalNetworkPermission
-import org.uci.proxy.fakes.FakeProfileRepository
-import org.uci.proxy.fakes.FakeProxyTester
-import org.uci.proxy.fakes.FakeTunnel
-import org.uci.proxy.fakes.InMemoryKeyValueStore
-import org.uci.proxy.fakes.MainDispatcherTest
 
 class ConnectionViewModelTest : MainDispatcherTest() {
     private val uci = ProxyProfile("p1", "UCI", "proxy.uci.cu", 8080, ProxyProtocol.HTTP, "ana")

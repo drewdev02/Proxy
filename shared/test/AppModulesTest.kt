@@ -4,7 +4,10 @@ import org.koin.dsl.binds
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.uci.proxy.connection.ConnectionViewModel
+import org.uci.proxy.core.fakes.InMemoryKeyValueStore
 import org.uci.proxy.core.fakes.InMemoryLogHistory
+import org.uci.proxy.core.fakes.InMemorySecretStore
+import org.uci.proxy.core.fakes.RecordingLogger
 import org.uci.proxy.core.port.KeyValueStore
 import org.uci.proxy.core.port.LocalNetworkPermission
 import org.uci.proxy.core.port.LogHistory
@@ -17,9 +20,6 @@ import org.uci.proxy.di.appModules
 import org.uci.proxy.fakes.FakeLocalNetworkPermission
 import org.uci.proxy.fakes.FakeTrafficHistory
 import org.uci.proxy.fakes.FakeTunnel
-import org.uci.proxy.fakes.InMemoryKeyValueStore
-import org.uci.proxy.fakes.InMemorySecretStore
-import org.uci.proxy.fakes.RecordingLogger
 import org.uci.proxy.logs.LogsViewModel
 import org.uci.proxy.profile.ProfileEditorViewModel
 import org.uci.proxy.profile.ProfileListViewModel

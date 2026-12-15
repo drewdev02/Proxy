@@ -3,12 +3,12 @@ package org.uci.proxy
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.WindowPosition
-import org.uci.proxy.core.port.KeyValueStore
+import org.uci.proxy.core.fakes.InMemoryKeyValueStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class SavedWindowBoundsTest {
-    private val store = MapStore()
+    private val store = InMemoryKeyValueStore()
 
     @Test
     fun `the first time the system places the window at the default size`() {
@@ -54,14 +54,4 @@ class SavedWindowBoundsTest {
         assertEquals(SavedWindowBounds.DEFAULT_SIZE, SavedWindowBounds(store) { true }.size)
     }
 
-    private class MapStore : KeyValueStore {
-        private val values = mutableMapOf<String, String>()
-        override fun getString(key: String) = values[key]
-        override fun putString(key: String, value: String) {
-            values[key] = value
-        }
-        override fun remove(key: String) {
-            values -= key
-        }
-    }
 }

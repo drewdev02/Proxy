@@ -1,8 +1,9 @@
 package org.uci.proxy.profile
 
+import org.uci.proxy.core.fakes.RecordingLogger
+import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
-import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.port.PlatformInfo
 import org.uci.proxy.core.port.PlatformKind
 import org.uci.proxy.core.port.TunnelState
@@ -10,7 +11,6 @@ import org.uci.proxy.di.logStartup
 import org.uci.proxy.fakes.FakeProfileRepository
 import org.uci.proxy.fakes.FakeTunnel
 import org.uci.proxy.fakes.MainDispatcherTest
-import org.uci.proxy.fakes.RecordingLogger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

@@ -1,30 +1,31 @@
 package org.uci.proxy.quota
 
-import org.uci.proxy.core.model.QuotaAlert
-import org.uci.proxy.core.model.UciQuota
-import org.uci.proxy.core.port.QuotaFetch
-import org.uci.proxy.core.port.QuotaNotifier
-import org.uci.proxy.core.data.StoredQuotaStore
-import org.uci.proxy.core.port.UciQuotaService
-import org.uci.proxy.core.quota.QuotaMonitor
-import org.uci.proxy.core.quota.QuotaProblem
-import org.uci.proxy.core.quota.QuotaSoap
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.uci.proxy.core.model.ProxyProfile
-import org.uci.proxy.core.model.ProxyProtocol
-import org.uci.proxy.core.port.TunnelState
 import org.uci.proxy.core.common.AppDispatchers
 import org.uci.proxy.core.data.StoredActiveProfileStore
+import org.uci.proxy.core.data.StoredQuotaStore
 import org.uci.proxy.core.data.StoredSettingsRepository
+import org.uci.proxy.core.fakes.InMemoryKeyValueStore
+import org.uci.proxy.core.fakes.RecordingLogger
+import org.uci.proxy.core.model.ProxyProfile
+import org.uci.proxy.core.model.ProxyProtocol
+import org.uci.proxy.core.model.QuotaAlert
+import org.uci.proxy.core.model.UciQuota
+import org.uci.proxy.core.port.NetFailure
+import org.uci.proxy.core.port.QuotaFetch
+import org.uci.proxy.core.port.QuotaNotifier
+import org.uci.proxy.core.port.TunnelState
+import org.uci.proxy.core.port.UciQuotaService
+import org.uci.proxy.core.quota.QuotaMonitor
+import org.uci.proxy.core.quota.QuotaProblem
+import org.uci.proxy.core.quota.QuotaSoap
 import org.uci.proxy.fakes.FakeProfileRepository
 import org.uci.proxy.fakes.FakeTunnel
-import org.uci.proxy.fakes.InMemoryKeyValueStore
-import org.uci.proxy.fakes.RecordingLogger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -34,7 +35,6 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import org.uci.proxy.core.port.NetFailure
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class QuotaMonitorTest {

@@ -1,9 +1,7 @@
 package org.uci.proxy.profile
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertTrue
+import org.uci.proxy.core.fakes.RecordingLogger
+import org.uci.proxy.core.model.AppSettings
 import org.uci.proxy.core.model.CountryEngineKind
 import org.uci.proxy.core.model.CountryExit
 import org.uci.proxy.core.model.CountryExitSecrets
@@ -13,7 +11,6 @@ import org.uci.proxy.core.port.TunnelFailure
 import org.uci.proxy.core.profile.ProfileDraft
 import org.uci.proxy.core.profile.ProfileField
 import org.uci.proxy.core.profile.ProfileValidator
-import org.uci.proxy.core.model.AppSettings
 import org.uci.proxy.core.vpn.CountryEngineCatalog
 import org.uci.proxy.core.vpn.tailscale.ExitNodeListing
 import org.uci.proxy.core.vpn.tailscale.TailscaleExitNode
@@ -21,9 +18,12 @@ import org.uci.proxy.fakes.FakeLocalNetworkPermission
 import org.uci.proxy.fakes.FakeProfileRepository
 import org.uci.proxy.fakes.FakeProxyTester
 import org.uci.proxy.fakes.MainDispatcherTest
-import org.uci.proxy.fakes.RecordingLogger
 import org.uci.proxy.resources.*
 import org.uci.proxy.resources.Res
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 /** Un catálogo con los dos motores, cuya búsqueda de nodos responde lo que diga la prueba. */
 private class FakeCatalog(
