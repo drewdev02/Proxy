@@ -49,13 +49,16 @@ class ConnectionViewModelTest : MainDispatcherTest() {
     private val clock = TestTimeSource()
     private val traffic = TrafficStore()
 
+    private fun shortcuts(tunnel: FakeTunnel, quota: QuotaTracker = QuotaTracker.None) =
+        TunnelShortcuts(repository, StoredActiveProfileStore(storage), tunnel, tunnel, quota)
+
     private fun viewModel(
         proxyTester: FakeProxyTester = tester,
         available: FakeTunnel = tunnel,
     ) = ConnectionViewModel(
         profiles = repository,
         activeProfileStore = StoredActiveProfileStore(storage),
-        control = available,
+        shortcuts = shortcuts(available),
         monitor = available,
         proxyTester = proxyTester,
         localNetworkPermission = permission,
@@ -91,7 +94,7 @@ class ConnectionViewModelTest : MainDispatcherTest() {
     fun `actions use the current data even when nobody is watching the screen`() {
         // Sin suscriptor el uiState no se recalcula (WhileSubscribed): las acciones deben leer de las fuentes.
         val unwatched = ConnectionViewModel(
-            repository, StoredActiveProfileStore(storage), tunnel, tunnel, tester, permission, logs, clock, traffic,
+            repository, StoredActiveProfileStore(storage), shortcuts(tunnel), tunnel, tester, permission, logs, clock, traffic,
         )
         unwatched.selectProfile("p2")
 
@@ -251,7 +254,9 @@ class ConnectionViewModelTest : MainDispatcherTest() {
                 status.value = status.value.copy(paused = false)
             }
         }
-        val vm = ConnectionViewModel(repository, StoredActiveProfileStore(storage), tunnel, tunnel, tester, permission, logs, clock, traffic, tracker)
+        val vm = ConnectionViewModel(
+            repository, StoredActiveProfileStore(storage), shortcuts(tunnel, tracker), tunnel, tester, permission, logs, clock, traffic, tracker,
+        )
             .also { it.uiState.keepSubscribed() }
         assertTrue(vm.uiState.value.quota.paused)
 
@@ -264,8 +269,10 @@ class ConnectionViewModelTest : MainDispatcherTest() {
 
     @Test
     fun `no profiles means nothing to connect`() {
+        val none = FakeProfileRepository()
         val empty = ConnectionViewModel(
-            FakeProfileRepository(), StoredActiveProfileStore(storage), tunnel, tunnel, tester, permission, logs, clock, traffic,
+            none, StoredActiveProfileStore(storage), TunnelShortcuts(none, StoredActiveProfileStore(storage), tunnel, tunnel), tunnel,
+            tester, permission, logs, clock, traffic,
         ).also { it.uiState.keepSubscribed() }
 
         empty.connect()

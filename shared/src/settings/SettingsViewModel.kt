@@ -4,28 +4,28 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.uci.proxy.core.model.ProxyProfile
-import org.uci.proxy.core.port.LocalNetworkPermission
-import org.uci.proxy.core.port.TunnelMonitor
-import org.uci.proxy.core.port.TunnelState
 import org.uci.proxy.core.common.IdGenerator
-import org.uci.proxy.core.port.ProfileRepository
-import org.uci.proxy.core.proxy.NameServiceTestResult
-import org.uci.proxy.core.proxy.NameServiceTester
 import org.uci.proxy.core.model.AppSettings
-import org.uci.proxy.core.settings.IpNameServiceValidator
 import org.uci.proxy.core.model.NameOutcome
 import org.uci.proxy.core.model.NameServiceStatus
+import org.uci.proxy.core.model.ProxyProfile
+import org.uci.proxy.core.port.LocalNetworkPermission
 import org.uci.proxy.core.port.NameServiceStatusRepository
-import org.uci.proxy.core.settings.ServiceValidation
+import org.uci.proxy.core.port.ProfileRepository
 import org.uci.proxy.core.port.SettingsRepository
+import org.uci.proxy.core.port.TunnelMonitor
 import org.uci.proxy.core.port.classifyNetworkError
+import org.uci.proxy.core.port.profileIdOrNull
+import org.uci.proxy.core.proxy.NameServiceTestResult
+import org.uci.proxy.core.proxy.NameServiceTester
+import org.uci.proxy.core.settings.IpNameServiceValidator
+import org.uci.proxy.core.settings.ServiceValidation
 
 /** Lo que muestra la fila de un servicio tras pulsar «Probar». */
 sealed interface ServiceTestUi {
@@ -159,8 +159,7 @@ class SettingsViewModel(
     }
 
     private fun profileForTest(): ProxyProfile? {
-        val state = tunnel.state.value
-        val activeId = (state as? TunnelState.Connected)?.profileId ?: (state as? TunnelState.Connecting)?.profileId
+        val activeId = tunnel.state.value.profileIdOrNull()
         val all = profiles.profiles.value
         return all.firstOrNull { it.id == activeId } ?: all.firstOrNull()
     }

@@ -3,8 +3,8 @@ package org.uci.proxy.core.port
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import org.uci.proxy.core.model.ProtocolIssue
 import org.uci.proxy.core.model.OvpnConfigError
+import org.uci.proxy.core.model.ProtocolIssue
 import org.uci.proxy.core.model.VpnHandshakeIssue
 import org.uci.proxy.core.packet.Ipv4Route
 
@@ -235,6 +235,13 @@ sealed interface TunnelState {
     ) : TunnelState
 
     data class Failed(val failure: TunnelFailure) : TunnelState
+}
+
+/** El perfil con el que el túnel está conectando o conectado, o null si no está en marcha. */
+fun TunnelState.profileIdOrNull(): String? = when (this) {
+    is TunnelState.Connecting -> profileId
+    is TunnelState.Connected -> profileId
+    else -> null
 }
 
 /** Lo que la interfaz de usuario usa para mandar. */

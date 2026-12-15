@@ -15,12 +15,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.lazy.rememberLazyListState
-import org.uci.proxy.ui.components.UciContextMenuArea
-import org.uci.proxy.ui.components.UciMenuAction
-import org.uci.proxy.ui.components.scrollIndicator
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,25 +31,29 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.uci.proxy.common.StorageFailure
 import org.uci.proxy.common.message
 import org.uci.proxy.connection.address
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
 import org.uci.proxy.core.port.TunnelState
+import org.uci.proxy.core.port.profileIdOrNull
 import org.uci.proxy.resources.*
 import org.uci.proxy.resources.Res
 import org.uci.proxy.theme.ProxyUciTheme
 import org.uci.proxy.ui.components.UciButton
 import org.uci.proxy.ui.components.UciConfirmDialog
+import org.uci.proxy.ui.components.UciContextMenuArea
 import org.uci.proxy.ui.components.UciEmptyState
 import org.uci.proxy.ui.components.UciIconButton
 import org.uci.proxy.ui.components.UciInlineAlert
+import org.uci.proxy.ui.components.UciMenuAction
 import org.uci.proxy.ui.components.UciProfileRow
 import org.uci.proxy.ui.components.UciStatusPill
 import org.uci.proxy.ui.components.UciTone
 import org.uci.proxy.ui.components.UciTopBar
+import org.uci.proxy.ui.components.scrollIndicator
 import org.uci.proxy.ui.icons.UciIcons
-import org.uci.proxy.common.StorageFailure
 
 /** Lo que la lista necesita saber del túnel. */
 data class TunnelUiModel(
@@ -62,11 +63,7 @@ data class TunnelUiModel(
 ) {
     /** Perfil con el que se está conectando o ya conectado. */
     val activeProfileId: String?
-        get() = when (state) {
-            is TunnelState.Connecting -> state.profileId
-            is TunnelState.Connected -> state.profileId
-            else -> null
-        }
+        get() = state.profileIdOrNull()
 }
 
 /** La lista de perfiles a nivel de pantalla: obtiene su ViewModel y pasa solo estado y acciones a la versión sin estado. */

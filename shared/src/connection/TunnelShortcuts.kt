@@ -7,13 +7,15 @@ import org.uci.proxy.core.port.ProfileRepository
 import org.uci.proxy.core.port.TunnelControl
 import org.uci.proxy.core.port.TunnelMonitor
 import org.uci.proxy.core.port.TunnelState
+import org.uci.proxy.core.port.profileIdOrNull
 import org.uci.proxy.core.profile.resolveActiveProfileId
 import org.uci.proxy.core.quota.QuotaTracker
 
 /**
  * Conectar, desconectar y elegir perfil desde fuera de la pantalla de Conexión: el menú de la app y el icono de la barra
- * de menús en el escritorio. Hace lo mismo que [ConnectionViewModel]: conecta el perfil activo y, si la cuota tenía el
- * túnel en pausa, lo da por decidido; y no deja cambiar de perfil con el túnel ocupado.
+ * de menús en el escritorio, y la propia pantalla ([ConnectionViewModel]), para que sigan las mismas reglas: conecta el
+ * perfil activo y, si la cuota tenía el túnel en pausa, lo da por decidido; y no deja cambiar de perfil con el túnel
+ * ocupado.
  */
 class TunnelShortcuts(
     private val profiles: ProfileRepository,
@@ -38,16 +40,21 @@ class TunnelShortcuts(
 
     suspend fun connect() {
         val id = activeProfileId() ?: return
+        // Conectar con la pausa por cuota activa es decidir seguir: no se vuelve a pausar hasta que el consumo baje.
         if (quota.status.value.paused) quota.allowOverLimit()
         control.connect(id)
     }
 
     suspend fun disconnect() = control.disconnect()
 
-    /** Elige el perfil con el que conectar. Como en la pantalla de Conexión, con el túnel ocupado no se cambia. */
-    fun selectProfile(id: String) {
-        if (!canChangeProfile(monitor.state.value)) return
+    /**
+     * Elige el perfil con el que conectar. Con el túnel ocupado no se cambia: primero hay que desconectar.
+     * @return si se eligió (false con el túnel ocupado).
+     */
+    fun selectProfile(id: String): Boolean {
+        if (!canChangeProfile(monitor.state.value)) return false
         activeProfileStore.select(id)
+        return true
     }
 
     /** El perfil con el que se conecta o está conectado: el del túnel, si no el elegido, si no el primero. */
@@ -58,13 +65,7 @@ class TunnelShortcuts(
         fun canChangeProfile(state: TunnelState): Boolean = state is TunnelState.Disconnected || state is TunnelState.Failed
 
         /** [activeProfileId] a partir de unos valores concretos, para quien ya los observa. */
-        fun activeProfileId(profiles: List<ProxyProfile>, chosen: String?, state: TunnelState): String? {
-            val inTunnel = when (state) {
-                is TunnelState.Connecting -> state.profileId
-                is TunnelState.Connected -> state.profileId
-                else -> null
-            }
-            return resolveActiveProfileId(profiles.map { it.id }, chosen, inTunnel)
-        }
+        fun activeProfileId(profiles: List<ProxyProfile>, chosen: String?, state: TunnelState): String? =
+            resolveActiveProfileId(profiles.map { it.id }, chosen, state.profileIdOrNull())
     }
 }
