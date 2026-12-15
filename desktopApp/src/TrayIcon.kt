@@ -16,6 +16,7 @@ import androidx.compose.ui.window.Notification
 import androidx.compose.ui.window.rememberTrayState
 import androidx.compose.runtime.mutableStateOf
 import org.uci.proxy.common.reasonForNotification
+import org.uci.proxy.core.port.PlatformKind
 import org.uci.proxy.core.port.TunnelState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -35,6 +36,7 @@ private val CONNECTING_FRAME = 600.milliseconds
  */
 @Composable
 internal fun ApplicationScope.ProxyTray(
+    platform: PlatformKind,
     tunnel: TunnelShortcuts,
     notices: DesktopNotices,
     macNotifications: MacNotifications?,
@@ -70,7 +72,7 @@ internal fun ApplicationScope.ProxyTray(
         }
     }
     // En macOS, negro: el sistema lo usa de plantilla y lo pinta del color de la barra.
-    val color = if (isMac) Color.Black else trayColor(model.status)
+    val color = if (platform == PlatformKind.MACOS) Color.Black else trayColor(model.status)
     val icon = rememberVectorPainter(remember(model.status, frame, color) { trayIcon(model.status, frame, color) })
 
     val statusText = statusText(model.status)

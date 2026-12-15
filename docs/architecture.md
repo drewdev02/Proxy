@@ -134,6 +134,8 @@ Lo que es solo del escritorio vive en `desktopApp/src`:
 | Archivo | Qué hace |
 |---|---|
 | `main.kt` | La ventana, que al cerrarla no cierra la app (el túnel sigue y se vuelve a abrir desde el Dock o el icono), y recuerda su posición y tamaño (`SavedWindowBounds.kt`) |
+| `WindowChrome.kt` | Lo propio de la ventana en cada sistema: en macOS, el botón nativo de la barra lateral y el menú (`MacWindowChrome`); en Windows, la insignia del botón de la barra de tareas (`WindowsWindowChrome`). El sistema llega una vez desde `main` (`PlatformInfo.kind`) |
+| `EngineMain.kt`, `EngineProcessModule.kt` | El proceso `--engine`: lee los argumentos y arranca Koin con `engineProcessModule`, que elige la interfaz de red de cada sistema |
 | `MacMenu.kt` | El menú de la app en macOS (Archivo, Conexión, Visualización, Ventana, Ayuda) con sus atajos, y «Ajustes…» y la reapertura desde el Dock |
 | `TrayIcon.kt`, `TrayIcons.kt`, `TrayMenuModel.kt` | El icono de la barra de menús o de la bandeja: estado del túnel, conectar, elegir perfil, abrir y salir |
 | `DesktopNotices.kt` | Qué cambios del túnel merecen notificación (`TunnelNotice`) y la cola de avisos, que también recibe los de la cuota |

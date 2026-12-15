@@ -7,6 +7,7 @@ import com.sun.jna.Native
 import com.sun.jna.platform.win32.WinDef
 import com.sun.jna.ptr.IntByReference
 import org.slf4j.LoggerFactory
+import org.uci.proxy.core.port.PlatformKind
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.toComposeImageBitmap
@@ -34,15 +35,12 @@ private val TitleText = Color(0xDF, 0xE2, 0xEE)
 /** Alto de la barra de título de macOS: la app no pone nada en esa franja, que es donde están los botones. */
 private val MacTitleBarHeight = 28.dp
 
-internal val isMac = System.getProperty("os.name").orEmpty().lowercase().startsWith("mac")
-internal val isWindows = System.getProperty("os.name").orEmpty().lowercase().startsWith("windows")
-
 /**
  * Antes de crear ninguna ventana: en macOS, los elementos del sistema (barra de título, diálogos de archivos) en
  * oscuro como la app, aunque el equipo esté en claro.
  */
-fun prepareSystemAppearance() {
-    if (isMac) {
+fun prepareSystemAppearance(platform: PlatformKind) {
+    if (platform == PlatformKind.MACOS) {
         System.setProperty("apple.awt.application.appearance", "NSAppearanceNameDarkAqua")
         // El menú de la app va en la barra de arriba de la pantalla, no dentro de la ventana.
         System.setProperty("apple.laf.useScreenMenuBar", "true")
@@ -93,17 +91,17 @@ private val appIcon: BufferedImage? by lazy {
 }
 
 /** Integra la barra de título de [window] con la app. Devuelve el alto que la app debe dejar libre arriba. */
-fun blendTitleBar(window: JFrame): Dp {
+fun blendTitleBar(window: JFrame, platform: PlatformKind): Dp {
     // Sin esto, al agrandar la ventana se ve un instante blanco antes de que la app se redibuje.
     window.background = AppBackground
-    return when {
-        isMac -> {
+    return when (platform) {
+        PlatformKind.MACOS -> {
             window.rootPane.putClientProperty("apple.awt.fullWindowContent", true)
             window.rootPane.putClientProperty("apple.awt.transparentTitleBar", true)
             window.rootPane.putClientProperty("apple.awt.windowTitleVisible", false)
             MacTitleBarHeight
         }
-        isWindows -> {
+        PlatformKind.WINDOWS -> {
             paintWindowsTitleBar(window)
             0.dp
         }

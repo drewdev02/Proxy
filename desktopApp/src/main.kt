@@ -1,6 +1,5 @@
 package org.uci.proxy
 
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -26,18 +25,12 @@ import org.uci.proxy.core.port.KeyValueStore
 import org.uci.proxy.desktop.EngineArguments
 import org.uci.proxy.core.platform.JvmPlatformInfo
 import org.uci.proxy.core.platform.JvmAppDirectories
+import org.uci.proxy.core.port.PlatformKind
 import org.uci.proxy.di.initKoin
 import org.uci.proxy.i18n.AppLanguageEnvironment
 import org.uci.proxy.i18n.AppLanguageSetting
 import org.uci.proxy.navigation.AppCommand
 import org.uci.proxy.navigation.SidebarSettings
-import org.uci.proxy.navigation.SidebarMode
-import org.jetbrains.compose.resources.stringResource
-import org.uci.proxy.resources.Res
-import org.uci.proxy.resources.ui_sidebar_hide
-import org.uci.proxy.resources.ui_sidebar_show
-import androidx.compose.ui.unit.dp
-import java.awt.EventQueue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
@@ -65,7 +58,7 @@ private fun androidx.compose.ui.input.key.KeyEvent.modifiers() =
  * existe para las apps): se pide como `.AppleSystemUIFont`. En Windows se queda Inter, la letra de la app.
  */
 @OptIn(ExperimentalTextApi::class)
-private val systemUiFont: FontFamily? = if (isMac) {
+private fun systemUiFont(platform: PlatformKind): FontFamily? = if (platform == PlatformKind.MACOS) {
     FontFamily(
         listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { SystemFont(".AppleSystemUIFont", it) },
     )
@@ -90,17 +83,19 @@ fun main(args: Array<String>) {
     if (readyFile != null) reportUncaughtErrorsTo("$readyFile.error")
 
     TestState.configure(args.toList())
+    val platformInfo = JvmPlatformInfo.fromSystemProperties()
+    val platform = platformInfo.kind
+    val isMac = platform == PlatformKind.MACOS
     // Windows: la identidad de ProxyUCI, antes de crear ninguna ventana (ver WindowsAppIdentity).
-    WindowsAppIdentity.apply()?.let { TestState.record("aumid", it) }
+    if (platform == PlatformKind.WINDOWS) WindowsAppIdentity.apply()?.let { TestState.record("aumid", it) }
 
     // Una sola instancia: si ya hay una, se le pide que se muestre y esta sale antes de abrir nada. Las pruebas con
     // --ready-file no la usan, para no chocar con una app abierta en el mismo equipo.
     val showRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
-    val platformInfo = JvmPlatformInfo.fromSystemProperties()
     val instance = SingleInstance(JvmAppDirectories.fromSystem(platformInfo).dataDir)
     if (readyFile == null && !instance.acquire { showRequests.tryEmit(Unit) }) exitProcess(0)
 
-    prepareSystemAppearance()
+    prepareSystemAppearance(platform)
     val koin = initKoin {
         modules(desktopAppModule(platformInfo))
     }.koin
@@ -116,7 +111,8 @@ fun main(args: Array<String>) {
     // Del menú y de los atajos a la navegación de la app.
     val commands = MutableSharedFlow<AppCommand>(extraBufferCapacity = 8)
 
-    application {
+    // Sin salir del proceso al cerrar, para soltar antes la instancia única.
+    application(exitProcessOnExit = false) {
         // Cerrar la ventana no cierra la app: el túnel sigue activo y se vuelve a abrir desde el icono de la barra de menús
         // (o de la bandeja de Windows) y, en macOS, desde el Dock, como en las demás apps de VPN. Se sale con «Salir» del
         // icono o con ⌘Q. Sin icono (un Windows sin bandeja) no habría dónde volver a abrirla: entonces cerrar sale.
@@ -174,7 +170,7 @@ fun main(args: Array<String>) {
         }
         if (hasTray) {
             AppLanguageEnvironment(chosenLanguage) {
-                ProxyTray(tunnel = tunnel, notices = notices, macNotifications = macNotifications, developerMode = developerMode, onOpen = openWindow, onSettings = showSettings, onQuit = ::exitApplication)
+                ProxyTray(platform = platform, tunnel = tunnel, notices = notices, macNotifications = macNotifications, developerMode = developerMode, onOpen = openWindow, onSettings = showSettings, onQuit = ::exitApplication)
             }
         }
 
@@ -191,65 +187,34 @@ fun main(args: Array<String>) {
             var titleBarInset by remember {
                 applyWindowIcon(window)
                 window.minimumSize = Dimension(SavedWindowBounds.MIN_WIDTH, SavedWindowBounds.MIN_HEIGHT)
-                mutableStateOf(blendTitleBar(window))
+                mutableStateOf(blendTitleBar(window, platform))
             }
-            // macOS: el botón de la barra lateral, nativo, en la barra de título (ver MacToolbar.kt). Hasta que está
-            // puesto, y si no se pudo poner, la app dibuja el suyo dentro de la barra lateral.
+            // macOS: el botón de la barra lateral, nativo, en la barra de título. Hasta que está puesto, y si no se pudo
+            // poner, la app dibuja el suyo dentro de la barra lateral.
             var nativeSidebarToggle by remember { mutableStateOf(false) }
             if (isMac) {
                 AppLanguageEnvironment(chosenLanguage) {
-                    val sidebar by sidebarSettings.sidebar.collectAsState()
-                    val toggleLabel = stringResource(
-                        if (sidebar.mode == SidebarMode.HIDDEN) Res.string.ui_sidebar_show else Res.string.ui_sidebar_hide,
-                    )
-                    val toolbar = remember { MacSidebarToolbar(onToggle = { commands.tryEmit(AppCommand.ToggleSidebar) }) }
-                    LaunchedEffect(Unit) {
-                        toolbar.install(window.title, toggleLabel) { height ->
-                            // Llega desde el hilo de AppKit: el estado de Compose se cambia en el de la interfaz.
-                            EventQueue.invokeLater {
-                                titleBarInset = height.toFloat().dp
-                                nativeSidebarToggle = true
-                            }
-                        }
-                    }
-                    LaunchedEffect(toggleLabel) { toolbar.update(toggleLabel) }
-                    MacMenuBar(
-                        send = { commands.tryEmit(it) },
+                    MacWindowChrome(
+                        sidebarSettings = sidebarSettings,
                         tunnel = tunnel,
-                        sidebar = sidebar,
+                        send = { commands.tryEmit(it) },
                         onCloseWindow = closeWindow,
                         onMinimize = { windowState.isMinimized = true },
-                    )
-                }
-            }
-            // Windows: el estado del túnel como un punto sobre el botón de la barra de tareas.
-            if (!isMac) {
-                val tunnelState by tunnel.state.collectAsState()
-                val reportBadge = { status: TrayStatus, applied: Boolean ->
-                    TestState.record(
-                        "insignia",
-                        when {
-                            !TaskbarBadge.supported -> "no admitida"
-                            applied -> status.name
-                            else -> "${status.name} (sin botón todavía)"
+                        onNativeToggle = { inset ->
+                            titleBarInset = inset
+                            nativeSidebarToggle = true
                         },
                     )
                 }
-                DisposableEffect(window) {
-                    val detach = TaskbarBadge.attach(window, reportBadge)
-                    onDispose { detach() }
-                }
-                LaunchedEffect(tunnelState) {
-                    val status = TestState.badge ?: TrayStatus.of(tunnelState)
-                    reportBadge(status, TaskbarBadge.show(window, status))
-                }
+            } else {
+                WindowsWindowChrome(tunnel)
             }
             // Al abrirla (icono, Dock, «Ajustes…») se trae delante, aunque estuviera minimizada u otra app tuviera el foco.
             LaunchedEffect(windowVisible, frontRequests) {
                 if (windowVisible) {
                     windowState.isMinimized = false
                     window.toFront()
-                    bringAppToFront()
+                    if (isMac) bringAppToFront()
                 }
             }
             // Se guarda al moverla o cambiarla de tamaño, con un respiro para no escribir en cada píxel del arrastre.
@@ -266,7 +231,7 @@ fun main(args: Array<String>) {
                 titleBarInset = titleBarInset,
                 commands = commands,
                 desktop = true,
-                uiFont = systemUiFont,
+                uiFont = remember { systemUiFont(platform) },
                 nativeSidebarToggle = nativeSidebarToggle,
                 appIcon = remember { appIconPainter() },
                 onScreenChange = if (TestState.enabled) ({ TestState.record("pantalla", it) }) else null,
@@ -281,6 +246,8 @@ fun main(args: Array<String>) {
             }
         }
     }
+    instance.release()
+    exitProcess(0)
 }
 
 /** Sin consola, un error en el hilo de la interfaz no deja rastro: se escribe en [path] para poder diagnosticarlo. */
