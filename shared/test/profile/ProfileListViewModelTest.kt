@@ -94,7 +94,7 @@ class ProfileListViewModelTest : MainDispatcherTest() {
 
     @Test
     fun `connecting from the list chooses the profile and lifts the quota pause like the connection screen`() {
-        quota.status.value = QuotaStatus(paused = true)
+        quota.status.value = QuotaStatus(enabled = true, profileId = home.id, paused = true)
 
         viewModel.connect(home.id)
 

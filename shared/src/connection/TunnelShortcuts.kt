@@ -41,8 +41,10 @@ class TunnelShortcuts(
 
     suspend fun connect() {
         val id = activeProfileId() ?: return
-        // Conectar con la pausa por cuota activa es decidir seguir: no se vuelve a pausar hasta que el consumo baje.
-        if (quota.status.value.paused) quota.allowOverLimit()
+        // Conectar con la pausa por cuota activa es decidir seguir: no se vuelve a pausar hasta que el consumo baje. Solo si
+        // la pausa es de este perfil: recién elegido otro, la cuota puede seguir siendo la del anterior.
+        val status = quota.status.value
+        if (status.paused && status.profileId == id) quota.allowOverLimit()
         control.connect(id)
     }
 

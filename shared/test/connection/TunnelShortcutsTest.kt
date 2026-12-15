@@ -62,6 +62,18 @@ class TunnelShortcutsTest {
     }
 
     @Test
+    fun `a pause that still belongs to the previous profile is not lifted for another one`() = runTest {
+        val quota = PausedQuota()
+        val shortcuts = shortcuts(quota = quota)
+        shortcuts.selectProfile("p2")
+
+        shortcuts.connect()
+
+        assertFalse(quota.allowed, "la pausa es de p1: «conectar igual» no vale para p2")
+        assertEquals(listOf("p2"), tunnel.connectRequests)
+    }
+
+    @Test
     fun `a profile can be chosen without a tunnel but not while connected`() = runTest {
         val shortcuts = shortcuts()
 
@@ -94,7 +106,7 @@ class TunnelShortcutsTest {
 
     private class PausedQuota : QuotaTracker {
         var allowed = false
-        override val status = MutableStateFlow(QuotaStatus(paused = true))
+        override val status = MutableStateFlow(QuotaStatus(enabled = true, profileId = "p1", paused = true))
         override fun refresh() = Unit
         override fun allowOverLimit() {
             allowed = true
