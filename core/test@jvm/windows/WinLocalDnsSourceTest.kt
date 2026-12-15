@@ -1,5 +1,6 @@
 package org.uci.proxy.core.windows
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.uci.proxy.core.platform.CommandResult
 import org.uci.proxy.core.platform.windows.WinLocalDnsSource
@@ -15,7 +16,7 @@ class WinLocalDnsSourceTest {
         val output = "server=10.0.0.3\r\nserver=10.0.0.4\r\nserver=fec0:0:0:ffff::1\r\ndomain=uci.cu\r\ndomain=UCI.CU\r\n\r\n"
         var command = emptyList<String>()
 
-        val config = WinLocalDnsSource { cmd, _ -> command = cmd; CommandResult(0, output) }.read()
+        val config = WinLocalDnsSource({ cmd, _ -> command = cmd; CommandResult(0, output) }, Dispatchers.IO).read()
 
         assertEquals(LocalDnsConfig(listOf("10.0.0.3", "10.0.0.4"), listOf("uci.cu")), config)
         assertEquals("powershell.exe", command.first())
@@ -28,6 +29,6 @@ class WinLocalDnsSourceTest {
 
     @Test
     fun `a failing script reads as nothing`() = runBlocking {
-        assertEquals(LocalDnsConfig.NONE, WinLocalDnsSource { _, _ -> CommandResult(1, "server=10.0.0.3") }.read())
+        assertEquals(LocalDnsConfig.NONE, WinLocalDnsSource({ _, _ -> CommandResult(1, "server=10.0.0.3") }, Dispatchers.IO).read())
     }
 }

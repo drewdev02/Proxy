@@ -1,6 +1,6 @@
 package org.uci.proxy.core.platform.macos
 
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import org.uci.proxy.core.packet.parseIpv4
 import org.uci.proxy.core.platform.CommandRunner
@@ -13,8 +13,12 @@ import org.uci.proxy.core.port.LocalDnsSource
  * Se lee el del servicio y no el global (`State:/Network/Global/DNS`), porque con el túnel activo el global es el del
  * túnel; así también sirve al reconectar.
  */
-class MacLocalDnsSource(private val runner: CommandRunner) : LocalDnsSource {
-    override suspend fun read(): LocalDnsConfig = withContext(Dispatchers.IO) { readNow() }
+class MacLocalDnsSource(
+    private val runner: CommandRunner,
+    /** Donde corre `scutil`, que bloquea el hilo. */
+    private val ioDispatcher: CoroutineDispatcher,
+) : LocalDnsSource {
+    override suspend fun read(): LocalDnsConfig = withContext(ioDispatcher) { readNow() }
 
     private fun readNow(): LocalDnsConfig {
         val service = ScutilOutput.value(show("State:/Network/Global/IPv4"), "PrimaryService")

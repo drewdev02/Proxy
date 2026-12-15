@@ -1,5 +1,6 @@
 package org.uci.proxy.core.macos
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.uci.proxy.core.platform.CommandResult
 import org.uci.proxy.core.platform.CommandRunner
@@ -53,7 +54,7 @@ class MacLocalDnsSourceTest {
             ),
         )
 
-        val config = MacLocalDnsSource(runner).read()
+        val config = MacLocalDnsSource(runner, Dispatchers.IO).read()
 
         assertEquals(listOf("10.0.0.4", "10.0.0.3"), config.servers)
         assertEquals(listOf("uci.cu", "prod.uci.cu"), config.searchDomains)
@@ -70,7 +71,7 @@ class MacLocalDnsSourceTest {
             ),
         )
 
-        val config = MacLocalDnsSource(runner).read()
+        val config = MacLocalDnsSource(runner, Dispatchers.IO).read()
 
         assertEquals(listOf("10.0.0.3"), config.servers)
         assertEquals(listOf("uci.cu"), config.searchDomains)
@@ -78,14 +79,14 @@ class MacLocalDnsSourceTest {
 
     @Test
     fun `without a network there is nothing to read`() = runBlocking {
-        assertEquals(LocalDnsConfig.NONE, MacLocalDnsSource(ScutilRunner(emptyMap())).read())
+        assertEquals(LocalDnsConfig.NONE, MacLocalDnsSource(ScutilRunner(emptyMap()), Dispatchers.IO).read())
     }
 
     @Test
     fun `a strange service id is not put into a scutil script`() = runBlocking {
         val runner = ScutilRunner(mapOf("State:/Network/Global/IPv4" to "<dictionary> {\n  PrimaryService : x;remove Foo\n}\n"))
 
-        assertEquals(LocalDnsConfig.NONE, MacLocalDnsSource(runner).read())
+        assertEquals(LocalDnsConfig.NONE, MacLocalDnsSource(runner, Dispatchers.IO).read())
         assertEquals(1, runner.shown.size)
     }
 
@@ -100,6 +101,6 @@ class MacLocalDnsSourceTest {
             CommandResult(-1, "tiempo agotado\n" + (answers[key] ?: NO_SUCH_KEY))
         }
 
-        assertEquals(LocalDnsConfig.NONE, MacLocalDnsSource(slow).read())
+        assertEquals(LocalDnsConfig.NONE, MacLocalDnsSource(slow, Dispatchers.IO).read())
     }
 }

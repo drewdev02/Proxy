@@ -75,8 +75,8 @@ actual val platformModule: Module = module {
     // El DNS de la red real, para abrir sin proxy lo interno.
     single<LocalDnsSource> {
         when (get<PlatformInfo>().kind) {
-            PlatformKind.MACOS -> MacLocalDnsSource(ProcessCommandRunner())
-            PlatformKind.WINDOWS -> WinLocalDnsSource(ProcessCommandRunner())
+            PlatformKind.MACOS -> MacLocalDnsSource(ProcessCommandRunner(), get<AppDispatchers>().background)
+            PlatformKind.WINDOWS -> WinLocalDnsSource(ProcessCommandRunner(), get<AppDispatchers>().background)
             else -> LocalDnsSource.None
         }
     }
