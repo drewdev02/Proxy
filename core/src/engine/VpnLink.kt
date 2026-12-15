@@ -28,6 +28,8 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import org.uci.proxy.core.dns.Dns
+import org.uci.proxy.core.common.BoundedLinkedMap
+import org.uci.proxy.core.dns.DnsIdSequence
 
 /**
  * La VPN tal como la usa el motor con reglas de salida: puede no estar, caerse y volver.
@@ -67,13 +69,13 @@ class VpnLink(
     private var vpnDns = 0
 
     /** Nombre de cada IP real que dio el DNS de la VPN: así las reglas de dominio siguen valiendo al conectar. */
-    private val hostByAddress = LinkedHashMap<Int, String>()
+    private val hostByAddress = BoundedLinkedMap<Int, String>(MAX_HOSTS)
 
     /** Y al revés: la IP real de cada nombre, para las conexiones que llegaron con una dirección inventada. */
-    private val addressByHost = LinkedHashMap<String, Int>()
+    private val addressByHost = BoundedLinkedMap<String, Int>(MAX_HOSTS)
 
     /** Consultas DNS de las apps enviadas por la VPN, por puerto e identificador, con el servidor al que preguntaron. */
-    private val pendingDns = LinkedHashMap<Int, Int>()
+    private val pendingDns = BoundedLinkedMap<Int, Int>(MAX_PENDING_DNS)
 
     /** Resoluciones propias en curso, por identificador. */
     private val resolving = HashMap<Int, Pair<String, CompletableDeferred<Unit>>>()
@@ -85,12 +87,12 @@ class VpnLink(
      * la sesión.
      */
     private val unresolvable = HashMap<String, TimeMark?>()
-    private var nextId = 1
+    private val dnsIds = DnsIdSequence()
 
     /** Conexiones cuyo destino se cambió de la dirección inventada a la real, para devolverles la inventada. */
     private data class Translated(val protocol: Int, val appPort: Int, val remote: Int, val remotePort: Int)
 
-    private val inventedFor = LinkedHashMap<Translated, Int>()
+    private val inventedFor = BoundedLinkedMap<Translated, Int>(MAX_TRANSLATED)
 
     val isUp: Boolean get() = session != null
 
@@ -165,7 +167,7 @@ class VpnLink(
             if (destination != packet.destination) {
                 val ports = portsOf(packet)
                 if (ports != null) {
-                    remember(inventedFor, Translated(packet.protocol, ports.first, destination, ports.second), packet.destination, MAX_TRANSLATED)
+                    inventedFor[Translated(packet.protocol, ports.first, destination, ports.second)] = packet.destination
                 }
             }
             current to rewriteAddresses(packet, vpnAddress, destination)
@@ -181,7 +183,7 @@ class VpnLink(
         val id = dnsTransactionId(datagram.payload) ?: return false
         val (current, translated) = lock.withLock {
             val current = session ?: return false
-            remember(pendingDns, (datagram.sourcePort shl 16) or id, packet.destination, MAX_PENDING_DNS)
+            pendingDns[(datagram.sourcePort shl 16) or id] = packet.destination
             current to rewriteAddresses(packet, vpnAddress, vpnDns)
         }
         logger.log(LogLevel.DEBUG, TAG, "DNS por Otro País: $host")
@@ -197,8 +199,7 @@ class VpnLink(
         val (current, query, done) = lock.withLock {
             val current = session ?: return
             if (name in addressByHost || !resolvingHosts.add(name)) return
-            val id = nextId
-            nextId = if (nextId == 0xFFFF) 1 else nextId + 1
+            val id = dnsIds.next()
             val done = CompletableDeferred<Unit>()
             resolving[id] = name to done
             Triple(current, buildUdpPacket(vpnAddress, vpnDns, RESOLVER_PORT, Dns.PORT, buildDnsQuery(name, id)), done)
@@ -268,8 +269,8 @@ class VpnLink(
     private fun learn(answer: ByteArray) {
         val name = DnsResponder.questionName(answer) ?: return
         val addresses = dnsAnswerAddresses(answer)
-        addresses.forEach { remember(hostByAddress, it, name, MAX_HOSTS) }
-        addresses.firstOrNull()?.let { remember(addressByHost, name, it, MAX_HOSTS) }
+        addresses.forEach { hostByAddress[it] = name }
+        addresses.firstOrNull()?.let { addressByHost[name] = it }
     }
 
     /** Puertos de origen y destino de un paquete TCP o UDP (ambos empiezan igual). */
@@ -277,13 +278,6 @@ class VpnLink(
         if ((packet.protocol != PROTOCOL_TCP && packet.protocol != PROTOCOL_UDP) || packet.payloadLength < 4) return null
         val offset = packet.headerLength
         return packet.bytes.readU16(offset) to packet.bytes.readU16(offset + 2)
-    }
-
-    /** Guarda en un mapa acotado: lleno, se olvida lo más antiguo. */
-    private fun <K, V> remember(map: LinkedHashMap<K, V>, key: K, value: V, max: Int) {
-        map.remove(key)
-        if (map.size >= max) map.keys.firstOrNull()?.let(map::remove)
-        map[key] = value
     }
 
     private companion object {

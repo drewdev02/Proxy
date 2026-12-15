@@ -17,6 +17,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
+import org.uci.proxy.core.common.BoundedLinkedMap
 
 /**
  * Las direcciones de la red local: las que no salen a Internet y el túnel nunca captura. Una conexión hacia ellas va por
@@ -86,9 +87,9 @@ class LocalDnsResolver(
     val servers: List<String> = servers.filter { server -> parseIpv4(server)?.let(::isIntranetAddress) == true }.distinct()
 
     private val lock = Mutex()
-    private val cache = LinkedHashMap<String, Cached>()
+    private val cache = BoundedLinkedMap<String, Cached>(MAX_CACHED)
     private val inflight = HashMap<String, CompletableDeferred<Int?>>()
-    private var nextId = 1
+    private val ids = DnsIdSequence()
 
     private class Cached(val address: Int?, val expires: TimeMark)
 
@@ -131,7 +132,7 @@ class LocalDnsResolver(
     }
 
     private suspend fun ask(host: String): Int? {
-        val id = lock.withLock { nextId.also { nextId = if (it == 0xFFFF) 1 else it + 1 } }
+        val id = lock.withLock { ids.next() }
         val query = buildDnsQuery(host, id)
         for (server in servers) {
             val reply = transport.exchange(server, query, timeoutMs) ?: continue
@@ -152,8 +153,6 @@ class LocalDnsResolver(
     }
 
     private suspend fun remember(host: String, address: Int?, ttl: Duration) = lock.withLock {
-        cache.remove(host)
-        if (cache.size >= MAX_CACHED) cache.keys.firstOrNull()?.let(cache::remove)
         cache[host] = Cached(address, timeSource.markNow() + ttl)
     }
 

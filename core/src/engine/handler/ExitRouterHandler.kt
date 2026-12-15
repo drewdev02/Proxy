@@ -17,6 +17,7 @@ import org.uci.proxy.core.port.ConnectionOwner
 import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.traffic.TrafficMeter
+import org.uci.proxy.core.common.BoundedLinkedMap
 
 /**
  * Decide la salida de cada conexión TCP o UDP según las reglas. Lo que va por la VPN o se bloquea se resuelve aquí; lo que
@@ -40,7 +41,7 @@ class ExitRouterHandler(
     private data class Flow(val protocol: Int, val sourcePort: Int, val destination: Int, val destinationPort: Int)
 
     /** La salida de cada conexión, con el nombre de destino que tenía al decidirse. */
-    private val flows = LinkedHashMap<Flow, Pair<String?, RouteExit>>()
+    private val flows = BoundedLinkedMap<Flow, Pair<String?, RouteExit>>(MAX_FLOWS)
 
     override suspend fun handle(packet: Ipv4Packet): List<ByteArray>? {
         val segment = TcpSegment.parse(packet)
@@ -122,8 +123,6 @@ class ExitRouterHandler(
         if (apps.isNotEmpty() && exit != rules.exitFor(host, address = if (fake) null else flow.destination)) {
             logger.log(LogLevel.DEBUG, TAG, "App ${apps.first()}: ${exit.name.lowercase()} hacia ${host ?: formatIpv4(flow.destination)}")
         }
-        flows.remove(flow)
-        if (flows.size >= MAX_FLOWS) flows.keys.firstOrNull()?.let(flows::remove)
         flows[flow] = host to exit
         return exit
     }
