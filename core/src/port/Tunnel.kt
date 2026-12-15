@@ -244,6 +244,9 @@ fun TunnelState.profileIdOrNull(): String? = when (this) {
     else -> null
 }
 
+/** Sin túnel en marcha ni arrancando: desconectado, o tras un fallo. */
+val TunnelState.isIdle: Boolean get() = this is TunnelState.Disconnected || this is TunnelState.Failed
+
 /** Lo que la interfaz de usuario usa para mandar. */
 interface TunnelControl {
     /** False en las plataformas donde el túnel todavía no existe; la interfaz oculta entonces sus controles. */

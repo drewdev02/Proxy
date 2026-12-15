@@ -28,9 +28,7 @@ data class ProfileListUiState(
     val platformName: String = "",
     /** La versión del sistema, tal como la da la plataforma. */
     val osVersion: String = "",
-) {
-    val deleteFailed: Boolean get() = deleteFailure != null
-}
+)
 
 /**
  * El único ViewModel de la lista de perfiles. Lo que comparte con otras pantallas (los perfiles, el túnel, la

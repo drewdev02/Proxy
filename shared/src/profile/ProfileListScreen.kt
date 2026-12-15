@@ -80,7 +80,6 @@ internal fun ProfileListScreen(
     ProfileListScreen(
         profiles = state.profiles,
         platformLabel = stringResource(Res.string.profile_list_platform, state.platformName, state.osVersion),
-        deleteFailed = state.deleteFailed,
         deleteFailure = state.deleteFailure,
         tunnel = state.tunnel,
         onAdd = onAdd,
@@ -101,8 +100,8 @@ internal fun ProfileListScreen(
 fun ProfileListScreen(
     profiles: List<ProxyProfile>,
     platformLabel: String,
-    deleteFailed: Boolean,
     tunnel: TunnelUiModel,
+    /** Por qué falló el último borrado; null si no hay nada que avisar. */
     deleteFailure: StorageFailure? = null,
     onAdd: () -> Unit,
     onEdit: (String) -> Unit,
@@ -143,7 +142,7 @@ fun ProfileListScreen(
                         UciInlineAlert(failed.failure.message(), tone = UciTone.Danger)
                     }
                 }
-                if (deleteFailed) {
+                if (deleteFailure != null) {
                     item(key = "delete-failed") {
                         UciInlineAlert(
                             stringResource(deleteFailure.pick(Res.string.profile_list_delete_failed_secure_storage, Res.string.profile_list_delete_failed)),
@@ -202,6 +201,31 @@ fun ProfileListScreen(
     }
 }
 
+/** Cómo está un perfil respecto al túnel: decide el punto de estado, la etiqueta y qué botones y acciones ofrece su tarjeta. */
+internal sealed interface ProfileCardStatus {
+    /** Ningún perfil está en uso: este se puede conectar. */
+    data object Idle : ProfileCardStatus
+
+    /** Otro perfil está en uso: primero hay que desconectarlo. */
+    data object Blocked : ProfileCardStatus
+
+    data object Connecting : ProfileCardStatus
+
+    data class Connected(val vpnDown: Boolean) : ProfileCardStatus
+
+    /** El perfil en uso (conectando o conectado) no se edita ni se borra hasta desconectar. */
+    val inUse: Boolean get() = this is Connecting || this is Connected
+
+    companion object {
+        fun of(profileId: String, state: TunnelState): ProfileCardStatus = when {
+            state is TunnelState.Connected && state.profileId == profileId -> Connected(state.vpnDown)
+            state is TunnelState.Connecting && state.profileId == profileId -> Connecting
+            state.profileIdOrNull() != null -> Blocked
+            else -> Idle
+        }
+    }
+}
+
 @Composable
 private fun ProfileCard(
     profile: ProxyProfile,
@@ -211,60 +235,60 @@ private fun ProfileCard(
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
 ) {
-    val isActive = tunnel.activeProfileId == profile.id
-    val connected = (tunnel.state as? TunnelState.Connected)?.takeIf { isActive }
-    val connecting = isActive && tunnel.state is TunnelState.Connecting
+    val status = ProfileCardStatus.of(profile.id, tunnel.state)
     // El clic derecho (en el escritorio) ofrece lo mismo que los botones de la tarjeta, con sus mismas reglas.
     val menu = buildList {
-        add(UciMenuAction(stringResource(Res.string.ui_menu_edit), onEdit, enabled = !isActive))
+        add(UciMenuAction(stringResource(Res.string.ui_menu_edit), onEdit, enabled = !status.inUse))
         if (tunnel.isAvailable) {
-            if (connected != null) {
+            if (status is ProfileCardStatus.Connected) {
                 add(UciMenuAction(stringResource(Res.string.menu_disconnect), onDisconnect))
             } else {
-                add(UciMenuAction(stringResource(Res.string.menu_connect), onConnect, enabled = tunnel.activeProfileId == null))
+                add(UciMenuAction(stringResource(Res.string.menu_connect), onConnect, enabled = status == ProfileCardStatus.Idle))
             }
         }
-        add(UciMenuAction(stringResource(Res.string.ui_menu_delete_confirming), onDelete, destructive = true, enabled = !isActive))
+        add(UciMenuAction(stringResource(Res.string.ui_menu_delete_confirming), onDelete, destructive = true, enabled = !status.inUse))
     }
-    UciContextMenuArea(menu) { ProfileCardRow(profile, tunnel, isActive, connected, connecting, onEdit, onDelete, onConnect, onDisconnect) }
+    UciContextMenuArea(menu) { ProfileCardRow(profile, status, tunnel.isAvailable, onEdit, onDelete, onConnect, onDisconnect) }
 }
 
 @Composable
 private fun ProfileCardRow(
     profile: ProxyProfile,
-    tunnel: TunnelUiModel,
-    isActive: Boolean,
-    connected: TunnelState.Connected?,
-    connecting: Boolean,
+    status: ProfileCardStatus,
+    /** False en las plataformas sin túnel: no se muestra el botón de conectar. */
+    tunnelAvailable: Boolean,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onConnect: () -> Unit,
     onDisconnect: () -> Unit,
 ) {
+    val connected = status is ProfileCardStatus.Connected
+    val connecting = status == ProfileCardStatus.Connecting
     UciProfileRow(
         name = profile.name,
         address = profile.address(),
         status = when {
-            connected != null -> UciTone.Success
+            connected -> UciTone.Success
             connecting -> UciTone.Active
             else -> UciTone.Neutral
         },
         statusPulsing = connecting,
-        tone = if (connected != null) UciTone.Success else UciTone.Neutral,
+        tone = if (connected) UciTone.Success else UciTone.Neutral,
         // El perfil en uso no se edita hasta desconectar.
-        onClick = onEdit.takeIf { !isActive },
+        onClick = onEdit.takeIf { !status.inUse },
         tags = {
             ProfileTags(profile)
             when {
-                connected?.vpnDown == true -> UciStatusPill(stringResource(Res.string.profile_list_tag_vpn_down), tone = UciTone.Warning)
-                connected != null -> UciStatusPill(stringResource(Res.string.profile_list_tag_connected), tone = UciTone.Success)
+                status is ProfileCardStatus.Connected && status.vpnDown ->
+                    UciStatusPill(stringResource(Res.string.profile_list_tag_vpn_down), tone = UciTone.Warning)
+                connected -> UciStatusPill(stringResource(Res.string.profile_list_tag_connected), tone = UciTone.Success)
                 connecting -> UciStatusPill(stringResource(Res.string.profile_list_tag_connecting), tone = UciTone.Active)
             }
         },
         trailing = {
-            if (tunnel.isAvailable) {
+            if (tunnelAvailable) {
                 when {
-                    connected != null -> UciIconButton(
+                    connected -> UciIconButton(
                         UciIcons.Power,
                         stringResource(Res.string.profile_list_disconnect_profile, profile.name),
                         onDisconnect,
@@ -282,7 +306,7 @@ private fun ProfileCardRow(
                         UciIcons.Power,
                         stringResource(Res.string.profile_list_connect_profile, profile.name),
                         onConnect,
-                        enabled = tunnel.activeProfileId == null,
+                        enabled = status == ProfileCardStatus.Idle,
                     )
                 }
             }
@@ -292,7 +316,7 @@ private fun ProfileCardRow(
                 onDelete,
                 bordered = false,
                 tone = UciTone.Danger,
-                enabled = !isActive,
+                enabled = !status.inUse,
             )
         },
     )
@@ -308,7 +332,6 @@ private fun ProfileListScreenPreview() {
                 ProxyProfile("2", "Residencia", "10.0.0.1", 1080, ProxyProtocol.SOCKS5, ""),
             ),
             platformLabel = "ProxyUCI en Android 17",
-            deleteFailed = false,
             tunnel = TunnelUiModel(isAvailable = true, state = TunnelState.Connected("1")),
             onAdd = {},
             onEdit = {},

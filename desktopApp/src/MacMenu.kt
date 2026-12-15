@@ -12,7 +12,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.slf4j.LoggerFactory
 import org.uci.proxy.connection.TunnelShortcuts
-import org.uci.proxy.core.port.TunnelState
+import org.uci.proxy.core.port.isIdle
 import org.uci.proxy.navigation.AppCommand
 import org.uci.proxy.navigation.SidebarMode
 import org.uci.proxy.navigation.SidebarState
@@ -49,7 +49,7 @@ internal fun FrameWindowScope.MacMenuBar(
         }
         if (tunnel.isAvailable) {
             Menu(stringResource(Res.string.menu_connection)) {
-                if (state is TunnelState.Disconnected || state is TunnelState.Failed) {
+                if (state.isIdle) {
                     Item(stringResource(Res.string.menu_connect), enabled = tunnel.canConnect) {
                         scope.launch { tunnel.connect() }
                     }

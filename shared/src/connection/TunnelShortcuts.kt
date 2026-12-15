@@ -7,6 +7,7 @@ import org.uci.proxy.core.port.ProfileRepository
 import org.uci.proxy.core.port.TunnelControl
 import org.uci.proxy.core.port.TunnelMonitor
 import org.uci.proxy.core.port.TunnelState
+import org.uci.proxy.core.port.isIdle
 import org.uci.proxy.core.port.profileIdOrNull
 import org.uci.proxy.core.profile.resolveActiveProfileId
 import org.uci.proxy.core.quota.QuotaTracker
@@ -62,7 +63,7 @@ class TunnelShortcuts(
 
     companion object {
         /** Solo sin túnel (o tras un fallo) se puede cambiar de perfil: primero hay que desconectar. */
-        fun canChangeProfile(state: TunnelState): Boolean = state is TunnelState.Disconnected || state is TunnelState.Failed
+        fun canChangeProfile(state: TunnelState): Boolean = state.isIdle
 
         /** [activeProfileId] a partir de unos valores concretos, para quien ya los observa. */
         fun activeProfileId(profiles: List<ProxyProfile>, chosen: String?, state: TunnelState): String? =

@@ -1,5 +1,6 @@
 package org.uci.proxy.profile
 
+import org.uci.proxy.common.StorageFailure
 import org.uci.proxy.core.model.CountryExit
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
@@ -24,13 +25,13 @@ class ProfileListSnapshotTest {
         ProxyProfile("p3", "Casa (SOCKS)", "192.168.1.10", 1080, ProxyProtocol.SOCKS5, ""),
     )
 
-    private fun render(snapshots: Snapshots, name: String, profiles: List<ProxyProfile>, tunnel: TunnelState, deleteFailed: Boolean = false) {
+    private fun render(snapshots: Snapshots, name: String, profiles: List<ProxyProfile>, tunnel: TunnelState, deleteFailure: StorageFailure? = null) {
         snapshots.check(name, widthDp = 412, heightDp = 900) {
             ProfileListScreen(
                 profiles = profiles,
                 platformLabel = "ProxyUCI en Android 16",
-                deleteFailed = deleteFailed,
                 tunnel = TunnelUiModel(isAvailable = true, state = tunnel),
+                deleteFailure = deleteFailure,
                 onAdd = {},
                 onEdit = {},
                 onDelete = {},
@@ -46,7 +47,7 @@ class ProfileListSnapshotTest {
         val snapshots = Snapshots("profile-list")
         render(snapshots, "phone-connected", profiles, TunnelState.Connected("p1"))
         render(snapshots, "phone-empty", emptyList(), TunnelState.Disconnected)
-        render(snapshots, "phone-errors", profiles, TunnelState.Failed(TunnelFailure.ProxyAuthFailed), deleteFailed = true)
+        render(snapshots, "phone-errors", profiles, TunnelState.Failed(TunnelFailure.ProxyAuthFailed), deleteFailure = StorageFailure.OTHER)
         snapshots.assertAllMatch()
     }
 }

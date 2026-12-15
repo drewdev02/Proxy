@@ -14,6 +14,7 @@ import org.uci.proxy.fakes.MainDispatcherTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -45,7 +46,7 @@ class ProfileListViewModelTest : MainDispatcherTest() {
         viewModel.delete(uci.id)
 
         assertEquals(listOf(home), state.profiles)
-        assertFalse(state.deleteFailed)
+        assertNull(state.deleteFailure)
     }
 
     @Test
@@ -54,7 +55,7 @@ class ProfileListViewModelTest : MainDispatcherTest() {
 
         viewModel.delete(uci.id)
 
-        assertTrue(state.deleteFailed)
+        assertNotNull(state.deleteFailure)
         assertEquals(listOf(uci, home), state.profiles)
         assertEquals(listOf(LogLevel.ERROR), logger.entries.map { it.first })
     }
@@ -66,7 +67,7 @@ class ProfileListViewModelTest : MainDispatcherTest() {
 
         viewModel.dismissDeleteError()
 
-        assertFalse(state.deleteFailed)
+        assertNull(state.deleteFailure)
     }
 
     @Test
