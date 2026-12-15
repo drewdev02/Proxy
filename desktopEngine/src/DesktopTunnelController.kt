@@ -154,6 +154,10 @@ class DesktopTunnelController(
                 }
                 socket.use {
                     engineSocket = it
+                    // Un disconnect que llegó entre validar el token y la línea anterior no vio el socket y no mandó STOP:
+                    // aquí se ve su petición (stopRequested se escribe antes de leer engineSocket). Sin mandar el perfil,
+                    // el use cierra el socket y el motor lo trata como una parada.
+                    if (stopRequested) return
                     failure = converse(it, profileId, start)
                 }
             }
