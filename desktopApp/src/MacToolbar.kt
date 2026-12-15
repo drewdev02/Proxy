@@ -6,6 +6,7 @@ import com.sun.jna.Native
 import com.sun.jna.Pointer
 import com.sun.jna.Structure
 import org.slf4j.LoggerFactory
+import java.awt.Component
 
 /*
  * El botón de la barra lateral de macOS, nativo, en la barra de título: donde lo ponen Finder y Mail y donde lo piden
@@ -69,13 +70,23 @@ internal class MacSidebarToolbar(private val onToggle: () -> Unit) {
     private val action = ActionImp { _, _, _ -> onToggle() }
 
     /**
-     * Pone la barra en la ventana titulada [windowTitle]. Cuando está puesta, llama a [onInstalled] con el alto que
-     * ocupan ahora la barra de título y la de herramientas (en puntos), que la app debe dejar libre arriba. Si no se
-     * pudo, no lo llama y lo deja en el registro.
+     * Pone la barra en [awtWindow], que ya tiene que estar en pantalla; se llama desde el hilo de Swing. Cuando está puesta,
+     * llama a [onInstalled] con el alto que ocupan ahora la barra de título y la de herramientas (en puntos), que la app
+     * debe dejar libre arriba. Si no se pudo, no lo llama y lo deja en el registro.
      */
-    fun install(windowTitle: String, label: String, onInstalled: (Double) -> Unit) = ObjC.onMainThread {
+    fun install(awtWindow: Component, label: String, onInstalled: (Double) -> Unit) {
+        // La NSView de la ventana, por JAWT: no depende del título (ni del idioma, ni de que haya otra ventana igual).
+        val view = try {
+            Native.getComponentPointer(awtWindow)
+        } catch (e: Throwable) {
+            return log.warn("Barra de herramientas: no se pudo obtener la vista nativa de la ventana: {}", e.message)
+        }
+        ObjC.onMainThread { install(view, label, onInstalled) }
+    }
+
+    private fun install(view: Pointer?, label: String, onInstalled: (Double) -> Unit) {
         try {
-            val window = findWindow(windowTitle) ?: return@onMainThread log.warn("Barra de herramientas: no se encontró la ventana")
+            val window = ObjC.send(view, "window") ?: return log.warn("Barra de herramientas: no se encontró la ventana")
             val delegate = ObjC.new(delegateClass())
             val toolbar = ObjC.send(ObjC.send(ObjC.cls("NSToolbar"), "alloc"), "initWithIdentifier:", ObjC.nsString(TOOLBAR_ID))
             ObjC.send(toolbar, "setDelegate:", delegate)
@@ -127,17 +138,6 @@ internal class MacSidebarToolbar(private val onToggle: () -> Unit) {
             ObjCMethod(ACTION, action, "v@:@"),
         ),
     )
-
-    private fun findWindow(title: String): Pointer? {
-        val windows = ObjC.send(ObjC.send(ObjC.cls("NSApplication"), "sharedApplication"), "windows")
-        val count = Pointer.nativeValue(ObjC.send(windows, "count"))
-        for (index in 0 until count) {
-            val window = ObjC.send(windows, "objectAtIndex:", index)
-            val windowTitle = ObjC.string(ObjC.send(window, "title"))
-            if (windowTitle == title) return window
-        }
-        return null
-    }
 
     /** El símbolo del sistema de la barra lateral, con [description] para VoiceOver. */
     private fun symbol(description: String): Pointer? =
