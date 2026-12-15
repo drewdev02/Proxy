@@ -22,7 +22,6 @@ import org.uci.proxy.core.port.LocalDnsSource
 import org.uci.proxy.core.platform.MacKeychainSecretStore
 import org.uci.proxy.core.platform.Slf4jLogger
 import org.uci.proxy.core.platform.WindowsDpapiProtector
-import org.uci.proxy.core.port.GrantedLocalNetworkPermission
 import org.uci.proxy.core.port.HostResolver
 import org.uci.proxy.core.port.KeyValueStore
 import org.uci.proxy.core.port.LocalAddresses
@@ -65,7 +64,7 @@ actual val platformModule: Module = module {
         val (dir, file) = NativeTailscaleBridge.desktopResourceDir() ?: return@single TailscaleBridge.Unavailable
         NativeTailscaleBridge.fromResource(dir, file, onLoadError = { get<Logger>().log(LogLevel.WARN, "Tailscale", it) })
     }
-    singleOf(::GrantedLocalNetworkPermission) { bind<LocalNetworkPermission>() }
+    single<LocalNetworkPermission> { LocalNetworkPermission.Granted }
     // Sin túnel por defecto. En macOS la app de escritorio lo sustituye en su propio módulo, que es
     // donde se sabe cómo relanzar el programa como motor; el de Windows llega en la capa 6.
     singleOf(::UnavailableTunnel) { binds(listOf(TunnelControl::class, TunnelMonitor::class)) }

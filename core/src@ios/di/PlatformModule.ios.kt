@@ -14,7 +14,6 @@ import org.uci.proxy.core.platform.KeychainSecretStore
 import org.uci.proxy.core.platform.NsLogLogger
 import org.uci.proxy.core.platform.SecRandomBytes
 import org.uci.proxy.core.platform.UserDefaultsKeyValueStore
-import org.uci.proxy.core.port.GrantedLocalNetworkPermission
 import org.uci.proxy.core.port.KeyValueStore
 import org.uci.proxy.core.port.LocalNetworkPermission
 import org.uci.proxy.core.port.Logger
@@ -45,7 +44,7 @@ actual val platformModule: Module = module {
     single<OpenVpnCrypto> { UnavailableOpenVpnCrypto }
     single<TlsSessionFactory> { UnavailableTlsSessionFactory }
     // iOS muestra por su cuenta el aviso de red local la primera vez que la app se conecta.
-    singleOf(::GrantedLocalNetworkPermission) { bind<LocalNetworkPermission>() }
+    single<LocalNetworkPermission> { LocalNetworkPermission.Granted }
     // El túnel de iOS llega en la capa 7, con la extensión de red.
     singleOf(::UnavailableTunnel) { binds(listOf(TunnelControl::class, TunnelMonitor::class)) }
     single<KeyValueStore> { UserDefaultsKeyValueStore(NSUserDefaults.standardUserDefaults) }
