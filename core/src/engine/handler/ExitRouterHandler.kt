@@ -11,7 +11,7 @@ import org.uci.proxy.core.packet.TcpFlags
 import org.uci.proxy.core.packet.TcpSegment
 import org.uci.proxy.core.packet.UdpDatagram
 import org.uci.proxy.core.packet.buildIcmpPortUnreachable
-import org.uci.proxy.core.packet.buildTcpPacket
+import org.uci.proxy.core.packet.buildTcpReset
 import org.uci.proxy.core.packet.formatIpv4
 import org.uci.proxy.core.port.ConnectionOwner
 import org.uci.proxy.core.model.LogLevel
@@ -128,20 +128,9 @@ class ExitRouterHandler(
         return exit
     }
 
-    private fun reset(packet: Ipv4Packet, segment: TcpSegment): ByteArray? {
-        if (segment.has(TcpFlags.RST)) return null
-        val consumed = segment.payloadLength + if (segment.has(TcpFlags.SYN)) 1 else 0
-        return buildTcpPacket(
-            source = packet.destination,
-            destination = packet.source,
-            sourcePort = segment.destinationPort,
-            destinationPort = segment.sourcePort,
-            sequence = if (segment.has(TcpFlags.ACK)) segment.acknowledgment else 0,
-            acknowledgment = segment.sequence + consumed,
-            flags = TcpFlags.RST or TcpFlags.ACK,
-            window = 0,
-        )
-    }
+    /** El RST para una conexión TCP, salvo que el propio segmento sea un RST: a un RST no se responde. */
+    private fun reset(packet: Ipv4Packet, segment: TcpSegment): ByteArray? =
+        if (segment.has(TcpFlags.RST)) null else buildTcpReset(packet, segment)
 
     private companion object {
         const val TAG = "Rutas"

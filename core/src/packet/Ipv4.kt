@@ -8,7 +8,8 @@ package org.uci.proxy.core.packet
 const val PROTOCOL_TCP = 6
 const val PROTOCOL_UDP = 17
 
-private const val IPV4_MIN_HEADER = 20
+/** Cabecera IPv4 sin opciones: la mínima, y la de todo paquete que se construye aquí. */
+internal const val IPV4_HEADER = 20
 private const val UDP_HEADER = 8
 
 internal fun ByteArray.readU16(offset: Int): Int =
@@ -53,10 +54,10 @@ class Ipv4Packet private constructor(val bytes: ByteArray, val headerLength: Int
     companion object {
         /** Devuelve null si [bytes] no es un paquete IPv4 completo y sin fragmentar. */
         fun parse(bytes: ByteArray): Ipv4Packet? {
-            if (bytes.size < IPV4_MIN_HEADER || (bytes[0].toInt() and 0xF0) != 0x40) return null
+            if (bytes.size < IPV4_HEADER || (bytes[0].toInt() and 0xF0) != 0x40) return null
             val headerLength = (bytes[0].toInt() and 0x0F) * 4
             val totalLength = bytes.readU16(2)
-            if (headerLength < IPV4_MIN_HEADER || totalLength < headerLength || totalLength > bytes.size) return null
+            if (headerLength < IPV4_HEADER || totalLength < headerLength || totalLength > bytes.size) return null
             // Los fragmentos no se reensamblan: bit "más fragmentos" o desplazamiento distinto de cero.
             if (bytes.readU16(6) and 0x3FFF != 0) return null
             return Ipv4Packet(bytes, headerLength, totalLength)
@@ -83,28 +84,36 @@ class UdpDatagram private constructor(private val packet: Ipv4Packet) {
 /** Construye un paquete IPv4 + UDP completo, con ambos checksums calculados. */
 fun buildUdpPacket(source: Int, destination: Int, sourcePort: Int, destinationPort: Int, payload: ByteArray): ByteArray {
     val udpLength = UDP_HEADER + payload.size
-    val packet = ByteArray(IPV4_MIN_HEADER + udpLength)
+    val packet = ByteArray(IPV4_HEADER + udpLength)
 
-    packet[0] = 0x45 // versión 4, cabecera de 5 palabras
-    packet.writeU16(2, packet.size)
-    packet.writeU16(6, 0x4000) // no fragmentar
-    packet[8] = 64 // TTL
-    packet[9] = PROTOCOL_UDP.toByte()
-    packet.writeInt(12, source)
-    packet.writeInt(16, destination)
-    packet.writeU16(10, internetChecksum(sumWords(packet, 0, IPV4_MIN_HEADER)))
+    packet.writeIpv4Header(PROTOCOL_UDP, source, destination)
 
-    packet.writeU16(IPV4_MIN_HEADER, sourcePort)
-    packet.writeU16(IPV4_MIN_HEADER + 2, destinationPort)
-    packet.writeU16(IPV4_MIN_HEADER + 4, udpLength)
-    payload.copyInto(packet, IPV4_MIN_HEADER + UDP_HEADER)
+    packet.writeU16(IPV4_HEADER, sourcePort)
+    packet.writeU16(IPV4_HEADER + 2, destinationPort)
+    packet.writeU16(IPV4_HEADER + 4, udpLength)
+    payload.copyInto(packet, IPV4_HEADER + UDP_HEADER)
 
     // El checksum UDP cubre una pseudocabecera con las direcciones, el protocolo y la longitud.
     val pseudoHeader = sumWords(packet, 12, 8) + PROTOCOL_UDP + udpLength
-    val checksum = internetChecksum(pseudoHeader + sumWords(packet, IPV4_MIN_HEADER, udpLength))
+    val checksum = internetChecksum(pseudoHeader + sumWords(packet, IPV4_HEADER, udpLength))
     // En UDP el valor 0 significa "sin checksum", así que un resultado 0 se transmite como 0xFFFF.
-    packet.writeU16(IPV4_MIN_HEADER + 6, if (checksum == 0) 0xFFFF else checksum)
+    packet.writeU16(IPV4_HEADER + 6, if (checksum == 0) 0xFFFF else checksum)
     return packet
+}
+
+/**
+ * Escribe al principio de este paquete una cabecera IPv4 sin opciones, con su checksum: longitud total el tamaño del
+ * arreglo, sin fragmentar y TTL 64. Lo que sigue a la cabecera lo escribe quien llama.
+ */
+internal fun ByteArray.writeIpv4Header(protocol: Int, source: Int, destination: Int) {
+    this[0] = 0x45 // versión 4, cabecera de 5 palabras
+    writeU16(2, size)
+    writeU16(6, 0x4000) // no fragmentar
+    this[8] = 64 // TTL
+    this[9] = protocol.toByte()
+    writeInt(12, source)
+    writeInt(16, destination)
+    writeU16(10, internetChecksum(sumWords(this, 0, IPV4_HEADER)))
 }
 
 /** Suma de palabras de 16 bits de [length] bytes; un byte suelto final cuenta como byte alto. */
