@@ -6,7 +6,7 @@ import org.koin.dsl.module
 import org.uci.proxy.core.port.TunnelControl
 import org.uci.proxy.core.port.TunnelMonitor
 import org.uci.proxy.fakes.FakeTunnel
-import org.uci.proxy.core.log.InMemoryLogHistory
+import org.uci.proxy.core.fakes.InMemoryLogHistory
 import org.uci.proxy.core.port.KeyValueStore
 import org.uci.proxy.core.port.LogHistory
 import org.uci.proxy.core.port.LocalNetworkPermission

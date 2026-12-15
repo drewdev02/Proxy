@@ -38,6 +38,7 @@ dependencies@android:
   - $libs.ktor.client.okhttp
 
 test-dependencies:
+  - //coreTesting
   - $libs.koin.test
   - $libs.ktor.client.mock
   - $libs.kotlinx.coroutines.test

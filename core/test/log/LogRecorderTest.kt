@@ -16,6 +16,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import org.uci.proxy.core.fakes.InMemoryLogHistory
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LogRecorderTest {

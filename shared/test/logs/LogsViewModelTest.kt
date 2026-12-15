@@ -2,7 +2,7 @@ package org.uci.proxy.logs
 
 import kotlinx.datetime.TimeZone
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import org.uci.proxy.core.log.InMemoryLogHistory
+import org.uci.proxy.core.fakes.InMemoryLogHistory
 import org.uci.proxy.core.log.LogBuffer
 import org.uci.proxy.core.log.LogRecorder
 import org.uci.proxy.core.common.AppDispatchers

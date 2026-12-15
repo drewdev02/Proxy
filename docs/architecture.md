@@ -18,6 +18,7 @@ flowchart TD
     desktopEngine --> core
     core -.->|solo pruebas| coreTesting
     desktopEngine -.->|solo pruebas| coreTesting
+    shared -.->|solo pruebas| coreTesting
     coreTesting --> core
 ```
 
