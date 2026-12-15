@@ -7,17 +7,17 @@ import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.uci.proxy.core.common.AppDispatchers
 
 /**
  * Las apps que se abren desde el lanzador, con su nombre e icono. Basta con `<queries>` para el lanzador en el
  * manifiesto: no hace falta el permiso de ver todos los paquetes.
  */
-class PackageManagerAppCatalog(private val context: Context) : AppCatalog {
+class PackageManagerAppCatalog(private val context: Context, private val dispatchers: AppDispatchers) : AppCatalog {
     private var cached: List<InstalledApp>? = null
 
-    override suspend fun installedApps(): List<InstalledApp> = cached ?: withContext(Dispatchers.IO) {
+    override suspend fun installedApps(): List<InstalledApp> = cached ?: withContext(dispatchers.background) {
         val packageManager = context.packageManager
         val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         packageManager.queryIntentActivities(launcher, 0)

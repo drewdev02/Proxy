@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
     private val dispatchers: AppDispatchers by inject()
 
     // Las apps instaladas, para elegirlas en las reglas de salida.
-    private val appCatalog by lazy { PackageManagerAppCatalog(applicationContext) }
+    private val appCatalog by lazy { PackageManagerAppCatalog(applicationContext, dispatchers) }
 
     // Los diálogos del sistema solo los puede lanzar una Activity, y hay que registrarlos antes de onStart.
     private var onPermissionResult: ((Boolean) -> Unit)? = null
