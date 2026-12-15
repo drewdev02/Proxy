@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -98,13 +99,16 @@ fun LogsScreen(
     onTogglePause: () -> Unit,
     onClear: () -> Unit,
     onCopy: () -> Unit,
+    /** La posición de la lista; se recibe para que las pruebas puedan ver hasta dónde se desplazó. */
+    listState: LazyListState = rememberLazyListState(),
 ) {
-    val listState = rememberLazyListState()
     var confirmingClear by remember { mutableStateOf(false) }
     val spacing = ProxyUciTheme.spacing
 
-    // Mientras no esté en pausa, cada mensaje nuevo desplaza la lista hasta el final.
-    LaunchedEffect(state.entries.size, state.paused) {
+    // Mientras no esté en pausa, cada mensaje nuevo desplaza la lista hasta el final. No basta con cuántos hay: con el
+    // búfer lleno, cada mensaje nuevo saca al más viejo y el tamaño no cambia, así que cuenta también el último. El tamaño
+    // sigue en la clave para que cambiar el filtro, que puede dejar el mismo último, también vuelva al final.
+    LaunchedEffect(state.entries.size, state.entries.lastOrNull()?.id, state.paused) {
         if (!state.paused && state.entries.isNotEmpty()) listState.scrollToItem(state.entries.lastIndex)
     }
 
