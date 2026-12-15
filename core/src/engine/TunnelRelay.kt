@@ -22,6 +22,7 @@ import org.uci.proxy.core.proxy.ProxyConnectResult
 import org.uci.proxy.core.proxy.ProxyConnector
 import org.uci.proxy.core.proxy.ProxyFailure
 import org.uci.proxy.core.proxy.ProxyTarget
+import org.uci.proxy.core.proxy.connectNamed
 import org.uci.proxy.core.proxy.isAuthentication
 import org.uci.proxy.core.tcp.TunTcpConnection
 import org.uci.proxy.core.traffic.TrafficMeter
@@ -109,19 +110,7 @@ class TunnelRelay(
     }
 
     private suspend fun connect(target: ProxyTarget): TcpConnection? {
-        // El Squid de la UCI rechaza los `CONNECT` a una IP pública escrita tal cual: se prueba por nombre, con cada
-        // servicio activo por orden, y solo si todos se rechazan (y así se pidió) con la IP.
-        var result: ProxyConnectResult? = null
-        for (attempt in namer.attempts(target.host)) {
-            result = withTimeoutOrNull(connectTimeout) { connector.connect(profile, password, target.copy(host = attempt.host)) }
-            if (result is ProxyConnectResult.Connected) {
-                namer.succeeded(attempt)
-                break
-            }
-            // Solo un rechazo del proxy justifica probar otro nombre; un tiempo agotado o un fallo de red no.
-            if ((result as? ProxyConnectResult.Failed)?.failure !is ProxyFailure.Refused) break
-            namer.refused(attempt)
-        }
+        val result = connectNamed(connector, profile, password, target, namer, connectTimeout)
 
         return when (result) {
             is ProxyConnectResult.Connected -> {
