@@ -74,7 +74,7 @@ function TaskbarButton([string]$name) {
             }
         }
     } catch {
-        Note "UI Automation no pudo leer la barra de tareas: $($_.Exception.Message)"
+        Write-Host "INFO   UI Automation no pudo leer la barra de tareas: $($_.Exception.Message)"
     }
     return $null
 }
@@ -84,7 +84,7 @@ function GreenPixels([System.Drawing.Rectangle]$rect) {
     $bitmap = New-Object System.Drawing.Bitmap $rect.Width, $rect.Height
     $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
     $graphics.CopyFromScreen($rect.X, $rect.Y, 0, 0, $bitmap.Size)
-    $bitmap.Save((Join-Path $OutDir "boton-barra-de-tareas.png"))
+    $null = $bitmap.Save((Join-Path $OutDir "boton-barra-de-tareas.png"))
     $count = 0
     for ($x = 0; $x -lt $bitmap.Width; $x++) {
         for ($y = 0; $y -lt $bitmap.Height; $y++) {
@@ -139,11 +139,12 @@ try {
     # 3. El punto de estado en la barra de tareas: --test-badge CONNECTED lo pone en verde. La app anota si lo pudo
     #    poner; luego se busca el botón de ProxyUCI en la barra con UI Automation y se cuentan sus píxeles verdes.
     Check (WaitFor { (LastValue "insignia") -eq "CONNECTED" } 15) "la app pone el punto en su botón de la barra de tareas (anotó: $(LastValue 'insignia'))"
-    $button = TaskbarButton "ProxyUCI"
+    # Una función de PowerShell devuelve todo lo que escribe, no solo lo de return: se queda el rectángulo.
+    $button = @(TaskbarButton "ProxyUCI") | Where-Object { $_ -is [System.Drawing.Rectangle] } | Select-Object -First 1
     if (-not $button) {
         Note "no se encontró el botón de ProxyUCI en la barra de tareas: el punto no se puede mirar"
     } else {
-        $green = GreenPixels $button
+        $green = @(GreenPixels $button) | Where-Object { $_ -is [int] } | Select-Object -Last 1
         Note "botón de la barra de tareas en $($button.X),$($button.Y) ($($button.Width)x$($button.Height)): $green píxeles verdes"
         Check ($green -ge 12) "el punto verde se ve en el botón de la barra de tareas ($green píxeles verdes)"
     }
