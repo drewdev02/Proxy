@@ -45,7 +45,7 @@ import org.uci.proxy.core.port.TunnelFailure
 import org.uci.proxy.core.port.TunnelState
 import org.uci.proxy.core.proxy.ProxyTestResult
 import org.uci.proxy.logs.tone
-import org.uci.proxy.profile.tone
+import org.uci.proxy.common.tone
 import org.uci.proxy.quota.tone
 import org.uci.proxy.resources.*
 import org.uci.proxy.resources.Res

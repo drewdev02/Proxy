@@ -15,7 +15,7 @@ import org.uci.proxy.core.port.ProxyProblem
 import org.uci.proxy.core.port.TunnelState
 import org.uci.proxy.core.model.QuotaSettings
 import org.uci.proxy.logs.tone
-import org.uci.proxy.profile.tone
+import org.uci.proxy.common.tone
 import org.uci.proxy.quota.tone
 import org.uci.proxy.resources.Res
 import org.uci.proxy.resources.*

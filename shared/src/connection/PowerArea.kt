@@ -19,7 +19,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.uci.proxy.core.port.TunnelState
-import org.uci.proxy.profile.label
+import org.uci.proxy.common.label
 import org.uci.proxy.resources.Res
 import org.uci.proxy.resources.*
 import org.uci.proxy.theme.ProxyUciTheme

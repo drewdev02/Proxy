@@ -13,8 +13,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.model.RuleKind
 import org.uci.proxy.logs.tone
-import org.uci.proxy.profile.label
-import org.uci.proxy.profile.tone
+import org.uci.proxy.common.label
+import org.uci.proxy.common.tone
 import org.uci.proxy.quota.tone
 import org.uci.proxy.resources.Res
 import org.uci.proxy.resources.*

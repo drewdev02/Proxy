@@ -13,6 +13,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.uci.proxy.common.label
 import org.uci.proxy.common.message
 import org.uci.proxy.core.model.CountryEngineKind
 import org.uci.proxy.core.profile.ProfileField
@@ -162,13 +163,6 @@ private fun TailscaleFields(state: ProfileEditorUiState, actions: CountryExitAct
         mono = true,
     )
 }
-
-/** El nombre del motor: es una marca, no se traduce. */
-internal val CountryEngineKind.label: String
-    get() = when (this) {
-        CountryEngineKind.OPENVPN -> "OpenVPN"
-        CountryEngineKind.TAILSCALE -> "Tailscale"
-    }
 
 /** Lo que el motor pide, bajo su nombre en el selector. */
 private val CountryEngineKind.description: StringResource

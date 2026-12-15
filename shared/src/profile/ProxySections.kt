@@ -12,6 +12,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import org.jetbrains.compose.resources.stringResource
 import org.uci.proxy.common.LocalNetworkDeniedAlert
 import org.uci.proxy.common.ProxyTestOutcome
+import org.uci.proxy.common.label
 import org.uci.proxy.core.model.ProxyProtocol
 import org.uci.proxy.core.profile.ProfileDraft
 import org.uci.proxy.core.profile.ProfileField

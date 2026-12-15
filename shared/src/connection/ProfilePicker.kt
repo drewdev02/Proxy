@@ -7,8 +7,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.uci.proxy.logs.tone
-import org.uci.proxy.profile.label
-import org.uci.proxy.profile.tone
+import org.uci.proxy.common.label
+import org.uci.proxy.common.tone
 import org.uci.proxy.quota.tone
 import org.uci.proxy.resources.*
 import org.uci.proxy.resources.Res

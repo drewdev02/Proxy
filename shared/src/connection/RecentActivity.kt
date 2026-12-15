@@ -17,7 +17,7 @@ import org.uci.proxy.common.message
 import org.uci.proxy.core.model.LogEntry
 import org.uci.proxy.logs.formatLogTime
 import org.uci.proxy.logs.tone
-import org.uci.proxy.profile.tone
+import org.uci.proxy.common.tone
 import org.uci.proxy.quota.tone
 import org.uci.proxy.resources.*
 import org.uci.proxy.resources.Res

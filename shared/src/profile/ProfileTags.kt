@@ -2,8 +2,8 @@ package org.uci.proxy.profile
 
 import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.stringResource
+import org.uci.proxy.common.label
 import org.uci.proxy.core.model.ProxyProfile
-import org.uci.proxy.core.model.ProxyProtocol
 import org.uci.proxy.resources.Res
 import org.uci.proxy.resources.profile_list_tag_country_exit
 import org.uci.proxy.resources.profile_list_tag_rules
@@ -20,8 +20,3 @@ internal fun ProfileTags(profile: ProxyProfile) {
     if (profile.routing.enabled) UciStatusPill(stringResource(Res.string.profile_list_tag_rules), tone = UciTone.Routing)
 }
 
-internal val ProxyProtocol.label: String
-    get() = when (this) {
-        ProxyProtocol.HTTP -> "HTTP"
-        ProxyProtocol.SOCKS5 -> "SOCKS5"
-    }
