@@ -246,6 +246,8 @@ fun main(args: Array<String>) {
             }
         }
     }
+    // Cierra lo que Koin creó y sabe cerrar: la sesión con el motor, que para el túnel como si el proceso terminara.
+    koin.close()
     instance.release()
     exitProcess(0)
 }

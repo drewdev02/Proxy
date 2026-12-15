@@ -3,11 +3,15 @@ package org.uci.proxy.desktop
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.uci.proxy.core.common.AppDispatchers
 import org.uci.proxy.core.log.LogBuffer
 import org.uci.proxy.core.model.LogLevel
@@ -69,13 +73,16 @@ class DesktopTunnelController(
     private val launchTimeout: Duration = 3.minutes,
     private val tokenTimeout: Duration = TOKEN_TIMEOUT,
     private val stopGrace: Duration = STOP_GRACE,
-) : TunnelControl, TunnelMonitor {
+) : TunnelControl, TunnelMonitor, Closeable {
     override val isAvailable = true
 
     private val mutableState = MutableStateFlow<TunnelState>(TunnelState.Disconnected)
     override val state: StateFlow<TunnelState> = mutableState.asStateFlow()
 
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.background)
+
+    // Dos connect() a la vez no pueden lanzar dos motores: comprobar y lanzar la sesión van juntos.
+    private val connectLock = Mutex()
     private var session: Job? = null
 
     // Lo que hay que cerrar para detener la sesión en curso. Lo tocan la corrutina de sesión y quien desconecta.
@@ -93,25 +100,39 @@ class DesktopTunnelController(
     private var stopRequested = false
 
     override suspend fun connect(profileId: String) {
-        if (session?.isActive == true) return
-        val profile = profiles.profiles.value.firstOrNull { it.id == profileId }
-        if (profile == null) {
-            mutableState.value = TunnelState.Failed(TunnelFailure.ProfileNotFound)
-            return
-        }
-        val vpn = profile.countryExit?.let { exit ->
-            val secrets = profiles.exitSecrets(profileId)
-            if (secrets == null) {
-                logger.log(LogLevel.ERROR, TAG, "El perfil sale por Otro País pero no se pudieron leer sus secretos")
-                mutableState.value = TunnelState.Failed(TunnelFailure.VpnSecretsMissing)
+        connectLock.withLock {
+            if (session?.isActive == true || !scope.isActive) return
+            val profile = profiles.profiles.value.firstOrNull { it.id == profileId }
+            if (profile == null) {
+                mutableState.value = TunnelState.Failed(TunnelFailure.ProfileNotFound)
                 return
             }
-            CountryExitStart(exit, secrets, stateDirectories.forProfile(profileId))
+            val vpn = profile.countryExit?.let { exit ->
+                val secrets = profiles.exitSecrets(profileId)
+                if (secrets == null) {
+                    logger.log(LogLevel.ERROR, TAG, "El perfil sale por Otro País pero no se pudieron leer sus secretos")
+                    mutableState.value = TunnelState.Failed(TunnelFailure.VpnSecretsMissing)
+                    return
+                }
+                CountryExitStart(exit, secrets, stateDirectories.forProfile(profileId))
+            }
+            val start = EngineStart(profile, profiles.password(profileId), settings.settings.value, vpn)
+            mutableState.value = TunnelState.Connecting(profileId)
+            stopRequested = false
+            session = scope.launch { runSession(profileId, start) }
         }
-        val start = EngineStart(profile, profiles.password(profileId), settings.settings.value, vpn)
-        mutableState.value = TunnelState.Connecting(profileId)
-        stopRequested = false
-        session = scope.launch { runSession(profileId, start) }
+    }
+
+    /**
+     * Deja de usar el controlador (al cerrar Koin): corta la sesión en curso como si la ventana se cerrara, sin esperar al
+     * motor, y no admite más. El motor ve el socket cerrado y para.
+     */
+    override fun close() {
+        stopRequested = true
+        scope.cancel()
+        closeQuietly(serverSocket)
+        closeQuietly(candidateSocket)
+        closeQuietly(engineSocket)
     }
 
     override suspend fun disconnect() {

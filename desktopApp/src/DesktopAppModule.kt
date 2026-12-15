@@ -2,6 +2,8 @@ package org.uci.proxy
 
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.getString
+import org.koin.core.module.dsl.onClose
+import org.koin.core.module.dsl.withOptions
 import org.koin.dsl.bind
 import org.koin.dsl.binds
 import org.uci.proxy.core.port.QuotaNotifier
@@ -50,6 +52,6 @@ fun desktopAppModule(platformInfo: PlatformInfo) = module {
                 stateDirectories = get(),
                 traffic = get(),
             )
-        } binds arrayOf(TunnelControl::class, TunnelMonitor::class)
+        } binds arrayOf(TunnelControl::class, TunnelMonitor::class) withOptions { onClose { it?.close() } }
     }
 }

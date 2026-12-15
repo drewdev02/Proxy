@@ -3,6 +3,8 @@ package org.uci.proxy.desktop
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -621,6 +623,33 @@ class DesktopTunnelIntegrationTest {
 
         assertEquals(TunnelState.Failed(TunnelFailure.ProfileNotFound), controller.state.value)
         assertFalse(launched)
+    }
+
+    @Test
+    fun `two connects at once launch a single engine`() = runBlocking<Unit> {
+        repository.save(profile, "secreta")
+        val launches = java.util.concurrent.atomic.AtomicInteger()
+        launchBehaviour = { port, file -> launches.incrementAndGet(); launchInProcess(port, file) }
+
+        List(4) { async(Dispatchers.IO) { controller.connect(profile.id) } }.awaitAll()
+
+        awaitState { it is TunnelState.Connected }
+        assertEquals(1, launches.get())
+        controller.disconnect()
+        awaitState { it == TunnelState.Disconnected }
+    }
+
+    @Test
+    fun `closing the controller ends the session and refuses new ones`() = runBlocking<Unit> {
+        repository.save(profile, "secreta")
+        controller.connect(profile.id)
+        awaitState { it is TunnelState.Connected }
+
+        controller.close()
+
+        assertEquals(TunnelState.Disconnected, awaitState { it == TunnelState.Disconnected })
+        controller.connect(profile.id)
+        assertEquals(TunnelState.Disconnected, controller.state.value)
     }
 
     @Test
