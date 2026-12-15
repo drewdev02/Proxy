@@ -8,8 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
+import kotlinx.serialization.builtins.ListSerializer
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.CountryExit
 import org.uci.proxy.core.model.CountryExitSecrets
@@ -27,7 +26,6 @@ class StoredProfileRepository(
     private val dispatchers: AppDispatchers,
     private val logger: Logger,
 ) : ProfileRepository {
-    private val json = Json { ignoreUnknownKeys = true }
     private val writeLock = Mutex()
     private val state = MutableStateFlow(load())
 
@@ -89,19 +87,13 @@ class StoredProfileRepository(
     }
 
     private fun persist(profiles: List<ProxyProfile>) {
-        keyValueStore.putString(PROFILES_KEY, json.encodeToString(profiles))
+        keyValueStore.writeJson(PROFILES_KEY, PROFILES, profiles)
         state.value = profiles
     }
 
-    private fun load(): List<ProxyProfile> {
-        val stored = keyValueStore.getString(PROFILES_KEY) ?: return emptyList()
-        return try {
-            json.decodeFromString<List<ProxyProfile>>(stored)
-        } catch (e: SerializationException) {
-            logger.log(LogLevel.ERROR, TAG, "No se pudieron leer los perfiles guardados: ${e.message}")
-            emptyList()
-        }
-    }
+    private fun load(): List<ProxyProfile> = keyValueStore.readJson(PROFILES_KEY, PROFILES) { e ->
+        logger.log(LogLevel.ERROR, TAG, "No se pudieron leer los perfiles guardados: ${e.message}")
+    } ?: emptyList()
 
     private fun passwordKey(id: String) = "profile.$id.password"
 
@@ -114,5 +106,6 @@ class StoredProfileRepository(
     private companion object {
         const val TAG = "ProfileRepository"
         const val PROFILES_KEY = "profiles"
+        val PROFILES = ListSerializer(ProxyProfile.serializer())
     }
 }

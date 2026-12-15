@@ -7,10 +7,10 @@ import kotlin.time.Clock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.serialization.SerializationException
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
-import kotlinx.serialization.json.Json
 import org.uci.proxy.core.port.KeyValueStore
 
 /**
@@ -24,7 +24,6 @@ class StoredNameServiceStatusRepository(
     private val keyValueStore: KeyValueStore,
     private val clock: Clock,
 ) : NameServiceStatusRepository {
-    private val json = Json { ignoreUnknownKeys = true }
     private val state = MutableStateFlow(load())
     private val lock = SynchronizedObject()
 
@@ -35,21 +34,15 @@ class StoredNameServiceStatusRepository(
         val previous = state.value[serviceId]
         if (previous != null && previous.outcome == outcome && now - previous.atMillis < MIN_REFRESH_MS) return@synchronized
         val updated = state.value + (serviceId to NameServiceStatus(outcome, now))
-        keyValueStore.putString(KEY, json.encodeToString(updated))
+        keyValueStore.writeJson(KEY, STATUSES, updated)
         state.value = updated
     }
 
-    private fun load(): Map<String, NameServiceStatus> {
-        val stored = keyValueStore.getString(KEY) ?: return emptyMap()
-        return try {
-            json.decodeFromString(stored)
-        } catch (_: SerializationException) {
-            emptyMap()
-        }
-    }
+    private fun load(): Map<String, NameServiceStatus> = keyValueStore.readJson(KEY, STATUSES) ?: emptyMap()
 
     internal companion object {
         const val KEY = "name_service_status"
         const val MIN_REFRESH_MS = 60_000L
+        private val STATUSES = MapSerializer(String.serializer(), NameServiceStatus.serializer())
     }
 }
