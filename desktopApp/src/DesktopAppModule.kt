@@ -1,6 +1,5 @@
 package org.uci.proxy
 
-import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.getString
 import org.koin.core.module.dsl.onClose
 import org.koin.core.module.dsl.withOptions
@@ -32,9 +31,7 @@ fun desktopAppModule(platformInfo: PlatformInfo) = module {
     single { DesktopNotices() } bind QuotaNotifier::class
     val launcher: EngineLauncher? = when (platformInfo.kind) {
         // Los recursos leen el idioma de Locale.getDefault(), que la app cambia al elegir otro en Ajustes.
-        PlatformKind.MACOS -> MacElevatedEngineLauncher.forCurrentProcess(MAIN_CLASS) {
-            runBlocking { getString(Res.string.connection_admin_prompt) }
-        }
+        PlatformKind.MACOS -> MacElevatedEngineLauncher.forCurrentProcess(MAIN_CLASS) { getString(Res.string.connection_admin_prompt) }
         PlatformKind.WINDOWS -> WindowsElevatedEngineLauncher.forCurrentProcess(MAIN_CLASS)
         else -> null
     }

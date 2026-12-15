@@ -156,7 +156,7 @@ class DesktopTunnelController(
         }
     }
 
-    private fun runSession(profileId: String, start: EngineStart) {
+    private suspend fun runSession(profileId: String, start: EngineStart) {
         var failure: TunnelFailure? = null
         val token = randomBytes.next(TOKEN_BYTES).joinToString("") { "%02x".format(it) }
         val tokenFile = PrivateFile.createTemp("proxyuci-", ".token")

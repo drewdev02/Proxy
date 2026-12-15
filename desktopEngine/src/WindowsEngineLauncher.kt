@@ -19,7 +19,7 @@ class WindowsElevatedEngineLauncher(
     private val programCommand: List<String>,
     private val extraFlags: List<String>,
 ) : EngineLauncher {
-    override fun launch(port: Int, tokenFile: Path): EngineProcess =
+    override suspend fun launch(port: Int, tokenFile: Path): EngineProcess =
         ProcessEngineProcess.start(powershellCommand(engineCommand(programCommand, port, tokenFile, extraFlags)))
 
     companion object {

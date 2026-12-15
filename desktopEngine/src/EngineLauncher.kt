@@ -15,7 +15,7 @@ fun interface EngineLauncher {
      * @param port puerto local donde la ventana espera al motor.
      * @param tokenFile archivo, legible solo por el usuario, con el token que el motor debe presentar.
      */
-    fun launch(port: Int, tokenFile: Path): EngineProcess
+    suspend fun launch(port: Int, tokenFile: Path): EngineProcess
 }
 
 /** Opciones con las que se invoca el motor en la línea de órdenes. */
@@ -115,9 +115,9 @@ class ProcessEngineProcess(private val process: Process) : EngineProcess {
 class MacElevatedEngineLauncher(
     private val programCommand: List<String>,
     private val extraFlags: List<String>,
-    private val prompt: () -> String,
+    private val prompt: suspend () -> String,
 ) : EngineLauncher {
-    override fun launch(port: Int, tokenFile: Path): EngineProcess =
+    override suspend fun launch(port: Int, tokenFile: Path): EngineProcess =
         ProcessEngineProcess.start(osascriptCommand(engineCommand(programCommand, port, tokenFile, extraFlags), prompt()))
 
     companion object {
@@ -144,7 +144,7 @@ class MacElevatedEngineLauncher(
         const val JPACKAGE_APP_PATH_PROPERTY = "jpackage.app-path"
 
         /** Lanzador para el proceso actual. */
-        fun forCurrentProcess(mainClass: String, prompt: () -> String) = MacElevatedEngineLauncher(
+        fun forCurrentProcess(mainClass: String, prompt: suspend () -> String) = MacElevatedEngineLauncher(
             programCommand = currentProgram(JPACKAGE_APP_PATH_PROPERTY, mainClass),
             extraFlags = EngineArguments.extraFlags(),
             prompt = prompt,
