@@ -29,7 +29,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.uci.proxy.apps.AppCatalog
 import org.uci.proxy.apps.LocalAppCatalog
-import org.uci.proxy.common.StorageFailure
+import org.uci.proxy.common.StorageFailureAlert
 import org.uci.proxy.core.model.CountryEngineKind
 import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.profile.ProfileDraft
@@ -41,9 +41,7 @@ import org.uci.proxy.theme.ProxyUciTheme
 import org.uci.proxy.ui.components.UciButton
 import org.uci.proxy.ui.components.UciButtonVariant
 import org.uci.proxy.ui.components.UciDivider
-import org.uci.proxy.ui.components.UciInlineAlert
 import org.uci.proxy.ui.components.UciScreenColumn
-import org.uci.proxy.ui.components.UciTone
 import org.uci.proxy.ui.components.UciTopBar
 import org.uci.proxy.ui.icons.UciIcons
 
@@ -163,16 +161,11 @@ fun ProfileEditorScreen(
                 )
             }
             if (state.saveFailed) {
-                UciInlineAlert(
-                    stringResource(
-                        if (state.saveFailure == StorageFailure.SECURE_STORAGE) {
-                            Res.string.profile_editor_save_failed_secure_storage
-                        } else {
-                            Res.string.profile_editor_save_failed
-                        },
-                    ),
-                    tone = UciTone.Danger,
-                    title = stringResource(Res.string.profile_editor_save_failed_title),
+                StorageFailureAlert(
+                    state.saveFailure,
+                    title = Res.string.profile_editor_save_failed_title,
+                    secureStorageMessage = Res.string.profile_editor_save_failed_secure_storage,
+                    otherMessage = Res.string.profile_editor_save_failed,
                 )
             }
         }

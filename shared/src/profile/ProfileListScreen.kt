@@ -31,6 +31,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.uci.proxy.common.StorageFailure
+import org.uci.proxy.common.StorageFailureAlert
 import org.uci.proxy.common.message
 import org.uci.proxy.connection.address
 import org.uci.proxy.core.model.ProxyProfile
@@ -144,16 +145,11 @@ fun ProfileListScreen(
                 }
                 if (deleteFailed) {
                     item(key = "delete-failed") {
-                        UciInlineAlert(
-                            stringResource(
-                                if (deleteFailure == StorageFailure.SECURE_STORAGE) {
-                                    Res.string.profile_list_delete_failed_secure_storage
-                                } else {
-                                    Res.string.profile_list_delete_failed
-                                },
-                            ),
-                            title = stringResource(Res.string.profile_list_delete_failed_title),
-                            tone = UciTone.Danger,
+                        StorageFailureAlert(
+                            deleteFailure,
+                            title = Res.string.profile_list_delete_failed_title,
+                            secureStorageMessage = Res.string.profile_list_delete_failed_secure_storage,
+                            otherMessage = Res.string.profile_list_delete_failed,
                             onDismiss = onDismissDeleteError,
                         )
                     }
