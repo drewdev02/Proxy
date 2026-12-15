@@ -45,7 +45,16 @@ class ActivityPrompt(private val main: CoroutineDispatcher) {
             // Quien deja de esperar se queda en la lista hasta la respuesta, que ya no lo reanuda: así la lista solo se
             // toca en el hilo principal.
             waiting += continuation
-            if (waiting.size == 1) current.launch(::answer)
+            if (waiting.size == 1) {
+                try {
+                    current.launch(::answer)
+                } catch (e: Exception) {
+                    // El diálogo no llegó a abrirse (sin Activity que lo atienda, por ejemplo): nadie queda esperando y
+                    // quien lo pidió recibe la excepción, como antes.
+                    waiting.clear()
+                    throw e
+                }
+            }
         }
     }
 

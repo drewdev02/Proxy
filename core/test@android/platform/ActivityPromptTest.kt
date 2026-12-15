@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -63,6 +64,26 @@ class ActivityPromptTest {
 
         assertFalse(first.await())
         assertFalse(second.await())
+    }
+
+    @Test
+    fun `a dialog that cannot open fails that request and the next one opens it again`() = runTest {
+        val prompt = ActivityPrompt(StandardTestDispatcher(testScheduler))
+        var fail = true
+        prompt.attach { onResult ->
+            launches++
+            if (fail) throw IllegalStateException("sin Activity que lo atienda")
+            answer = onResult
+        }
+        assertFailsWith<IllegalStateException> { prompt.show() }
+
+        fail = false
+        val next = async { prompt.show() }
+        runCurrent()
+        answer!!(true)
+
+        assertTrue(next.await())
+        assertEquals(2, launches)
     }
 
     @Test
