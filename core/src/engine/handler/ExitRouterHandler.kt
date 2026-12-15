@@ -40,17 +40,17 @@ class ExitRouterHandler(
 ) : PacketHandler {
     private data class Flow(val protocol: Int, val sourcePort: Int, val destination: Int, val destinationPort: Int)
 
-    /** Los puertos de un paquete TCP o UDP y, si es TCP, su segmento. */
-    private class Ports(val source: Int, val destination: Int, val segment: TcpSegment?)
-
     /** La salida de cada conexión, con el nombre de destino que tenía al decidirse. */
     private val flows = BoundedLinkedMap<Flow, Pair<String?, RouteExit>>(MAX_FLOWS)
 
     override suspend fun handle(packet: Ipv4Packet): List<ByteArray>? {
-        val ports = portsOf(packet) ?: return null
-        val segment = ports.segment
-        val sourcePort = ports.source
-        val destinationPort = ports.destination
+        val segment = TcpSegment.parse(packet)
+        val (sourcePort, destinationPort) = if (segment != null) {
+            segment.sourcePort to segment.destinationPort
+        } else {
+            val datagram = UdpDatagram.parse(packet) ?: return null
+            datagram.sourcePort to datagram.destinationPort
+        }
 
         val destination = packet.destination
         val fake = fakeDns.contains(destination)
@@ -116,12 +116,6 @@ class ExitRouterHandler(
         if (routing.fallbackToProxy) return null
         if (segment == null) return emptyList()
         return listOfNotNull(reset(packet, segment))
-    }
-
-    private fun portsOf(packet: Ipv4Packet): Ports? {
-        TcpSegment.parse(packet)?.let { return Ports(it.sourcePort, it.destinationPort, it) }
-        val datagram = UdpDatagram.parse(packet) ?: return null
-        return Ports(datagram.sourcePort, datagram.destinationPort, segment = null)
     }
 
     private suspend fun countSent(packet: Ipv4Packet, host: String?) {
