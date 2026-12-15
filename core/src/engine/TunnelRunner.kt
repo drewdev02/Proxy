@@ -65,6 +65,10 @@ class TunnelRunner(
     private val stateDirectories: EngineStateDirectories = EngineStateDirectories.None,
     /** El DNS de la red real, para abrir sin proxy lo interno. Sin él, todo va como siempre. */
     private val localDnsSource: LocalDnsSource = LocalDnsSource.None,
+    /**
+     * Cómo se consulta ese DNS. Va siempre con [localDnsSource]: con [DnsTransport.None] y un DNS local, las consultas a
+     * los nombres internos no tendrían respuesta. Producción inyecta los dos; las pruebas que no lo usan, ninguno.
+     */
     private val dnsTransport: DnsTransport = DnsTransport.None,
     /** Donde se publica cada segundo el tráfico que pasó. */
     internal val traffic: TrafficStore = TrafficStore(),
