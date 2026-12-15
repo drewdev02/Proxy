@@ -32,6 +32,10 @@ sealed interface ProxyFailure {
     data class ProtocolError(val issue: ProtocolIssue, val detail: String = "") : ProxyFailure
 }
 
+/** True si el fallo es de autenticación con el proxy: faltan credenciales, se rechazaron o no hay esquema admitido. */
+val ProxyFailure.isAuthentication: Boolean
+    get() = this is ProxyFailure.AuthRequired || this is ProxyFailure.AuthRejected || this is ProxyFailure.UnsupportedAuth
+
 /** Por qué el proxy no abrió el túnel, según su respuesta. */
 enum class RefusalReason {
     /** La política del proxy no deja llegar a ese destino (HTTP 403, SOCKS «no permitido»). */

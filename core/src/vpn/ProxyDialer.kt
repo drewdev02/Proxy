@@ -10,6 +10,7 @@ import org.uci.proxy.core.proxy.ProxyConnectResult
 import org.uci.proxy.core.proxy.ProxyConnector
 import org.uci.proxy.core.proxy.ProxyFailure
 import org.uci.proxy.core.proxy.ProxyTarget
+import org.uci.proxy.core.proxy.isAuthentication
 import org.uci.proxy.core.port.NameServiceReporter
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -77,7 +78,7 @@ class ProxyDialer(
                 is ProxyConnectResult.Failed -> {
                     val failure = result.failure
                     val reason = when {
-                        failure.isAuthentication() -> ProxyDialResult.Reason.PROXY_AUTH
+                        failure.isAuthentication -> ProxyDialResult.Reason.PROXY_AUTH
                         failure is ProxyFailure.Refused -> ProxyDialResult.Reason.REFUSED
                         else -> ProxyDialResult.Reason.UNREACHABLE
                     }
@@ -87,9 +88,6 @@ class ProxyDialer(
             }
         }
     }
-
-    private fun ProxyFailure.isAuthentication() =
-        this is ProxyFailure.AuthRejected || this is ProxyFailure.AuthRequired || this is ProxyFailure.UnsupportedAuth
 
     private companion object {
         const val TAG = "Vpn"

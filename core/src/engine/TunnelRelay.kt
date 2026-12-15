@@ -22,6 +22,7 @@ import org.uci.proxy.core.proxy.IpNamer
 import org.uci.proxy.core.proxy.ProxyConnector
 import org.uci.proxy.core.proxy.ProxyFailure
 import org.uci.proxy.core.proxy.ProxyTarget
+import org.uci.proxy.core.proxy.isAuthentication
 import org.uci.proxy.core.tcp.TunTcpConnection
 import org.uci.proxy.core.traffic.TrafficMeter
 import kotlin.time.Duration
@@ -129,10 +130,9 @@ class TunnelRelay(
             }
             is ProxyConnectResult.Failed -> {
                 logger.log(LogLevel.WARN, TAG, "El proxy no abrió ${target.host}:${target.port}: ${result.failure}")
-                when (result.failure) {
-                    ProxyFailure.AuthRejected, ProxyFailure.AuthRequired, is ProxyFailure.UnsupportedAuth -> health.markAuthRejected()
-                    is ProxyFailure.Unreachable -> health.markUnreachable()
-                    is ProxyFailure.Refused, is ProxyFailure.ProtocolError -> Unit
+                when {
+                    result.failure.isAuthentication -> health.markAuthRejected()
+                    result.failure is ProxyFailure.Unreachable -> health.markUnreachable()
                 }
                 null
             }
