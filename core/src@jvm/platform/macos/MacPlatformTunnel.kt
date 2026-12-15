@@ -2,9 +2,9 @@ package org.uci.proxy.core.platform.macos
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
-import org.uci.proxy.core.packet.parseIpv4
-import org.uci.proxy.core.platform.PollingTunDevice
 import org.uci.proxy.core.model.LogLevel
+import org.uci.proxy.core.platform.PollingTunDevice
+import org.uci.proxy.core.platform.addProxyBypassIfNeeded
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.PlatformTunnel
 import org.uci.proxy.core.port.TunConfig
@@ -49,12 +49,7 @@ class MacPlatformTunnel(
             network.configureInterface(utun.name, config.address, config.mtu)
 
             // Si el proxy cae dentro de lo que se enruta al túnel, necesita una ruta propia por la red real.
-            val proxy = parseIpv4(config.proxyAddress)
-            if (proxy != null && config.routes.any { it.contains(proxy) }) {
-                if (gateway == null) throw MacNetworkException("No hay puerta de enlace para alcanzar el proxy")
-                network.addHostRouteThroughGateway(config.proxyAddress, gateway)
-                proxyBypass = config.proxyAddress
-            }
+            proxyBypass = addProxyBypassIfNeeded(config, gateway, ::MacNetworkException, network::addHostRouteThroughGateway)
 
             config.routes.forEach { network.addRouteThroughInterface(it, utun.name) }
 

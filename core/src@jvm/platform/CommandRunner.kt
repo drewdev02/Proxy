@@ -66,3 +66,14 @@ class ProcessCommandRunner(private val timeout: Duration = DEFAULT_TIMEOUT) : Co
         const val READER_GRACE_MS = 1_000L
     }
 }
+
+/**
+ * Ejecuta [command] y, si termina con un código distinto de cero, lanza lo que da [toException] con la orden, el código y
+ * lo que escribió.
+ */
+inline fun CommandRunner.mustRun(command: List<String>, input: String? = null, toException: (String) -> Exception) {
+    val result = run(command, input)
+    if (result.exitCode != 0) {
+        throw toException("${command.joinToString(" ")} falló (${result.exitCode}): ${result.output.trim()}")
+    }
+}

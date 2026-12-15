@@ -3,6 +3,7 @@ package org.uci.proxy.core.platform.windows
 import org.uci.proxy.core.packet.Ipv4Route
 import org.uci.proxy.core.packet.parseIpv4
 import org.uci.proxy.core.platform.CommandRunner
+import org.uci.proxy.core.platform.mustRun
 
 class WindowsNetworkException(message: String) : Exception(message)
 
@@ -64,12 +65,7 @@ class WinNetwork(private val runner: CommandRunner) {
     private fun requireSafeName(adapter: String) =
         require(adapter.isNotEmpty() && adapter.all { it.isLetterOrDigit() && it.code < 128 || it in "-_" }) { "Nombre de adaptador no válido: $adapter" }
 
-    private fun must(command: List<String>) {
-        val result = runner.run(command, null)
-        if (result.exitCode != 0) {
-            throw WindowsNetworkException("${command.joinToString(" ")} falló (${result.exitCode}): ${result.output.trim()}")
-        }
-    }
+    private fun must(command: List<String>) = runner.mustRun(command, null, ::WindowsNetworkException)
 
     private companion object {
         const val NETSH = "netsh"
