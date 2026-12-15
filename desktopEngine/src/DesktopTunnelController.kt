@@ -205,7 +205,8 @@ class DesktopTunnelController(
                 socket.soTimeout = 0
                 return socket
             }
-            logger.log(LogLevel.ERROR, TAG, "Conexión local rechazada: no presentó el token")
+            // Si se cerró porque se pidió desconectar, no es un rechazo.
+            if (!stopRequested) logger.log(LogLevel.ERROR, TAG, "Conexión local rechazada: no presentó el token")
             closeQuietly(socket)
         }
         return null

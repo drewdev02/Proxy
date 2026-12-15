@@ -300,6 +300,9 @@ class DesktopTunnelIntegrationTest {
     /** Plazo de parada del [controller]; cada prueba puede cambiarlo antes de usarlo. */
     private var stopGrace: Duration = 30.seconds
 
+    /** Plazo para presentar el token del [controller]. */
+    private var tokenTimeout: Duration = 300.milliseconds
+
     private val controller by lazy { newController() }
 
     private fun newController() = DesktopTunnelController(
@@ -312,7 +315,7 @@ class DesktopTunnelIntegrationTest {
         settings = StoredSettingsRepository(InMemoryKeyValueStore()),
         nameStatus = { id, outcome -> windowNameStatus += id to outcome },
         launchTimeout = 5.seconds,
-        tokenTimeout = 300.milliseconds,
+        tokenTimeout = tokenTimeout,
         stopGrace = stopGrace,
     )
 
@@ -556,6 +559,32 @@ class DesktopTunnelIntegrationTest {
             assertEquals(-1, silent.single().getInputStream().read(), "al callado se le cerró la conexión sin darle nada")
             controller.disconnect()
             awaitState { it == TunnelState.Disconnected }
+        } finally {
+            silent.forEach { it.close() }
+        }
+    }
+
+    @Test
+    fun `disconnecting while a local connection has not presented the token is not logged as a rejection`() = runBlocking<Unit> {
+        repository.save(profile, "secreta")
+        tokenTimeout = 10.seconds
+        val silent = java.util.concurrent.CopyOnWriteArrayList<Socket>()
+        launchBehaviour = { port, _ ->
+            silent += Socket(InetAddress.getLoopbackAddress(), port)
+            object : EngineProcess {
+                override val isAlive = true
+
+                override fun destroy() = Unit
+            }
+        }
+        try {
+            controller.connect(profile.id)
+            delay(300.milliseconds) // la ventana ya aceptó la conexión y espera el token
+
+            controller.disconnect()
+
+            assertEquals(TunnelState.Disconnected, awaitState { it == TunnelState.Disconnected })
+            assertTrue(logger.entries.none { "rechazada" in it.second }, "registro: ${logger.entries}")
         } finally {
             silent.forEach { it.close() }
         }
