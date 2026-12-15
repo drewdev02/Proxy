@@ -1,25 +1,21 @@
 package org.uci.proxy.profile
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import org.uci.proxy.ui.components.verticalScrollWithIndicator
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -27,13 +23,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.uci.proxy.apps.AppCatalog
 import org.uci.proxy.apps.LocalAppCatalog
+import org.uci.proxy.common.StorageFailure
 import org.uci.proxy.core.model.CountryEngineKind
 import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.profile.ProfileDraft
@@ -46,10 +42,10 @@ import org.uci.proxy.ui.components.UciButton
 import org.uci.proxy.ui.components.UciButtonVariant
 import org.uci.proxy.ui.components.UciDivider
 import org.uci.proxy.ui.components.UciInlineAlert
+import org.uci.proxy.ui.components.UciScreenColumn
 import org.uci.proxy.ui.components.UciTone
 import org.uci.proxy.ui.components.UciTopBar
 import org.uci.proxy.ui.icons.UciIcons
-import org.uci.proxy.common.StorageFailure
 
 /**
  * El editor de perfil a nivel de pantalla: obtiene su ViewModel y pasa solo estado y acciones a la versión sin estado.
@@ -153,40 +149,31 @@ fun ProfileEditorScreen(
         bottomBar = { SaveBar(state, onSave, onCancel) },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 720.dp)
-                    .fillMaxSize()
-                    .verticalScrollWithIndicator()
-                    .padding(horizontal = ProxyUciTheme.spacing.screenMargin, vertical = ProxyUciTheme.spacing.md),
-                verticalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.md),
-            ) {
-                ServerSection(state, onDraftChange)
-                AuthSection(state, onDraftChange, onPasswordChange, onTest, onUciQuotaChange)
-                if (vpnAvailable) {
-                    CountryExitSection(state, exitActions, onVpnPickFile)
-                    RoutingSection(
-                        routing = state.routing,
-                        vpnEnabled = state.vpn.enabled,
-                        enabled = !state.isBusy,
-                        actions = routingActions,
-                        appCatalog = appCatalog,
-                    )
-                }
-                if (state.saveFailed) {
-                    UciInlineAlert(
-                        stringResource(
-                            if (state.saveFailure == StorageFailure.SECURE_STORAGE) {
-                                Res.string.profile_editor_save_failed_secure_storage
-                            } else {
-                                Res.string.profile_editor_save_failed
-                            },
-                        ),
-                        tone = UciTone.Danger,
-                        title = stringResource(Res.string.profile_editor_save_failed_title),
-                    )
-                }
+        UciScreenColumn(Modifier.padding(padding), verticalPadding = ProxyUciTheme.spacing.md) {
+            ServerSection(state, onDraftChange)
+            AuthSection(state, onDraftChange, onPasswordChange, onTest, onUciQuotaChange)
+            if (vpnAvailable) {
+                CountryExitSection(state, exitActions, onVpnPickFile)
+                RoutingSection(
+                    routing = state.routing,
+                    vpnEnabled = state.vpn.enabled,
+                    enabled = !state.isBusy,
+                    actions = routingActions,
+                    appCatalog = appCatalog,
+                )
+            }
+            if (state.saveFailed) {
+                UciInlineAlert(
+                    stringResource(
+                        if (state.saveFailure == StorageFailure.SECURE_STORAGE) {
+                            Res.string.profile_editor_save_failed_secure_storage
+                        } else {
+                            Res.string.profile_editor_save_failed
+                        },
+                    ),
+                    tone = UciTone.Danger,
+                    title = stringResource(Res.string.profile_editor_save_failed_title),
+                )
             }
         }
     }

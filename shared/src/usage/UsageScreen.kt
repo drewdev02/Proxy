@@ -1,6 +1,5 @@
 package org.uci.proxy.usage
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -14,11 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import org.uci.proxy.ui.components.verticalScrollWithIndicator
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
@@ -37,14 +34,15 @@ import org.uci.proxy.common.bytesText
 import org.uci.proxy.common.decimalSeparator
 import org.uci.proxy.common.formatBytes
 import org.uci.proxy.common.percentText
-import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.model.NamedTraffic
+import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.profile.label
 import org.uci.proxy.profile.tone
 import org.uci.proxy.quota.QuotaCard
-import org.uci.proxy.resources.Res
 import org.uci.proxy.resources.*
+import org.uci.proxy.resources.Res
 import org.uci.proxy.theme.ProxyUciTheme
+import org.uci.proxy.ui.components.UciAdaptiveColumns
 import org.uci.proxy.ui.components.UciBar
 import org.uci.proxy.ui.components.UciBarChart
 import org.uci.proxy.ui.components.UciBarSegment
@@ -52,6 +50,8 @@ import org.uci.proxy.ui.components.UciCard
 import org.uci.proxy.ui.components.UciDivider
 import org.uci.proxy.ui.components.UciEmptyState
 import org.uci.proxy.ui.components.UciFilterChip
+import org.uci.proxy.ui.components.UciFilterChipRow
+import org.uci.proxy.ui.components.UciMaxContentWidth
 import org.uci.proxy.ui.components.UciProportionBar
 import org.uci.proxy.ui.components.UciSectionHeader
 import org.uci.proxy.ui.components.UciStatusDot
@@ -90,10 +90,7 @@ internal fun UsageScreen(
     val spacing = ProxyUciTheme.spacing
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
         UciTopBar(title = stringResource(Res.string.usage_title), subtitle = stringResource(Res.string.usage_subtitle), onBack = onBack)
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = spacing.screenMargin, vertical = spacing.xs),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
+        UciFilterChipRow {
             UsagePeriod.entries.forEach { UciFilterChip(stringResource(it.label), state.period == it, { onPeriodChange(it) }) }
         }
 
@@ -102,7 +99,7 @@ internal fun UsageScreen(
         }
         if (state.loaded && state.total == 0L) {
             if (state.quota.status.enabled) {
-                Column(Modifier.padding(horizontal = spacing.screenMargin, vertical = spacing.sm).widthIn(max = 720.dp)) { quotaCard() }
+                Column(Modifier.padding(horizontal = spacing.screenMargin, vertical = spacing.sm).widthIn(max = UciMaxContentWidth)) { quotaCard() }
             }
             UciEmptyState(
                 title = stringResource(if (state.period == UsagePeriod.TODAY) Res.string.usage_empty_today else Res.string.usage_empty),
@@ -132,31 +129,16 @@ internal fun UsageScreen(
                 )
                 if (state.apps.isNotEmpty()) AppsCard(state.apps)
             }
-            if (twoColumns) {
-                Row(
-                    Modifier.widthIn(max = 1200.dp).fillMaxSize().padding(horizontal = spacing.screenMarginWide),
-                    horizontalArrangement = Arrangement.spacedBy(spacing.lg),
-                ) {
-                    ScrollColumn(Modifier.weight(1f), summary)
-                    ScrollColumn(Modifier.weight(1f), ranking)
-                }
-            } else {
-                ScrollColumn(Modifier.fillMaxSize().padding(horizontal = spacing.screenMargin)) {
-                    summary()
-                    ranking()
-                }
-            }
+            UciAdaptiveColumns(
+                twoColumns = twoColumns,
+                horizontalPadding = if (twoColumns) spacing.screenMarginWide else spacing.screenMargin,
+                first = summary,
+                second = ranking,
+                modifier = if (twoColumns) Modifier.widthIn(max = 1200.dp) else Modifier,
+                topPadding = spacing.sm,
+            )
         }
     }
-}
-
-@Composable
-private fun ScrollColumn(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier.verticalScrollWithIndicator().padding(top = ProxyUciTheme.spacing.sm, bottom = ProxyUciTheme.spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.md),
-        content = content,
-    )
 }
 
 @Composable

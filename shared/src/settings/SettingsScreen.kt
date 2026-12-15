@@ -1,7 +1,6 @@
 package org.uci.proxy.settings
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -12,15 +11,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import org.uci.proxy.ui.components.verticalScrollWithIndicator
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,42 +31,43 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlin.time.Clock
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import org.uci.proxy.core.proxy.NameServiceTestResult
+import org.uci.proxy.common.proxyReason
 import org.uci.proxy.core.model.AppSettings
 import org.uci.proxy.core.model.IpNameService
 import org.uci.proxy.core.model.NameOutcome
 import org.uci.proxy.core.model.NameServiceStatus
+import org.uci.proxy.core.model.QuotaSettings
+import org.uci.proxy.core.proxy.NameServiceTestResult
 import org.uci.proxy.core.settings.ServiceError
 import org.uci.proxy.core.settings.ServiceValidation
-import org.uci.proxy.resources.Res
+import org.uci.proxy.i18n.AppLanguage
+import org.uci.proxy.i18n.AppLanguageSetting
 import org.uci.proxy.resources.*
+import org.uci.proxy.resources.Res
 import org.uci.proxy.theme.ProxyUciTheme
 import org.uci.proxy.ui.components.UciBottomSheet
 import org.uci.proxy.ui.components.UciButton
 import org.uci.proxy.ui.components.UciButtonVariant
 import org.uci.proxy.ui.components.UciDivider
+import org.uci.proxy.ui.components.UciFilterChip
 import org.uci.proxy.ui.components.UciInlineAlert
 import org.uci.proxy.ui.components.UciReorderableList
+import org.uci.proxy.ui.components.UciScreenColumn
 import org.uci.proxy.ui.components.UciSectionCard
 import org.uci.proxy.ui.components.UciStatusPill
 import org.uci.proxy.ui.components.UciSwitch
 import org.uci.proxy.ui.components.UciSwitchRow
 import org.uci.proxy.ui.components.UciTextField
-import org.uci.proxy.ui.components.UciFilterChip
-import org.uci.proxy.core.model.QuotaSettings
 import org.uci.proxy.ui.components.UciTone
 import org.uci.proxy.ui.components.UciTopBar
 import org.uci.proxy.ui.components.colors
 import org.uci.proxy.ui.icons.UciIcons
-import org.koin.compose.koinInject
-import org.uci.proxy.common.proxyReason
-import org.uci.proxy.i18n.AppLanguage
-import org.uci.proxy.i18n.AppLanguageSetting
+import kotlin.time.Clock
 
 /** Todo lo que la pantalla de Ajustes puede pedir. Agrupado para no arrastrar una docena de parámetros sueltos. */
 class SettingsActions(
@@ -156,46 +153,37 @@ fun SettingsScreen(
             subtitle = stringResource(Res.string.settings_subtitle),
             onBack = actions.onBack,
         )
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            Column(
-                Modifier
-                    .widthIn(max = 720.dp)
-                    .fillMaxSize()
-                    .verticalScrollWithIndicator()
-                    .padding(horizontal = spacing.screenMargin, vertical = spacing.sm),
-                verticalArrangement = Arrangement.spacedBy(spacing.md),
+        UciScreenColumn {
+            UciSectionCard(
+                title = stringResource(Res.string.settings_connection_title),
+                subtitle = stringResource(Res.string.settings_connection_subtitle),
+                icon = UciIcons.CheckCircle,
             ) {
-                UciSectionCard(
-                    title = stringResource(Res.string.settings_connection_title),
-                    subtitle = stringResource(Res.string.settings_connection_subtitle),
-                    icon = UciIcons.CheckCircle,
-                ) {
-                    UciSwitchRow(
-                        title = stringResource(Res.string.settings_connectivity_checks_title),
-                        subtitle = stringResource(Res.string.settings_connectivity_checks_subtitle),
-                        checked = settings.answerConnectivityChecks,
-                        onCheckedChange = actions.onAnswerConnectivityChecksChange,
-                    )
-                    UciDivider()
-                    UciSwitchRow(
-                        title = stringResource(Res.string.settings_intranet_direct_title),
-                        subtitle = stringResource(Res.string.settings_intranet_direct_subtitle),
-                        checked = settings.intranetDirect,
-                        onCheckedChange = actions.onIntranetDirectChange,
-                    )
-                    UciDivider()
-                    UciSwitchRow(
-                        title = stringResource(Res.string.settings_vpn_fallback_title),
-                        subtitle = stringResource(Res.string.settings_vpn_fallback_subtitle),
-                        checked = settings.vpnFallbackToProxy,
-                        onCheckedChange = actions.onVpnFallbackToProxyChange,
-                    )
-                }
-                QuotaCard(settings.quota, actions)
-                NameServicesCard(settings, statuses, tests, actions, onAdd = { adding = true })
-                LanguageCard(language, actions.onLanguageChange)
-                Spacer(Modifier.height(spacing.md))
+                UciSwitchRow(
+                    title = stringResource(Res.string.settings_connectivity_checks_title),
+                    subtitle = stringResource(Res.string.settings_connectivity_checks_subtitle),
+                    checked = settings.answerConnectivityChecks,
+                    onCheckedChange = actions.onAnswerConnectivityChecksChange,
+                )
+                UciDivider()
+                UciSwitchRow(
+                    title = stringResource(Res.string.settings_intranet_direct_title),
+                    subtitle = stringResource(Res.string.settings_intranet_direct_subtitle),
+                    checked = settings.intranetDirect,
+                    onCheckedChange = actions.onIntranetDirectChange,
+                )
+                UciDivider()
+                UciSwitchRow(
+                    title = stringResource(Res.string.settings_vpn_fallback_title),
+                    subtitle = stringResource(Res.string.settings_vpn_fallback_subtitle),
+                    checked = settings.vpnFallbackToProxy,
+                    onCheckedChange = actions.onVpnFallbackToProxyChange,
+                )
             }
+            QuotaCard(settings.quota, actions)
+            NameServicesCard(settings, statuses, tests, actions, onAdd = { adding = true })
+            LanguageCard(language, actions.onLanguageChange)
+            Spacer(Modifier.height(spacing.md))
         }
     }
 

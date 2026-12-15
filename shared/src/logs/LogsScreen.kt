@@ -1,6 +1,5 @@
 package org.uci.proxy.logs
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -51,6 +49,7 @@ import org.uci.proxy.ui.components.UciContextMenuArea
 import org.uci.proxy.ui.components.UciDivider
 import org.uci.proxy.ui.components.UciEmptyState
 import org.uci.proxy.ui.components.UciFilterChip
+import org.uci.proxy.ui.components.UciFilterChipRow
 import org.uci.proxy.ui.components.UciIconButton
 import org.uci.proxy.ui.components.UciMenuAction
 import org.uci.proxy.ui.components.UciStatusDot
@@ -132,14 +131,7 @@ fun LogsScreen(
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 960.dp).fillMaxSize()) {
                 // Una sola línea que se desliza si no cabe: así los filtros no se parten en dos filas en móvil.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = spacing.screenMargin, vertical = spacing.xs),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                UciFilterChipRow {
                     levelFilters.forEach { (level, name) ->
                         UciFilterChip(stringResource(name), state.minLevel == level, { onLevelChange(level) }, dot = level.tone.takeIf { level != LogLevel.DEBUG })
                     }

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import org.uci.proxy.ui.components.verticalScrollWithIndicator
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,35 +27,36 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.uci.proxy.common.SystemSettings
 import org.uci.proxy.common.action
 import org.uci.proxy.common.message
-import org.uci.proxy.core.model.LogEntry
 import org.uci.proxy.core.model.CountryExit
+import org.uci.proxy.core.model.LogEntry
+import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
 import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.model.RouteRule
 import org.uci.proxy.core.model.RoutingRules
 import org.uci.proxy.core.model.RuleKind
-import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.port.TunnelFailure
 import org.uci.proxy.core.port.TunnelState
 import org.uci.proxy.core.proxy.ProxyTestResult
 import org.uci.proxy.logs.tone
 import org.uci.proxy.profile.tone
 import org.uci.proxy.quota.tone
-import org.uci.proxy.resources.Res
 import org.uci.proxy.resources.*
+import org.uci.proxy.resources.Res
 import org.uci.proxy.theme.ProxyUciTheme
+import org.uci.proxy.ui.components.UciAdaptiveColumns
 import org.uci.proxy.ui.components.UciButton
 import org.uci.proxy.ui.components.UciEmptyState
 import org.uci.proxy.ui.components.UciIconButton
 import org.uci.proxy.ui.components.UciStatusPill
 import org.uci.proxy.ui.components.UciTone
 import org.uci.proxy.ui.icons.UciIcons
-import org.koin.compose.koinInject
 
 /** Lo que la pantalla puede pedir a quien la contiene (navegar a otras pantallas). */
 class ConnectionNavigation(
@@ -150,20 +150,7 @@ internal fun ConnectionScreen(
             RecentActivity(state.recentActivity, navigation.onOpenLogs)
         }
 
-        if (wide) {
-            Row(
-                Modifier.fillMaxSize().padding(horizontal = margin),
-                horizontalArrangement = Arrangement.spacedBy(spacing.lg),
-            ) {
-                ScrollColumn(Modifier.weight(1f), content = main)
-                ScrollColumn(Modifier.weight(1f), content = details)
-            }
-        } else {
-            ScrollColumn(Modifier.fillMaxSize().padding(horizontal = margin)) {
-                main()
-                details()
-            }
-        }
+        UciAdaptiveColumns(twoColumns = wide, horizontalPadding = margin, first = main, second = details)
     }
 
     if (choosingProfile) {
@@ -180,15 +167,6 @@ internal fun ConnectionScreen(
             onDismiss = { choosingProfile = false },
         )
     }
-}
-
-@Composable
-private fun ScrollColumn(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier.verticalScrollWithIndicator().padding(bottom = ProxyUciTheme.spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.md),
-        content = content,
-    )
 }
 
 @Composable

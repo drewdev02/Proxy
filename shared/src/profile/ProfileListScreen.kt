@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -47,6 +46,7 @@ import org.uci.proxy.ui.components.UciContextMenuArea
 import org.uci.proxy.ui.components.UciEmptyState
 import org.uci.proxy.ui.components.UciIconButton
 import org.uci.proxy.ui.components.UciInlineAlert
+import org.uci.proxy.ui.components.UciMaxContentWidth
 import org.uci.proxy.ui.components.UciMenuAction
 import org.uci.proxy.ui.components.UciProfileRow
 import org.uci.proxy.ui.components.UciStatusPill
@@ -133,7 +133,7 @@ fun ProfileListScreen(
         Box(Modifier.fillMaxSize().scrollIndicator(listState), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
                 state = listState,
-                modifier = Modifier.widthIn(max = 720.dp).fillMaxSize(),
+                modifier = Modifier.widthIn(max = UciMaxContentWidth).fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = spacing.screenMargin, vertical = spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(spacing.gutterSmall),
             ) {
