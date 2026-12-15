@@ -18,7 +18,7 @@ import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.PacketWriter
 import org.uci.proxy.core.port.RandomBytes
 import org.uci.proxy.core.proxy.IpNamer
-import org.uci.proxy.core.proxy.ProxyConnector
+import org.uci.proxy.core.proxy.ProxyConnectors
 import org.uci.proxy.core.model.AppSettings
 import org.uci.proxy.core.port.NameServiceReporter
 import org.uci.proxy.core.tcp.TunTcpStack
@@ -27,7 +27,7 @@ import kotlin.time.TimeSource
 
 /** Crea el motor de una sesión, que depende del túnel y del perfil concretos. */
 class TunnelEngineFactory(
-    private val connectors: List<ProxyConnector>,
+    private val connectors: ProxyConnectors,
     private val randomBytes: RandomBytes,
     private val timeSource: TimeSource,
     private val logger: Logger,
@@ -56,7 +56,9 @@ class TunnelEngineFactory(
         health: ProxyHealth = ProxyHealth(timeSource),
     ): TunnelEngine {
         val fakeDns = FakeDnsTable(plan.subnetBase)
-        val connector = connectors.first { it.protocol == profile.protocol }
+        // El validador de perfiles solo admite protocolos con conector: si falta, es un error de programación.
+        val connector = connectors.forProtocol(profile.protocol)
+            ?: throw NoSuchElementException("No hay conector de proxy para el protocolo ${profile.protocol}")
         val checks = ConnectivityChecks(settings.answerConnectivityChecks, health)
         val relay = TunnelRelay(
             connector, profile, password, logger, health, checks, IpNamer(settings, nameReporter, timeSource),

@@ -46,6 +46,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.uci.proxy.core.proxy.ProxyConnectors
 
 private val APP = parseIpv4("10.57.0.1")!!
 private val DNS = parseIpv4("10.57.0.2")!!
@@ -60,7 +61,7 @@ class TunnelEngineTest {
 
     /** Arranca el motor sobre la TUN falsa; a partir de ahí la prueba inyecta paquetes con [send]. */
     private fun TestScope.startEngine(meter: TrafficMeter? = null) {
-        val engine = TunnelEngineFactory(listOf(connector), { ByteArray(it) { 1 } }, testScheduler.timeSource, RecordingLogger())
+        val engine = TunnelEngineFactory(ProxyConnectors(listOf(connector)), { ByteArray(it) { 1 } }, testScheduler.timeSource, RecordingLogger())
             .create(plan, output = tun, scope = backgroundScope, profile = PROFILE, password = "secreta", meter = meter)
         backgroundScope.launch { engine.run(tun) }
     }
@@ -241,7 +242,7 @@ class TunnelRunnerTest {
         val runner = TunnelRunner(
             profiles = repository,
             addressPlanner = TunAddressPlanner(localAddresses = { emptyList() }, randomBytes = { ByteArray(it) { 56 } }),
-            engineFactory = TunnelEngineFactory(listOf(connector), { ByteArray(it) { 1 } }, testScheduler.timeSource, logger),
+            engineFactory = TunnelEngineFactory(ProxyConnectors(listOf(connector)), { ByteArray(it) { 1 } }, testScheduler.timeSource, logger),
             hostResolver = { host -> resolvedHosts[host] },
             stateStore = stateStore,
             dispatchers = dispatchers,

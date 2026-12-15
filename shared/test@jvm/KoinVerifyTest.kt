@@ -8,8 +8,8 @@ import org.koin.test.verify.injectedParameters
 import org.koin.test.verify.verify
 import org.uci.proxy.core.proxy.ConnectingProxyTester
 import org.uci.proxy.core.proxy.HttpConnectConnector
+import org.uci.proxy.core.proxy.ProxyConnectors
 import org.uci.proxy.core.proxy.ProxyTarget
-import org.uci.proxy.core.vpn.ProxyDialer
 import org.uci.proxy.di.appModules
 import kotlin.test.Test
 import kotlin.time.Duration
@@ -25,9 +25,8 @@ class KoinVerifyTest {
             extraTypes = listOf(CoroutineDispatcher::class, Function1::class, Duration::class, Int::class, TimeSource::class),
             injections = injectedParameters(
                 definition<HttpConnectConnector>(List::class),
-                definition<ConnectingProxyTester>(List::class, ProxyTarget::class, Duration::class),
-                // Los conectores van con nombre (ProxyConnectors), que verify no distingue.
-                definition<ProxyDialer>(List::class),
+                definition<ConnectingProxyTester>(ProxyTarget::class, Duration::class),
+                definition<ProxyConnectors>(List::class),
             ),
         )
     }

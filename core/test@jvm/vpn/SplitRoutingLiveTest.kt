@@ -51,6 +51,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.TimeSource
+import org.uci.proxy.core.proxy.ProxyConnectors
 
 /**
  * Reglas de salida contra un servidor OpenVPN real, alcanzado por un proxy HTTP. No corre sola: se activa con
@@ -77,7 +78,7 @@ class SplitRoutingLiveTest {
         val randomBytes = RandomBytes { ByteArray(it).also(random::nextBytes) }
         val dispatchers = AppDispatchers(background = Dispatchers.IO)
         val tcp = KtorTcpConnector(selector, dispatchers)
-        val connectors = listOf(HttpConnectConnector(tcp, listOf(NtlmAuthScheme(randomBytes, kotlin.time.Clock.System), BasicAuthScheme())))
+        val connectors = ProxyConnectors(listOf(HttpConnectConnector(tcp, listOf(NtlmAuthScheme(randomBytes, kotlin.time.Clock.System), BasicAuthScheme()))))
         val client = OpenVpnClient(JcaOpenVpnCrypto(), SslEngineTlsSessionFactory(), randomBytes, logger, { System.currentTimeMillis() / 1000 })
 
         val stateStore = TunnelStateStore()

@@ -24,6 +24,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import org.uci.proxy.core.proxy.RefusalReason
 import org.uci.proxy.core.port.NetFailure
+import org.uci.proxy.core.proxy.ProxyConnectors
 
 // Una autoridad autofirmada cualquiera, solo para que el perfil de prueba tenga un <ca> legible.
 private val AUTHORITY = """
@@ -64,7 +65,7 @@ class OpenVpnEngineTest {
 
     private fun exit(connector: FakeProxyConnector, available: Boolean = true) = OpenVpnEngine(
         client = OpenVpnClient(JcaOpenVpnCrypto(), SslEngineTlsSessionFactory(), RandomBytes { ByteArray(it) { 7 } }, RecordingLogger(), { 0L }),
-        dialer = ProxyDialer(listOf(connector), RecordingLogger()),
+        dialer = ProxyDialer(ProxyConnectors(listOf(connector)), RecordingLogger()),
         random = RandomBytes { ByteArray(it) { 7 } },
         logger = RecordingLogger(),
         isAvailable = available,

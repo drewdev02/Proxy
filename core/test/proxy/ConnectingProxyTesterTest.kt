@@ -10,6 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import org.uci.proxy.core.proxy.ProxyConnectors
 
 class ConnectingProxyTesterTest {
     private val target = ProxyTarget("example.org", 443)
@@ -29,7 +30,7 @@ class ConnectingProxyTesterTest {
         }
     }
 
-    private fun tester(vararg connectors: ProxyConnector) = ConnectingProxyTester(connectors.toList(), target, 15.seconds)
+    private fun tester(vararg connectors: ProxyConnector) = ConnectingProxyTester(ProxyConnectors(connectors.toList()), target, 15.seconds)
 
     @Test
     fun `a tunnel that opens is a success and is closed right away`() = runTest {

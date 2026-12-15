@@ -64,6 +64,7 @@ import kotlin.time.TimeSource
 import org.uci.proxy.core.model.OvpnConfigError
 import org.uci.proxy.core.model.VpnHandshakeIssue
 import org.uci.proxy.core.port.NetFailure
+import org.uci.proxy.core.proxy.ProxyConnectors
 
 class EngineProtocolTest {
     private val profile = ProxyProfile("p1", "UCI", "proxy.uci.cu", 3128, ProxyProtocol.HTTP, "andrey")
@@ -262,7 +263,7 @@ class DesktopTunnelIntegrationTest {
         val runner = TunnelRunner(
             profiles = repository,
             addressPlanner = TunAddressPlanner(localAddresses = { emptyList() }, randomBytes = { ByteArray(it) { 56 } }),
-            engineFactory = TunnelEngineFactory(listOf(connector), { ByteArray(it) { 1 } }, TimeSource.Monotonic, logger),
+            engineFactory = TunnelEngineFactory(ProxyConnectors(listOf(connector)), { ByteArray(it) { 1 } }, TimeSource.Monotonic, logger),
             hostResolver = { host -> "10.8.0.20".also { receivedHost = host } },
             stateStore = stateStore,
             dispatchers = dispatchers,

@@ -14,7 +14,7 @@ import org.uci.proxy.core.packet.Ipv4Route
 import org.uci.proxy.core.port.KeyValueStore
 import org.uci.proxy.core.port.SecretStore
 import org.uci.proxy.core.proxy.HttpConnectConnector
-import org.uci.proxy.core.proxy.ProxyConnector
+import org.uci.proxy.core.proxy.ProxyConnectors
 import org.uci.proxy.core.proxy.Socks5Connector
 import org.uci.proxy.core.traffic.TrafficStore
 import org.uci.proxy.core.port.NameServiceReporter
@@ -86,10 +86,10 @@ class CoreGraphTest {
     @Test
     fun `the proxy connectors are registered once, HTTP before SOCKS5`() {
         val koin = graph()
-        val connectors = koin.get<List<ProxyConnector>>(ProxyConnectors)
+        val connectors = koin.get<ProxyConnectors>()
 
-        assertEquals(listOf(koin.get<HttpConnectConnector>(), koin.get<Socks5Connector>()), connectors)
-        assertSame(connectors, koin.get<List<ProxyConnector>>(ProxyConnectors))
+        assertEquals(listOf(koin.get<HttpConnectConnector>(), koin.get<Socks5Connector>()), connectors.all)
+        assertSame(connectors, koin.get<ProxyConnectors>())
     }
 
     @Test

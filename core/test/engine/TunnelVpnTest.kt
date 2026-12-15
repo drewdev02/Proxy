@@ -35,6 +35,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.uci.proxy.core.proxy.ProxyConnectors
 
 private fun push(dns: List<String> = listOf("10.98.0.1")) = VpnNetwork(address = "10.98.0.9", prefixLength = 16, dnsServers = dns, mtu = 1500)
 
@@ -83,7 +84,7 @@ class TunnelVpnTest {
         val runner = TunnelRunner(
             profiles = repository,
             addressPlanner = TunAddressPlanner(localAddresses = { emptyList() }, randomBytes = { ByteArray(it) { 56 } }),
-            engineFactory = TunnelEngineFactory(listOf(FakeProxyConnector.connectingTo(FakeTunnelConnection())), { ByteArray(it) { 1 } }, testScheduler.timeSource, logger),
+            engineFactory = TunnelEngineFactory(ProxyConnectors(listOf(FakeProxyConnector.connectingTo(FakeTunnelConnection()))), { ByteArray(it) { 1 } }, testScheduler.timeSource, logger),
             hostResolver = { host -> resolvedHosts[host] },
             stateStore = stateStore,
             dispatchers = dispatchers,

@@ -7,7 +7,7 @@ import org.uci.proxy.core.port.TcpConnection
 import org.uci.proxy.core.proxy.IpNamer
 import org.uci.proxy.core.proxy.NameAttempt
 import org.uci.proxy.core.proxy.ProxyConnectResult
-import org.uci.proxy.core.proxy.ProxyConnector
+import org.uci.proxy.core.proxy.ProxyConnectors
 import org.uci.proxy.core.proxy.ProxyFailure
 import org.uci.proxy.core.proxy.ProxyTarget
 import org.uci.proxy.core.proxy.isAuthentication
@@ -42,7 +42,7 @@ sealed interface ProxyDialResult {
  * Lo usan todos los motores de «Otro País» para llegar a sus servidores: así todos pasan el proxy de la misma forma.
  */
 class ProxyDialer(
-    private val connectors: List<ProxyConnector>,
+    private val connectors: ProxyConnectors,
     private val logger: Logger,
     /** A quién se avisa de qué servicio de nombres funcionó o fue rechazado, para mostrarlo en Ajustes. */
     internal val reporter: NameServiceReporter = NameServiceReporter.None,
@@ -53,7 +53,7 @@ class ProxyDialer(
 
     inner class Session internal constructor(private val context: ExitContext, private val namer: IpNamer) {
         suspend fun dial(host: String, port: Int): ProxyDialResult {
-            val connector = connectors.firstOrNull { it.protocol == context.proxy.protocol }
+            val connector = connectors.forProtocol(context.proxy.protocol)
                 ?: return ProxyDialResult.Failed(ProxyDialResult.Reason.UNREACHABLE, "sin conector para ${context.proxy.protocol}")
             var result: ProxyConnectResult? = null
             var used: NameAttempt? = null

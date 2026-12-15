@@ -82,7 +82,7 @@ Con Koin, siempre por constructor. Los adaptadores son interfaces (puertos) y el
 | Módulo de Koin | Dónde | Qué enlaza |
 |---|---|---|
 | `platformModule` (`expect`) | `core/src@<plataforma>/di` | Dispatchers, `PlatformInfo`, `Logger`, almacenes, aleatoriedad, criptografía de OpenVPN, direcciones locales |
-| `coreModule` | `core/src/di` | Reloj, `LogBuffer`, `TrafficStore`, repositorios, conectores de proxy (con nombre `ProxyConnectors`), `ProxyDialer`, `TailscaleEngine`, `CountryEngineCatalog`, `ProxyTester` |
+| `coreModule` | `core/src/di` | Reloj, `LogBuffer`, `TrafficStore`, repositorios, conectores de proxy (`ProxyConnectors`), `ProxyDialer`, `TailscaleEngine`, `CountryEngineCatalog`, `ProxyTester` |
 | `tunnelModule` | `core/src/di` | Solo procesos que ejecutan el túnel: `TunnelRunner`, `TunnelEngineFactory`, `OpenVpnEngine`, `CountryEngines`, `DnsTransport` y `PublicRoutes` (todo el IPv4 público; el motor de escritorio lo sobrescribe con `--routes`) |
 | `databaseModule` | `database/src/di` | Room, `LogHistory`, `TrafficHistory` y sus grabadores |
 | `uiModule` | `shared/src/di` | View models, `QuotaMonitor`, el servicio de la cuota, `TunnelShortcuts` y `SidebarSettings` |
@@ -100,8 +100,7 @@ propio Koin:
 | Proceso `--engine` de escritorio | `platformModule`, `coreModule`, `tunnelModule` |
 
 Los `single` de Koin son perezosos: un proceso solo crea lo que usa, aunque el módulo declare más. Dos pruebas vigilan el
-grafo: `KoinVerifyTest` (dependencias sin enlazar; no ve los registros con nombre, por eso declara a mano los parámetros
-`List`) y `CoreGraphTest` (que el catálogo y el túnel compartan el mismo `TailscaleEngine` y `ProxyDialer`).
+grafo: `KoinVerifyTest` (dependencias sin enlazar; los parámetros `List` que los módulos pasan a mano se declaran en la prueba) y `CoreGraphTest` (que el catálogo y el túnel compartan el mismo `TailscaleEngine` y `ProxyDialer`).
 
 ### Cómo se aplica SOLID
 

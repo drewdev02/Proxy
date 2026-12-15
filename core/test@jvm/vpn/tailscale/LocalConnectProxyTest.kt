@@ -24,6 +24,7 @@ import java.util.concurrent.Executors
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import org.uci.proxy.core.proxy.ProxyConnectors
 
 /**
  * Lo que el proxy local cuenta para explicar un fallo de Tailscale. La librería abre muchas conexiones a la vez y el
@@ -46,7 +47,7 @@ class LocalConnectProxyTest {
 
     @Test
     fun `every rejection of the credentials is counted when many connections fail at once`() = runBlocking {
-        val dialer = ProxyDialer(listOf(rejecting), RecordingLogger())
+        val dialer = ProxyDialer(ProxyConnectors(listOf(rejecting)), RecordingLogger())
         val proxy = LocalConnectProxy(
             selector,
             dialer.session(ExitContext(profile, "secreta", AppSettings(nameByIp = false))),

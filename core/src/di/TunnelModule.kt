@@ -36,7 +36,7 @@ val tunnelModule = module {
     single<DnsTransport> { KtorDnsTransport(get(), get()) }
     single {
         TunnelEngineFactory(
-            connectors = get(ProxyConnectors),
+            connectors = get(),
             randomBytes = get(),
             timeSource = get(),
             logger = get(),

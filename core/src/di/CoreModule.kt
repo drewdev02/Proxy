@@ -22,7 +22,7 @@ import org.uci.proxy.core.proxy.HttpConnectConnector
 import org.uci.proxy.core.proxy.NtlmAuthScheme
 import org.uci.proxy.core.proxy.ConnectingNameServiceTester
 import org.uci.proxy.core.proxy.NameServiceTester
-import org.uci.proxy.core.proxy.ProxyConnector
+import org.uci.proxy.core.proxy.ProxyConnectors
 import org.uci.proxy.core.proxy.ProxyTarget
 import org.uci.proxy.core.proxy.ProxyTester
 import org.uci.proxy.core.proxy.Socks5Connector
@@ -64,7 +64,7 @@ val coreModule = module {
     // Quien se entera de qué servicio de nombres funcionó: por defecto, el repositorio de este mismo proceso. El motor de
     // escritorio, que corre aparte, lo sustituye por uno que avisa a la ventana.
     single<NameServiceReporter> { get<NameServiceStatusRepository>() }
-    single<NameServiceTester> { ConnectingNameServiceTester(get(ProxyConnectors)) }
+    single<NameServiceTester> { ConnectingNameServiceTester(get()) }
 
     single { SelectorManager(get<AppDispatchers>().background) }
     singleOf(::KtorTcpConnector) { bind<TcpConnector>() }
@@ -75,10 +75,10 @@ val coreModule = module {
     single { HttpConnectConnector(get(), schemes = listOf(get<NtlmAuthScheme>(), get<BasicAuthScheme>())) }
     singleOf(::Socks5Connector)
     // Todos los protocolos de proxy; quien abre conexiones por el proxy del perfil elige de aquí el suyo.
-    single<List<ProxyConnector>>(ProxyConnectors) { listOf(get<HttpConnectConnector>(), get<Socks5Connector>()) }
+    single { ProxyConnectors(listOf(get<HttpConnectConnector>(), get<Socks5Connector>())) }
 
     // Cómo llegan los motores de Otro País a sus servidores: por el proxy del perfil, todos igual.
-    single { ProxyDialer(connectors = get(ProxyConnectors), logger = get(), reporter = get()) }
+    single { ProxyDialer(connectors = get(), logger = get(), reporter = get()) }
     // Un solo motor Tailscale por proceso: lo comparten la búsqueda de nodos (interfaz) y el túnel. No guarda estado
     // propio; cada sesión lleva el suyo.
     single {
@@ -95,7 +95,7 @@ val coreModule = module {
     single<CountryEngineCatalog> { EngineCatalog(openVpnAvailable = openVpnAvailable(), tailscale = get()) }
     single<ProxyTester> {
         ConnectingProxyTester(
-            connectors = get(ProxyConnectors),
+            connectors = get(),
             target = PROXY_TEST_TARGET,
             timeout = PROXY_TEST_TIMEOUT,
         )

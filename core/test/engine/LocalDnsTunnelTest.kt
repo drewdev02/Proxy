@@ -49,6 +49,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import org.uci.proxy.core.proxy.ProxyConnectors
 
 /** Una sesión VPN en memoria que solo apunta lo que se le envía. */
 private class RecordingVpnSession : VpnSession {
@@ -101,7 +102,7 @@ class LocalDnsTunnelTest {
         val runner = TunnelRunner(
             profiles = StoredProfileRepository(InMemoryKeyValueStore(), InMemorySecretStore(), dispatchers, logger),
             addressPlanner = TunAddressPlanner(localAddresses = { emptyList() }, randomBytes = { ByteArray(it) { 56 } }),
-            engineFactory = TunnelEngineFactory(listOf(connector), { ByteArray(it) { 1 } }, testScheduler.timeSource, logger),
+            engineFactory = TunnelEngineFactory(ProxyConnectors(listOf(connector)), { ByteArray(it) { 1 } }, testScheduler.timeSource, logger),
             hostResolver = { "10.8.0.20" },
             stateStore = TunnelStateStore(),
             dispatchers = dispatchers,

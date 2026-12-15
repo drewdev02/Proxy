@@ -47,6 +47,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlin.time.Clock
+import org.uci.proxy.core.proxy.ProxyConnectors
 
 /**
  * El motor Tailscale de punta a punta, con todo real menos Internet: la librería nativa (tools/tsbridge/build.sh), una red
@@ -133,7 +134,7 @@ class TailscaleEngineLiveTest {
         closers += { selector.close() }
         val tcp = KtorTcpConnector(selector, AppDispatchers(background = Dispatchers.IO))
         val connector = HttpConnectConnector(tcp, listOf(NtlmAuthScheme(randomBytes, Clock.System), BasicAuthScheme()))
-        return TailscaleEngine(bridge, ProxyDialer(listOf(connector), logger), selector, randomBytes, logger, Dispatchers.IO)
+        return TailscaleEngine(bridge, ProxyDialer(ProxyConnectors(listOf(connector)), logger), selector, randomBytes, logger, Dispatchers.IO)
     }
 
     private fun bridge(): TailscaleBridge? {
