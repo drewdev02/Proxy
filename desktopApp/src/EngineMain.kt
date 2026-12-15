@@ -154,6 +154,8 @@ fun runSelfTest(reportFile: String) {
         // Cargar la parte nativa de JNA: falla si no se pudo extraer o si falta algún módulo.
         report.appendLine("jna=${JnaProbe.pointerSize()} bytes por puntero")
         if (platform.kind == PlatformKind.WINDOWS) {
+            // La identidad con la que Windows atribuye a ProxyUCI sus notificaciones y su botón de la barra de tareas.
+            report.appendLine("aumid=${WindowsAppIdentity.apply()}")
             val dll = ResourceWintunDllLocator(Files.createTempDirectory("proxyuci-autoprueba")).locate()
             report.appendLine("wintun=${dll.fileName} (${Files.size(dll)} bytes, huella verificada)")
         }

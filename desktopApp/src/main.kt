@@ -1,5 +1,6 @@
 package org.uci.proxy
 
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -24,6 +25,7 @@ import org.uci.proxy.connection.TunnelShortcuts
 import org.uci.proxy.core.port.KeyValueStore
 import org.uci.proxy.desktop.EngineArguments
 import org.uci.proxy.core.platform.JvmPlatformInfo
+import org.uci.proxy.core.platform.JvmAppDirectories
 import org.uci.proxy.di.initKoin
 import org.uci.proxy.i18n.AppLanguageEnvironment
 import org.uci.proxy.i18n.AppLanguageSetting
@@ -40,6 +42,8 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import java.awt.Dimension
@@ -47,8 +51,14 @@ import java.nio.file.Files
 import kotlin.io.path.Path
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 
 private val WINDOW_SAVE_DELAY = 500.milliseconds
+private val TEST_NOTIFICATION_DELAY = 3.seconds
+
+private fun androidx.compose.ui.input.key.KeyEvent.modifiers() =
+    Modifiers(ctrl = isCtrlPressed, alt = isAltPressed, shift = isShiftPressed, meta = isMetaPressed)
 
 /**
  * En macOS, la letra del sistema (SF), la de Finder y Ajustes del Sistema. No se puede pedir por su nombre («SF Pro» no
@@ -79,9 +89,20 @@ fun main(args: Array<String>) {
     val readyFile = EngineArguments.value(args.toList(), EngineArguments.READY_FILE)
     if (readyFile != null) reportUncaughtErrorsTo("$readyFile.error")
 
+    TestState.configure(args.toList())
+    // Windows: la identidad de ProxyUCI, antes de crear ninguna ventana (ver WindowsAppIdentity).
+    WindowsAppIdentity.apply()?.let { TestState.record("aumid", it) }
+
+    // Una sola instancia: si ya hay una, se le pide que se muestre y esta sale antes de abrir nada. Las pruebas con
+    // --ready-file no la usan, para no chocar con una app abierta en el mismo equipo.
+    val showRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 4)
+    val platformInfo = JvmPlatformInfo.fromSystemProperties()
+    val instance = SingleInstance(JvmAppDirectories.fromSystem(platformInfo).dataDir)
+    if (readyFile == null && !instance.acquire { showRequests.tryEmit(Unit) }) exitProcess(0)
+
     prepareSystemAppearance()
     val koin = initKoin {
-        modules(desktopAppModule(JvmPlatformInfo.fromSystemProperties()))
+        modules(desktopAppModule(platformInfo))
     }.koin
     val bounds = SavedWindowBounds(koin.get<KeyValueStore>())
     val tunnel = koin.get<TunnelShortcuts>()
@@ -118,6 +139,22 @@ fun main(args: Array<String>) {
                 exitApplication()
             }
         }
+        // Lo que hace un atajo de teclado de Windows; true si era uno.
+        val run: (ShortcutAction?) -> Boolean = { action ->
+            when (action) {
+                is ShortcutAction.Send -> commands.tryEmit(action.command)
+                ShortcutAction.CloseWindow -> closeWindow()
+                null -> Unit
+            }
+            action != null
+        }
+        // Otra instancia pidió mostrarse: se abre esta ventana y se trae delante.
+        LaunchedEffect(Unit) {
+            showRequests.collect {
+                TestState.record("mostrar", "otra instancia")
+                openWindow()
+            }
+        }
         remember {
             if (isMac) installMacAppHandlers(onPreferences = { showSettings() }, onReopen = { openWindow() })
         }
@@ -125,6 +162,15 @@ fun main(args: Array<String>) {
         // Los menús leen sus textos fuera de App: hay que darles también el idioma elegido en Ajustes.
         val chosenLanguage by language.composeOverride.collectAsState()
 
+        // Solo para pruebas: una notificación por el mismo camino que las de verdad, para que el CI compruebe a quién se la
+        // atribuye el sistema.
+        if (hasTray && TestState.notify) {
+            LaunchedEffect(Unit) {
+                delay(TEST_NOTIFICATION_DELAY)
+                notices.post(DesktopNotice("ProxyUCI", "Notificación de prueba del CI."))
+                TestState.record("notificacion", "enviada")
+            }
+        }
         if (hasTray) {
             AppLanguageEnvironment(chosenLanguage) {
                 ProxyTray(tunnel = tunnel, notices = notices, macNotifications = macNotifications, developerMode = developerMode, onOpen = openWindow, onSettings = showSettings, onQuit = ::exitApplication)
@@ -136,12 +182,10 @@ fun main(args: Array<String>) {
             visible = windowVisible,
             state = windowState,
             title = "ProxyUCI",
-            // En Windows no hay barra de menús: el atajo de la barra lateral (Ctrl+Alt+S) se atiende aquí.
-            onPreviewKeyEvent = { event ->
-                val toggle = !isMac && event.type == KeyEventType.KeyDown && event.key == Key.S && event.isCtrlPressed && event.isAltPressed
-                if (toggle) commands.tryEmit(AppCommand.ToggleSidebar)
-                toggle
-            },
+            // En Windows no hay barra de menús: los atajos (DesktopShortcuts.kt) se atienden aquí. Los de Ctrl y Alt, antes
+            // que nadie; Esc, solo si nada de la pantalla lo usó (un campo, un menú o una alerta lo atienden primero).
+            onPreviewKeyEvent = { event -> !isMac && event.type == KeyEventType.KeyDown && run(DesktopShortcuts.commandFor(event.key, event.modifiers())) },
+            onKeyEvent = { event -> !isMac && event.type == KeyEventType.KeyDown && run(DesktopShortcuts.escape(event.key, event.modifiers())) },
         ) {
             var titleBarInset by remember {
                 applyWindowIcon(window)
@@ -177,6 +221,28 @@ fun main(args: Array<String>) {
                     )
                 }
             }
+            // Windows: el estado del túnel como un punto sobre el botón de la barra de tareas.
+            if (!isMac) {
+                val tunnelState by tunnel.state.collectAsState()
+                val reportBadge = { status: TrayStatus, applied: Boolean ->
+                    TestState.record(
+                        "insignia",
+                        when {
+                            !TaskbarBadge.supported -> "no admitida"
+                            applied -> status.name
+                            else -> "${status.name} (sin botón todavía)"
+                        },
+                    )
+                }
+                DisposableEffect(window) {
+                    val detach = TaskbarBadge.attach(window, reportBadge)
+                    onDispose { detach() }
+                }
+                LaunchedEffect(tunnelState) {
+                    val status = TestState.badge ?: TrayStatus.of(tunnelState)
+                    reportBadge(status, TaskbarBadge.show(window, status))
+                }
+            }
             // Al abrirla (icono, Dock, «Ajustes…») se trae delante, aunque estuviera minimizada u otra app tuviera el foco.
             LaunchedEffect(windowVisible, frontRequests) {
                 if (windowVisible) {
@@ -202,6 +268,7 @@ fun main(args: Array<String>) {
                 uiFont = systemUiFont,
                 nativeSidebarToggle = nativeSidebarToggle,
                 appIcon = remember { appIconPainter() },
+                onScreenChange = if (TestState.enabled) ({ TestState.record("pantalla", it) }) else null,
             )
             // Solo para pruebas: avisa de que la ventana ya se compuso y sale. Un ejecutor de CI no tiene un
             // escritorio interactivo del que leer el título de la ventana, así que lo dice la propia app.

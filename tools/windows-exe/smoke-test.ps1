@@ -1,7 +1,7 @@
 # Comprueba que un ProxyUCI.exe construido arranca de verdad. Lo usan el trabajo de CI y el de publicación.
 #
-# 1) --self-test, dos veces: arranca el grafo del motor, carga JNA y verifica wintun.dll con la Java recortada. La
-#    segunda vez ya no extrae nada, y se ve en el tiempo.
+# 1) --self-test, dos veces: arranca el grafo del motor, carga JNA, verifica wintun.dll y declara la identidad de la
+#    app (AppUserModelID) con la Java recortada. La segunda vez ya no extrae nada, y se ve en el tiempo.
 # 2) --ready-file: abre la ventana de Compose y espera a que la propia app avise de que se compuso. No se lee el
 #    título de la ventana desde fuera: los ejecutores de CI no tienen un escritorio interactivo. Sin tarjeta gráfica
 #    se usa el dibujado por software.
@@ -24,6 +24,7 @@ foreach ($attempt in 1, 2) {
 }
 if (-not ((Get-Content $report -Raw) -match [regex]::Escape("ProxyUCI.exe"))) { throw "La app no supo cuál es su .exe" }
 if (-not ((Get-Content $report -Raw) -match "tailscale=cargado")) { throw "La librería de Tailscale no viene en el .exe o no carga" }
+if (-not ((Get-Content $report -Raw) -match "aumid=org\.uci\.proxy\.desktop")) { throw "La app no declaró su identidad de Windows (AppUserModelID)" }
 
 $env:SKIKO_RENDER_API = "SOFTWARE_COMPAT"
 $ready = Join-Path $temp "ventana-lista.txt"

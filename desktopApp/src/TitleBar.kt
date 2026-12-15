@@ -35,7 +35,7 @@ private val TitleText = Color(0xDF, 0xE2, 0xEE)
 private val MacTitleBarHeight = 28.dp
 
 internal val isMac = System.getProperty("os.name").orEmpty().lowercase().startsWith("mac")
-private val isWindows = System.getProperty("os.name").orEmpty().lowercase().startsWith("windows")
+internal val isWindows = System.getProperty("os.name").orEmpty().lowercase().startsWith("windows")
 
 /**
  * Antes de crear ninguna ventana: en macOS, los elementos del sistema (barra de título, diálogos de archivos) en

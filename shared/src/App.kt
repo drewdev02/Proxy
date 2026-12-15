@@ -68,6 +68,7 @@ fun App() = App(filePicker = null)
  * @param uiFont la letra de la interfaz en lugar de Inter (en macOS, la del sistema).
  * @param nativeSidebarToggle el botón de la barra lateral ya está en la barra de título del sistema (macOS).
  * @param appIcon el icono de la app, para las alertas del escritorio.
+ * @param onScreenChange se llama con el nombre de la pantalla que se muestra cada vez que cambia (para las pruebas).
  */
 @Composable
 fun App(
@@ -80,6 +81,7 @@ fun App(
     uiFont: FontFamily? = null,
     nativeSidebarToggle: Boolean = false,
     appIcon: Painter? = null,
+    onScreenChange: ((String) -> Unit)? = null,
 ) = CompositionLocalProvider(
     LocalFilePicker provides filePicker,
     LocalUciAppIcon provides appIcon,
@@ -89,6 +91,10 @@ fun App(
     val language by languageSetting.composeOverride.collectAsStateWithLifecycle()
     ProxyUciTheme(desktop = desktop, uiFont = uiFont) {
         val backStack = rememberNavBackStack(routesConfiguration, Route.Connection)
+        if (onScreenChange != null) {
+            val top = backStack.lastOrNull()
+            LaunchedEffect(top) { top?.let { onScreenChange(it::class.simpleName.orEmpty()) } }
+        }
         val sidebarSettings = koinInject<SidebarSettings>()
         val sidebar by sidebarSettings.sidebar.collectAsStateWithLifecycle()
         LaunchedEffect(commands, backStack) {

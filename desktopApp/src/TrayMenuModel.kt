@@ -13,6 +13,17 @@ internal enum class TrayStatus {
     /** Conectado, pero con algo que avisar: el proxy falla o la VPN de Otro País no está. */
     CONNECTED_WITH_PROBLEM,
     FAILED,
+    ;
+
+    companion object {
+        /** Lo que dice el icono para el estado [state] del túnel (también la insignia de la barra de tareas). */
+        fun of(state: TunnelState): TrayStatus = when (state) {
+            TunnelState.Disconnected -> DISCONNECTED
+            is TunnelState.Connecting -> CONNECTING
+            is TunnelState.Connected -> if (state.proxyProblem != null || state.vpnDown) CONNECTED_WITH_PROBLEM else CONNECTED
+            is TunnelState.Failed -> FAILED
+        }
+    }
 }
 
 internal data class TrayProfile(val id: String, val name: String, val selected: Boolean)
@@ -37,15 +48,8 @@ internal data class TrayMenuModel(
     companion object {
         fun of(state: TunnelState, profiles: List<ProxyProfile>, chosenProfileId: String?): TrayMenuModel {
             val activeId = TunnelShortcuts.activeProfileId(profiles, chosenProfileId, state)
-            val status = when (state) {
-                TunnelState.Disconnected -> TrayStatus.DISCONNECTED
-                is TunnelState.Connecting -> TrayStatus.CONNECTING
-                is TunnelState.Connected ->
-                    if (state.proxyProblem != null || state.vpnDown) TrayStatus.CONNECTED_WITH_PROBLEM else TrayStatus.CONNECTED
-                is TunnelState.Failed -> TrayStatus.FAILED
-            }
             return TrayMenuModel(
-                status = status,
+                status = TrayStatus.of(state),
                 profileName = profiles.firstOrNull { it.id == activeId }?.name,
                 canConnect = activeId != null,
                 profiles = profiles.map { TrayProfile(it.id, it.name, it.id == activeId) },
