@@ -16,9 +16,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Clock
-import kotlin.time.Instant
 import org.uci.proxy.core.port.NetFailure
+import org.uci.proxy.core.fakes.MutableClock
 
 class HttpConnectConnectorTest {
     private val target = ProxyTarget("example.org", 443)
@@ -26,9 +25,7 @@ class HttpConnectConnectorTest {
     private fun profile(username: String = "andrey") =
         ProxyProfile("id", "UCI", "proxy.uci.cu", 3128, ProxyProtocol.HTTP, username)
 
-    private val fixedClock = object : Clock {
-        override fun now(): Instant = Instant.fromEpochMilliseconds(1_700_000_000_000)
-    }
+    private val fixedClock = MutableClock(1_700_000_000_000L)
 
     private fun connector(tcp: TcpConnector) = HttpConnectConnector(
         tcpConnector = tcp,

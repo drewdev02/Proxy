@@ -20,13 +20,11 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlin.time.Clock
 import kotlin.time.Instant
+import org.uci.proxy.core.fakes.MutableClock
 
 class UsageViewModelTest : MainDispatcherTest() {
-    private val clock = object : Clock {
-        override fun now() = Instant.parse("2026-11-21T15:00:00Z")
-    }
+    private val clock = MutableClock(Instant.parse("2026-11-21T15:00:00Z"))
     private val history = FakeTrafficHistory()
     private val recorder = TrafficRecorder(TrafficStore(), history, clock, AppDispatchers(UnconfinedTestDispatcher()), timeZone = { TimeZone.UTC })
     private val today = recorder.today()

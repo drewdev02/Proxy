@@ -12,20 +12,18 @@ import org.uci.proxy.core.common.AppDispatchers
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import org.uci.proxy.core.fakes.InMemoryLogHistory
+import org.uci.proxy.core.fakes.MutableClock
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LogRecorderTest {
     private val dispatcher = StandardTestDispatcher()
     private val scope = TestScope(dispatcher)
     private val now = Instant.fromEpochMilliseconds(10.days.inWholeMilliseconds)
-    private val clock = object : Clock {
-        override fun now(): Instant = now
-    }
+    private val clock = MutableClock(now)
     private val history = InMemoryLogHistory()
     private val buffer = LogBuffer(capacity = 5)
     private val recorder = LogRecorder(buffer, history, clock, AppDispatchers(dispatcher), saveInterval = 2.seconds, maxEntries = 4)

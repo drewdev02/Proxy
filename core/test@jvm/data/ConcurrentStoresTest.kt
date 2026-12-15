@@ -10,8 +10,7 @@ import org.uci.proxy.core.port.KeyValueStore
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.time.Clock
-import kotlin.time.Instant
+import org.uci.proxy.core.fakes.MutableClock
 
 /**
  * Los almacenes reciben escrituras desde varias corrutinas a la vez (el motor informa de cada servicio de nombres en
@@ -35,9 +34,7 @@ class ConcurrentStoresTest {
         }
     }
 
-    private val clock = object : Clock {
-        override fun now() = Instant.fromEpochMilliseconds(1_700_000_000_000)
-    }
+    private val clock = MutableClock(1_700_000_000_000L)
 
     private fun concurrently(times: Int, block: (Int) -> Unit) = runBlocking {
         coroutineScope { repeat(times) { index -> launch(Dispatchers.Default) { block(index) } } }

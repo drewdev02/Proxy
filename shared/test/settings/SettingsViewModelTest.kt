@@ -17,8 +17,6 @@ import org.uci.proxy.fakes.FakeProfileRepository
 import org.uci.proxy.fakes.FakeTunnel
 import org.uci.proxy.fakes.InMemoryKeyValueStore
 import org.uci.proxy.fakes.MainDispatcherTest
-import kotlin.time.Clock
-import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,6 +24,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.uci.proxy.core.proxy.RefusalReason
 import org.uci.proxy.core.port.NetFailure
+import org.uci.proxy.core.fakes.MutableClock
 
 class SettingsViewModelTest : MainDispatcherTest() {
     private val store = InMemoryKeyValueStore()
@@ -33,10 +32,7 @@ class SettingsViewModelTest : MainDispatcherTest() {
     private val profiles = FakeProfileRepository(listOf(uci)).apply { passwords["a1"] = "clave" }
     private val tunnel = FakeTunnel()
     private val localNetwork = FakeLocalNetworkPermission()
-    private var now = 1_700_000_000_000L
-    private val statusRepository = StoredNameServiceStatusRepository(store, object : Clock {
-        override fun now(): Instant = Instant.fromEpochMilliseconds(now)
-    })
+    private val statusRepository = StoredNameServiceStatusRepository(store, MutableClock(1_700_000_000_000L))
     private var nextId = 0
 
     /** Lo que responde el probador y con qué se le llamó. Con [gate] la prueba queda en curso hasta completarlo. */

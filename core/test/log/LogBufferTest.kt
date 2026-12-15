@@ -7,8 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
-import kotlin.time.Clock
-import kotlin.time.Instant
+import org.uci.proxy.core.fakes.MutableClock
 
 class LogBufferTest {
     @Test
@@ -90,9 +89,7 @@ class LogBufferTest {
     fun `the buffered logger writes to the platform logger and to the buffer with the current time`() {
         val platform = RecordingLogger()
         val buffer = LogBuffer()
-        val clock = object : Clock {
-            override fun now(): Instant = Instant.fromEpochMilliseconds(1_700_000_000_123)
-        }
+        val clock = MutableClock(1_700_000_000_123L)
 
         BufferedLogger(platform, buffer, clock).log(LogLevel.WARN, "Relay", "El proxy no abrió example.org:443")
 

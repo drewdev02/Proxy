@@ -7,15 +7,12 @@ import org.uci.proxy.core.fakes.InMemoryKeyValueStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlin.time.Clock
-import kotlin.time.Instant
+import kotlin.time.Duration.Companion.milliseconds
+import org.uci.proxy.core.fakes.MutableClock
 
 class NameServiceStatusTest {
     private val store = InMemoryKeyValueStore()
-    private var now = 1_700_000_000_000L
-    private val clock = object : Clock {
-        override fun now(): Instant = Instant.fromEpochMilliseconds(now)
-    }
+    private val clock = MutableClock(1_700_000_000_000L)
 
     private fun repository() = StoredNameServiceStatusRepository(store, clock)
 
@@ -29,7 +26,7 @@ class NameServiceStatusTest {
         val repository = repository()
 
         repository.report("sslip", NameOutcome.REFUSED)
-        now += 5_000
+        clock.advance(5_000.milliseconds)
         repository.report("nip", NameOutcome.WORKED)
 
         assertEquals(NameServiceStatus(NameOutcome.REFUSED, 1_700_000_000_000L), repository.statuses.value["sslip"])
@@ -48,7 +45,7 @@ class NameServiceStatusTest {
         val repository = repository()
         repository.report("sslip", NameOutcome.WORKED)
 
-        now += 1_000
+        clock.advance(1_000.milliseconds)
         repository.report("sslip", NameOutcome.REFUSED)
 
         assertEquals(NameOutcome.REFUSED, repository.statuses.value["sslip"]?.outcome)
@@ -60,7 +57,7 @@ class NameServiceStatusTest {
         repository.report("sslip", NameOutcome.WORKED)
         val first = store.values[StoredNameServiceStatusRepository.KEY]
 
-        now += 10_000
+        clock.advance(10_000.milliseconds)
         repository.report("sslip", NameOutcome.WORKED)
 
         assertEquals(first, store.values[StoredNameServiceStatusRepository.KEY])
@@ -72,10 +69,10 @@ class NameServiceStatusTest {
         val repository = repository()
         repository.report("sslip", NameOutcome.WORKED)
 
-        now += StoredNameServiceStatusRepository.MIN_REFRESH_MS
+        clock.advance(StoredNameServiceStatusRepository.MIN_REFRESH_MS.milliseconds)
         repository.report("sslip", NameOutcome.WORKED)
 
-        assertEquals(now, repository.statuses.value["sslip"]?.atMillis)
+        assertEquals(clock.epochMillis, repository.statuses.value["sslip"]?.atMillis)
     }
 
     @Test
