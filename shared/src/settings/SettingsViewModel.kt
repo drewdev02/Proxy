@@ -25,6 +25,7 @@ import org.uci.proxy.core.proxy.NameServiceTestResult
 import org.uci.proxy.core.proxy.NameServiceTester
 import org.uci.proxy.core.settings.IpNameServiceValidator
 import org.uci.proxy.core.settings.ServiceValidation
+import kotlin.time.Clock
 
 /** Lo que muestra la fila de un servicio tras pulsar «Probar». */
 sealed interface ServiceTestUi {
@@ -46,6 +47,8 @@ data class SettingsUiState(
     val statuses: Map<String, NameServiceStatus> = emptyMap(),
     /** El resultado de la última prueba de cada servicio, por id. */
     val tests: Map<String, ServiceTestUi> = emptyMap(),
+    /** La hora con la que se miden los «hace N min» de [statuses]; se toma al cambiar el estado, no al dibujar. */
+    val nowMillis: Long = 0,
 )
 
 class SettingsViewModel(
@@ -57,12 +60,16 @@ class SettingsViewModel(
     private val validator: IpNameServiceValidator,
     private val idGenerator: IdGenerator,
     private val localNetworkPermission: LocalNetworkPermission,
+    private val clock: Clock = Clock.System,
 ) : ViewModel() {
     private val mutableTests = MutableStateFlow<Map<String, ServiceTestUi>>(emptyMap())
 
     val uiState: StateFlow<SettingsUiState> =
-        combine(repository.settings, statusRepository.statuses, mutableTests, ::SettingsUiState)
-            .stateInUi(viewModelScope, SettingsUiState(repository.settings.value, statusRepository.statuses.value, mutableTests.value))
+        combine(repository.settings, statusRepository.statuses, mutableTests) { settings, statuses, tests ->
+            SettingsUiState(settings, statuses, tests, now())
+        }.stateInUi(viewModelScope, SettingsUiState(repository.settings.value, statusRepository.statuses.value, mutableTests.value, now()))
+
+    private fun now() = clock.now().toEpochMilliseconds()
 
     /** Los ajustes tal como están guardados: la fuente de verdad para validar y probar. */
     private val settings: AppSettings get() = repository.settings.value

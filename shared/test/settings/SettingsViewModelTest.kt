@@ -27,6 +27,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 
 class SettingsViewModelTest : MainDispatcherTest() {
     private val store = InMemoryKeyValueStore()
@@ -34,7 +35,8 @@ class SettingsViewModelTest : MainDispatcherTest() {
     private val profiles = FakeProfileRepository(listOf(uci)).apply { passwords["a1"] = "clave" }
     private val tunnel = FakeTunnel()
     private val localNetwork = FakeLocalNetworkPermission()
-    private val statusRepository = StoredNameServiceStatusRepository(store, MutableClock(1_700_000_000_000L))
+    private val clock = MutableClock(1_700_000_000_000L)
+    private val statusRepository = StoredNameServiceStatusRepository(store, clock)
     private var nextId = 0
 
     /** Lo que responde el probador y con qué se le llamó. Con [gate] la prueba queda en curso hasta completarlo. */
@@ -51,7 +53,7 @@ class SettingsViewModelTest : MainDispatcherTest() {
     private val viewModel by lazy {
         SettingsViewModel(
             StoredSettingsRepository(store), profiles, tunnel, statusRepository, tester,
-            IpNameServiceValidator(), { "custom-${nextId++}" }, localNetwork,
+            IpNameServiceValidator(), { "custom-${nextId++}" }, localNetwork, clock,
         ).also { it.uiState.keepSubscribed() }
     }
 
@@ -204,6 +206,16 @@ class SettingsViewModelTest : MainDispatcherTest() {
         assertEquals(uci, profile)
         assertEquals("clave", password)
         assertEquals(NameOutcome.WORKED, viewModel.uiState.value.statuses["sslip"]?.outcome)
+    }
+
+    @Test
+    fun `the time of the name service statuses is taken when they change, from the injected clock`() {
+        viewModel.testService("sslip")
+        clock.advance(3.minutes)
+        viewModel.testService("nip")
+
+        val state = viewModel.uiState.value
+        assertEquals(TimeAgo.Minutes(3), timeAgo(state.statuses.getValue("sslip").atMillis, state.nowMillis))
     }
 
     @Test
