@@ -3,13 +3,12 @@ package org.uci.proxy.logs
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
+import org.uci.proxy.common.stateInUi
 import org.uci.proxy.core.log.LogBuffer
-import org.uci.proxy.core.model.LogEntry
 import org.uci.proxy.core.log.LogRecorder
+import org.uci.proxy.core.model.LogEntry
 import org.uci.proxy.core.model.LogLevel
 
 data class LogsUiState(
@@ -35,12 +34,8 @@ class LogsViewModel(
     /** La foto de la lista en el momento de pausar, o null si no está en pausa. */
     private val frozen = MutableStateFlow<List<LogEntry>?>(null)
 
-    val uiState: StateFlow<LogsUiState> = combine(buffer.entries, minLevel, frozen, ::buildState).stateIn(
-        viewModelScope,
-        // Solo mientras alguien lo mira, y 5 s más para no reiniciar al girar la pantalla (recomendación de Google).
-        SharingStarted.WhileSubscribed(5_000),
-        buildState(buffer.entries.value, minLevel.value, frozen.value),
-    )
+    val uiState: StateFlow<LogsUiState> =
+        combine(buffer.entries, minLevel, frozen, ::buildState).stateInUi(viewModelScope, buildState(buffer.entries.value, minLevel.value, frozen.value))
 
     private fun buildState(live: List<LogEntry>, level: LogLevel, snapshot: List<LogEntry>?): LogsUiState {
         val source = snapshot ?: live

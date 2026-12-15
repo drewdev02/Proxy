@@ -3,14 +3,13 @@ package org.uci.proxy.connection
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.uci.proxy.common.stateInUi
 import org.uci.proxy.core.log.LogBuffer
 import org.uci.proxy.core.model.LogEntry
 import org.uci.proxy.core.model.LogLevel
@@ -125,10 +124,7 @@ class ConnectionViewModel(
         }.launchIn(viewModelScope)
     }
 
-    /**
-     * Solo se calcula mientras alguien lo mira (y 5 s más, para no reiniciar al girar la pantalla), como recomienda Google.
-     * Por eso las acciones no leen de aquí: leen de las fuentes, que siempre están al día.
-     */
+    /** Ver [stateInUi]: las acciones no leen de aquí, sino de las fuentes. */
     val uiState: StateFlow<ConnectionUiState> = combine(
         profiles.profiles,
         activeProfileStore.activeProfileId,
@@ -137,10 +133,8 @@ class ConnectionViewModel(
         combine(logBuffer.entries, traffic.live, quota.status, ::Triple),
     ) { list, chosen, tunnel, (check, since), (log, live, quotaStatus) ->
         buildState(list, chosen, tunnel, check, since, log, live, quotaStatus)
-    }.stateIn(
+    }.stateInUi(
         viewModelScope,
-        SharingStarted.WhileSubscribed(5_000),
-        // El primer fotograma ya con los datos de ahora, no vacío.
         buildState(
             profiles.profiles.value,
             activeProfileStore.activeProfileId.value,

@@ -2,23 +2,22 @@ package org.uci.proxy.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import org.uci.proxy.core.model.ProxyProfile
+import org.uci.proxy.common.StorageFailure
+import org.uci.proxy.common.catchingFailures
+import org.uci.proxy.common.classifyStorageError
+import org.uci.proxy.common.stateInUi
 import org.uci.proxy.core.model.LogLevel
+import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.PlatformInfo
+import org.uci.proxy.core.port.ProfileRepository
 import org.uci.proxy.core.port.TunnelControl
 import org.uci.proxy.core.port.TunnelMonitor
 import org.uci.proxy.core.port.TunnelState
-import org.uci.proxy.core.port.ProfileRepository
-import org.uci.proxy.common.StorageFailure
-import org.uci.proxy.common.classifyStorageError
 
 data class ProfileListUiState(
     val profiles: List<ProxyProfile> = emptyList(),
@@ -56,10 +55,8 @@ class ProfileListViewModel(
             platformName = platformName,
             osVersion = osVersion,
         )
-    }.stateIn(
+    }.stateInUi(
         viewModelScope,
-        // Solo mientras alguien lo mira, y 5 s más para no reiniciar al girar la pantalla (recomendación de Google).
-        SharingStarted.WhileSubscribed(5_000),
         ProfileListUiState(
             profiles = repository.profiles.value,
             tunnel = TunnelUiModel(isAvailable = control.isAvailable, state = monitor.state.value),
@@ -70,15 +67,13 @@ class ProfileListViewModel(
 
     fun delete(id: String) {
         viewModelScope.launch {
-            try {
-                repository.delete(id)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // Frontera con la interfaz: un fallo del almacén se muestra, no tumba la app.
-                logger.log(LogLevel.ERROR, TAG, "No se pudo eliminar el perfil $id: ${e.message}")
-                deleteFailure.value = classifyStorageError(e)
-            }
+            // Un fallo del almacén se muestra.
+            catchingFailures(
+                onFailure = { e ->
+                    logger.log(LogLevel.ERROR, TAG, "No se pudo eliminar el perfil $id: ${e.message}")
+                    deleteFailure.value = classifyStorageError(e)
+                },
+            ) { repository.delete(id) }
         }
     }
 

@@ -2,12 +2,12 @@ package org.uci.proxy.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.uci.proxy.common.catchingFailures
 import org.uci.proxy.common.classifyStorageError
 import org.uci.proxy.common.exitSearchReason
 import org.uci.proxy.core.common.IdGenerator
@@ -286,14 +286,14 @@ class ProfileEditorViewModel(
                     val exit = exitWithSecrets?.first
                     val secrets = exitWithSecrets?.second
                     val profile = validation.profile.copy(countryExit = exit, routing = current.routing.rules, uciQuota = current.uciQuota)
-                    val failure = try {
+                    val failure = catchingFailures(
+                        onFailure = { e ->
+                            logger.log(LogLevel.ERROR, TAG, "No se pudo guardar el perfil: ${e.message}")
+                            classifyStorageError(e)
+                        },
+                    ) {
                         repository.save(profile, current.password, secrets)
                         null
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        logger.log(LogLevel.ERROR, TAG, "No se pudo guardar el perfil: ${e.message}")
-                        classifyStorageError(e)
                     }
                     state.update { it.copy(isSaving = false, saved = failure == null, saveFailure = failure) }
                 }
@@ -307,14 +307,12 @@ class ProfileEditorViewModel(
     }
 
     /** Frontera con la interfaz: un fallo del almacén se registra y se muestra, no tumba la app. */
-    private suspend fun <T> guarded(action: String, block: suspend () -> T): T? = try {
-        block()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        logger.log(LogLevel.ERROR, TAG, "No se pudo $action: ${e.message}")
-        null
-    }
+    private suspend fun <T> guarded(action: String, block: suspend () -> T): T? = catchingFailures(
+        onFailure = { e ->
+            logger.log(LogLevel.ERROR, TAG, "No se pudo $action: ${e.message}")
+            null
+        },
+    ) { block() }
 
     private fun changedFields(old: ProfileDraft, new: ProfileDraft): Set<ProfileField> = buildSet {
         if (old.name != new.name) add(ProfileField.NAME)

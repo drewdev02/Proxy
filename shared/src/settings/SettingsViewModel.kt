@@ -2,14 +2,13 @@ package org.uci.proxy.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.uci.proxy.common.catchingFailures
+import org.uci.proxy.common.stateInUi
 import org.uci.proxy.core.common.IdGenerator
 import org.uci.proxy.core.model.AppSettings
 import org.uci.proxy.core.model.NameOutcome
@@ -64,12 +63,7 @@ class SettingsViewModel(
 
     val uiState: StateFlow<SettingsUiState> =
         combine(repository.settings, statusRepository.statuses, mutableTests, ::SettingsUiState)
-            .stateIn(
-                viewModelScope,
-                // Solo mientras alguien lo mira, y 5 s más para no reiniciar al girar la pantalla (recomendación de Google).
-                SharingStarted.WhileSubscribed(5_000),
-                SettingsUiState(repository.settings.value, statusRepository.statuses.value, mutableTests.value),
-            )
+            .stateInUi(viewModelScope, SettingsUiState(repository.settings.value, statusRepository.statuses.value, mutableTests.value))
 
     /** Los ajustes tal como están guardados: la fuente de verdad para validar y probar. */
     private val settings: AppSettings get() = repository.settings.value
@@ -137,7 +131,9 @@ class SettingsViewModel(
         }
         setTest(id, ServiceTestUi.Running)
         viewModelScope.launch {
-            val outcome = try {
+            val outcome = catchingFailures(
+                onFailure = { e -> ServiceTestUi.Done(NameServiceTestResult.Unreachable(classifyNetworkError(e), e.message.orEmpty())) },
+            ) {
                 localNetworkPermission.gate<ServiceTestUi>(denied = ServiceTestUi.LocalNetworkDenied) {
                     val result = tester.test(service, profile, profiles.password(profile.id))
                     // Lo que dice el proxy sobre el nombre vale como dato del servicio; un fallo de red o de credenciales, no.
@@ -148,10 +144,6 @@ class SettingsViewModel(
                     }
                     ServiceTestUi.Done(result)
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                ServiceTestUi.Done(NameServiceTestResult.Unreachable(classifyNetworkError(e), e.message.orEmpty()))
             }
             setTest(id, outcome)
         }

@@ -4,20 +4,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import org.uci.proxy.core.model.RouteExit
+import org.uci.proxy.common.stateInUi
 import org.uci.proxy.core.model.DailyTraffic
 import org.uci.proxy.core.model.NamedTraffic
+import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.port.TrafficHistory
-import org.uci.proxy.core.traffic.TrafficRecorder
-import org.uci.proxy.quota.QuotaCardUi
 import org.uci.proxy.core.quota.QuotaStatus
 import org.uci.proxy.core.quota.QuotaTracker
+import org.uci.proxy.core.traffic.TrafficRecorder
+import org.uci.proxy.quota.QuotaCardUi
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -83,7 +82,7 @@ class UsageViewModel(
         },
         quota.status,
     ) { usage, status -> usage.copy(quota = quotaUi(status)) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UsageUiState(period = period.value, quota = quotaUi(quota.status.value)))
+        .stateInUi(viewModelScope, UsageUiState(period = period.value, quota = quotaUi(quota.status.value)))
 
     fun selectPeriod(chosen: UsagePeriod) {
         period.value = chosen
