@@ -11,9 +11,12 @@ class MacNetworkException(message: String) : Exception(message)
  * Modificarla exige ejecutar como root.
  */
 class MacNetwork(private val runner: CommandRunner) {
-    /** Puerta de enlace por la que hoy sale el tráfico, o null si el equipo no tiene red. */
+    /**
+     * Puerta de enlace por la que hoy sale el tráfico, o null si el equipo no tiene red. Una orden que falló o agotó el
+     * plazo no se lee: lo que llegó a escribir puede estar cortado a mitad de una dirección.
+     */
     fun defaultGateway(): String? =
-        runner.run(listOf(ROUTE, "-n", "get", "default"), null).output.lineSequence()
+        runner.run(listOf(ROUTE, "-n", "get", "default"), null).takeIf { it.exitCode == 0 }?.output.orEmpty().lineSequence()
             .map { it.trim() }
             .firstOrNull { it.startsWith("gateway:") }
             ?.substringAfter(':')?.trim()

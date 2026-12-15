@@ -90,6 +90,13 @@ class WinNetworkTest {
     }
 
     @Test
+    fun `a route command that timed out gives no gateway even if it wrote part of the answer`() {
+        val slow = WinNetwork { _, _ -> CommandResult(-1, "tiempo agotado\n$ROUTE_PRINT") }
+
+        assertNull(slow.defaultGateway())
+    }
+
+    @Test
     fun `the adapter gets its address, its DNS and the lowest metric`() {
         network.configureAdapter("ProxyUCI", "10.57.0.1", "10.57.0.2", 1500)
 

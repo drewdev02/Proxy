@@ -90,6 +90,13 @@ class MacNetworkTest {
     }
 
     @Test
+    fun `a route command that timed out gives no gateway even if it wrote part of the answer`() {
+        val slow = MacNetwork { _, _ -> CommandResult(-1, "tiempo agotado\n$ROUTE_GET_DEFAULT") }
+
+        assertNull(slow.defaultGateway())
+    }
+
+    @Test
     fun `interface and routes are configured with the system tools`() {
         network.configureInterface("utun9", "10.57.0.1", 1500)
         network.addRouteThroughInterface(Ipv4Route.parse("10.57.0.0/16"), "utun9")

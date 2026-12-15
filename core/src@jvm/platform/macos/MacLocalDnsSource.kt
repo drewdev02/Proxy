@@ -28,7 +28,9 @@ class MacLocalDnsSource(private val runner: CommandRunner) : LocalDnsSource {
         return LocalDnsConfig.of(servers, domains)
     }
 
-    private fun show(key: String): String = runner.run(listOf(SCUTIL), "show $key\nquit\n").output
+    /** El diccionario de [key], o vacío si scutil falló o agotó el plazo: lo que llegó a escribir puede estar cortado. */
+    private fun show(key: String): String =
+        runner.run(listOf(SCUTIL), "show $key\nquit\n").takeIf { it.exitCode == 0 }?.output.orEmpty()
 
     private companion object {
         const val SCUTIL = "/usr/sbin/scutil"

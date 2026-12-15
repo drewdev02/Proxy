@@ -11,9 +11,12 @@ class WindowsNetworkException(message: String) : Exception(message)
  * Modificarla exige ejecutar como Administrador.
  */
 class WinNetwork(private val runner: CommandRunner) {
-    /** Puerta de enlace por la que hoy sale el tráfico (la ruta por defecto de menor métrica), o null sin red. */
+    /**
+     * Puerta de enlace por la que hoy sale el tráfico (la ruta por defecto de menor métrica), o null sin red. Una orden
+     * que falló o agotó el plazo no se lee: lo que llegó a escribir puede estar cortado a mitad de una dirección.
+     */
     fun defaultGateway(): String? =
-        runner.run(listOf(ROUTE, "print", "-4", "0.0.0.0"), null).output.lineSequence()
+        runner.run(listOf(ROUTE, "print", "-4", "0.0.0.0"), null).takeIf { it.exitCode == 0 }?.output.orEmpty().lineSequence()
             .map { it.trim().split(Regex("\\s+")) }
             // Destino, máscara, puerta de enlace, interfaz y métrica; las rutas "En vínculo" no tienen puerta de enlace.
             .filter { it.size >= 5 && it[0] == "0.0.0.0" && it[1] == "0.0.0.0" && parseIpv4(it[2]) != null }

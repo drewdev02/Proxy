@@ -88,4 +88,18 @@ class MacLocalDnsSourceTest {
         assertEquals(LocalDnsConfig.NONE, MacLocalDnsSource(runner).read())
         assertEquals(1, runner.shown.size)
     }
+
+    @Test
+    fun `scutil answers that timed out are not read even if they hold part of a dictionary`() = runBlocking {
+        val answers = mapOf(
+            "State:/Network/Global/IPv4" to GLOBAL_IPV4,
+            "State:/Network/Service/$service/DNS" to SERVICE_DNS,
+        )
+        val slow = CommandRunner { _, input ->
+            val key = input.orEmpty().lineSequence().first().removePrefix("show ").trim()
+            CommandResult(-1, "tiempo agotado\n" + (answers[key] ?: NO_SUCH_KEY))
+        }
+
+        assertEquals(LocalDnsConfig.NONE, MacLocalDnsSource(slow).read())
+    }
 }
