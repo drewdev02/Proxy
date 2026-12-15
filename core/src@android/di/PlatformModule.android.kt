@@ -59,8 +59,8 @@ actual val platformModule: Module = module {
     single<Logger> { BufferedLogger(LogcatLogger(), get(), get()) }
     singleOf(::JavaSecureRandomBytes) { bind<RandomBytes>() }
     // Cada permiso tiene su propio puente hacia la Activity, que es quien muestra el diálogo del sistema.
-    single { AndroidLocalNetworkPermission(get<Context>(), ActivityPrompt()) } bind LocalNetworkPermission::class
-    single { AndroidVpnConsent(get<Context>(), ActivityPrompt()) }
+    single { AndroidLocalNetworkPermission(get<Context>(), ActivityPrompt(Dispatchers.Main.immediate)) } bind LocalNetworkPermission::class
+    single { AndroidVpnConsent(get<Context>(), ActivityPrompt(Dispatchers.Main.immediate)) }
     singleOf(::JavaLocalAddresses) { bind<LocalAddresses>() }
     // Para las reglas de salida por app: qué app abrió cada conexión.
     single<ConnectionOwner> { AndroidConnectionOwner(get<Context>()) }

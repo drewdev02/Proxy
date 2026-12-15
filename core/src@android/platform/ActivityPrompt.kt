@@ -1,6 +1,9 @@
 package org.uci.proxy.core.platform
 
+import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 
 /**
@@ -8,37 +11,48 @@ import kotlin.coroutines.resume
  *
  * La Activity en pantalla se registra con [attach] y se retira con [detach]; quien necesita el
  * diálogo llama a [show] y espera el resultado sin conocer la Activity.
+ *
+ * Todo su estado vive en el hilo principal ([main]), el de la Activity. Si se pide el diálogo mientras ya está abierto,
+ * no se abre otro: quien llega después espera la misma respuesta.
  */
-class ActivityPrompt {
+class ActivityPrompt(private val main: CoroutineDispatcher) {
     /** Lanza el diálogo y avisa del resultado. */
     fun interface Launcher {
         fun launch(onResult: (accepted: Boolean) -> Unit)
     }
 
     private var launcher: Launcher? = null
-    private var pending: ((Boolean) -> Unit)? = null
 
+    /** Quienes esperan el diálogo abierto. Vacío: no hay ninguno abierto. */
+    private val waiting = mutableListOf<CancellableContinuation<Boolean>>()
+
+    /** Desde el hilo principal. */
     fun attach(launcher: Launcher) {
         this.launcher = launcher
     }
 
+    /** Desde el hilo principal. */
     fun detach() {
         launcher = null
         // Sin Activity ya no llegará respuesta: quien esperaba recibe una negativa en vez de quedarse colgado.
-        pending?.invoke(false)
+        answer(false)
     }
 
     /** Devuelve false si no hay ninguna Activity que pueda mostrar el diálogo. */
-    suspend fun show(): Boolean {
-        val current = launcher ?: return false
-        return suspendCancellableCoroutine { continuation ->
-            val onResult: (Boolean) -> Unit = { accepted ->
-                pending = null
-                if (continuation.isActive) continuation.resume(accepted)
-            }
-            pending = onResult
-            continuation.invokeOnCancellation { pending = null }
-            current.launch(onResult)
+    suspend fun show(): Boolean = withContext(main) {
+        val current = launcher ?: return@withContext false
+        suspendCancellableCoroutine { continuation ->
+            // Quien deja de esperar se queda en la lista hasta la respuesta, que ya no lo reanuda: así la lista solo se
+            // toca en el hilo principal.
+            waiting += continuation
+            if (waiting.size == 1) current.launch(::answer)
         }
+    }
+
+    private fun answer(accepted: Boolean) {
+        val all = waiting.toList()
+        waiting.clear()
+        // Reanudar una espera cancelada no hace nada.
+        all.forEach { it.resume(accepted) }
     }
 }
