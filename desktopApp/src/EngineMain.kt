@@ -9,6 +9,7 @@ import org.uci.proxy.core.di.tunnelModule
 import org.uci.proxy.core.engine.TunnelRunner
 import org.uci.proxy.core.packet.Ipv4Route
 import org.uci.proxy.core.platform.JnaProbe
+import org.uci.proxy.core.platform.JvmPlatformInfo
 import org.uci.proxy.core.platform.macos.MacPlatformTunnel
 import org.uci.proxy.core.platform.windows.ResourceWintunDllLocator
 import org.uci.proxy.core.port.PlatformInfo
@@ -59,7 +60,7 @@ fun runEngine(args: List<String>) {
         else -> EngineArguments.value(args, EngineArguments.DNS_DOMAINS)?.split(',') ?: MacPlatformTunnel.ALL_DOMAINS
     }
     val koin = startKoin {
-        modules(platformModule, coreModule, tunnelModule, engineProcessModule(nameForwarder, testRoutes, dnsDomains))
+        modules(platformModule, coreModule, tunnelModule, engineProcessModule(JvmPlatformInfo.fromSystemProperties().kind, nameForwarder, testRoutes, dnsDomains))
     }.koin
     val session = EngineSession(
         runner = koin.get(),

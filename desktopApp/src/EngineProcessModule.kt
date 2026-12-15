@@ -4,7 +4,6 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 import org.uci.proxy.core.common.AppDispatchers
 import org.uci.proxy.core.engine.PublicRoutes
-import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.packet.Ipv4Route
 import org.uci.proxy.core.platform.ProcessCommandRunner
 import org.uci.proxy.core.platform.macos.JnaUtunOpener
@@ -15,9 +14,7 @@ import org.uci.proxy.core.platform.windows.ResourceWintunDllLocator
 import org.uci.proxy.core.platform.windows.WinNetwork
 import org.uci.proxy.core.platform.windows.WinPlatformTunnel
 import org.uci.proxy.core.platform.windows.WindowsProtectedDirectory
-import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.NameServiceReporter
-import org.uci.proxy.core.port.PlatformInfo
 import org.uci.proxy.core.port.PlatformKind
 import org.uci.proxy.core.port.PlatformTunnel
 import org.uci.proxy.core.vpn.tailscale.NativeTailscaleBridge
@@ -31,13 +28,19 @@ import kotlin.io.path.Path
  * Wintun en Windows), el reenvío de los servicios de nombres a la ventana, las rutas de prueba de `--routes` si las hay
  * y, en Windows, dónde se extrae la librería de Tailscale.
  *
+ * @param platform el sistema; el mismo que da `PlatformInfo` en `platformModule`.
  * @param dnsDomains los dominios cuyo DNS captura el túnel en macOS.
  */
-internal fun engineProcessModule(nameForwarder: NameServiceReporter, testRoutes: List<Ipv4Route>?, dnsDomains: List<String>): Module = module {
+internal fun engineProcessModule(
+    platform: PlatformKind,
+    nameForwarder: NameServiceReporter,
+    testRoutes: List<Ipv4Route>?,
+    dnsDomains: List<String>,
+): Module = module {
     single<NameServiceReporter> { nameForwarder }
     if (testRoutes != null) single { PublicRoutes(testRoutes) }
     single<PlatformTunnel> {
-        when (val kind = get<PlatformInfo>().kind) {
+        when (platform) {
             PlatformKind.MACOS -> MacPlatformTunnel(
                 network = MacNetwork(ProcessCommandRunner()),
                 utunOpener = JnaUtunOpener(),
@@ -51,18 +54,15 @@ internal fun engineProcessModule(nameForwarder: NameServiceReporter, testRoutes:
                 ioDispatcher = get<AppDispatchers>().background,
                 logger = get(),
             )
-            else -> error("El motor no está disponible en ${kind.displayName}")
+            else -> error("El motor no está disponible en ${platform.displayName}")
         }
     }
-    single<TailscaleBridge> {
-        val (dir, file) = NativeTailscaleBridge.desktopResourceDir() ?: return@single TailscaleBridge.Unavailable
-        when (get<PlatformInfo>().kind) {
-            // El motor corre con privilegios: en Windows la librería se extrae, como wintun.dll, bajo ProgramData y no en
-            // la carpeta temporal del usuario.
-            PlatformKind.WINDOWS ->
-                NativeTailscaleBridge.fromResource(dir, file, root = windowsNativeDirectory(), prepareRoot = WindowsProtectedDirectory::prepare)
-            // En macOS, como en la ventana (platformModule).
-            else -> NativeTailscaleBridge.fromResource(dir, file, onLoadError = { get<Logger>().log(LogLevel.WARN, "Tailscale", it) })
+    // El motor corre con privilegios: en Windows la librería de Tailscale se extrae, como wintun.dll, bajo ProgramData y
+    // no en la carpeta temporal del usuario. En macOS vale la de platformModule.
+    if (platform == PlatformKind.WINDOWS) {
+        single<TailscaleBridge> {
+            val (dir, file) = NativeTailscaleBridge.desktopResourceDir() ?: return@single TailscaleBridge.Unavailable
+            NativeTailscaleBridge.fromResource(dir, file, root = windowsNativeDirectory(), prepareRoot = WindowsProtectedDirectory::prepare)
         }
     }
 }
