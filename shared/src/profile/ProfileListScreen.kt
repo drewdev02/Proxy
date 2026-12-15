@@ -259,11 +259,7 @@ private fun ProfileCardRow(
         // El perfil en uso no se edita hasta desconectar.
         onClick = onEdit.takeIf { !isActive },
         tags = {
-            UciStatusPill(profile.protocol.label)
-            profile.countryExit?.let {
-                UciStatusPill(stringResource(Res.string.profile_list_tag_country_exit, it.kind.label), tone = UciTone.Routing)
-            }
-            if (profile.routing.enabled) UciStatusPill(stringResource(Res.string.profile_list_tag_rules), tone = UciTone.Routing)
+            ProfileTags(profile)
             when {
                 connected?.vpnDown == true -> UciStatusPill(stringResource(Res.string.profile_list_tag_vpn_down), tone = UciTone.Warning)
                 connected != null -> UciStatusPill(stringResource(Res.string.profile_list_tag_connected), tone = UciTone.Success)
@@ -306,12 +302,6 @@ private fun ProfileCardRow(
         },
     )
 }
-
-internal val ProxyProtocol.label: String
-    get() = when (this) {
-        ProxyProtocol.HTTP -> "HTTP"
-        ProxyProtocol.SOCKS5 -> "SOCKS5"
-    }
 
 @Preview(widthDp = 412, heightDp = 800)
 @Composable

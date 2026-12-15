@@ -7,10 +7,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.uci.proxy.logs.tone
+import org.uci.proxy.profile.label
 import org.uci.proxy.profile.tone
 import org.uci.proxy.quota.tone
-import org.uci.proxy.resources.Res
 import org.uci.proxy.resources.*
+import org.uci.proxy.resources.Res
 import org.uci.proxy.ui.components.UciBottomSheet
 import org.uci.proxy.ui.components.UciButton
 import org.uci.proxy.ui.components.UciButtonVariant
@@ -30,7 +31,7 @@ internal fun ProfilePicker(state: ConnectionUiState, onSelect: (String) -> Unit,
                 val active = profile.id == state.activeProfile?.id
                 UciSettingRow(
                     title = profile.name,
-                    subtitle = "${profile.protocol.name} · ${profile.host}:${profile.port}",
+                    subtitle = "${profile.protocol.label} · ${profile.address()}",
                     icon = if (active) UciIcons.CheckCircle else UciIcons.Badge,
                     onClick = { onSelect(profile.id) },
                     trailing = if (active) {

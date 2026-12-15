@@ -17,13 +17,14 @@ import org.uci.proxy.common.code
 import org.uci.proxy.common.percentText
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.port.TunnelState
+import org.uci.proxy.core.port.code
+import org.uci.proxy.core.quota.wholePercent
 import org.uci.proxy.logs.tone
-import org.uci.proxy.profile.label
+import org.uci.proxy.profile.ProfileTags
 import org.uci.proxy.profile.tone
 import org.uci.proxy.quota.tone
-import org.uci.proxy.core.quota.wholePercent
-import org.uci.proxy.resources.Res
 import org.uci.proxy.resources.*
+import org.uci.proxy.resources.Res
 import org.uci.proxy.theme.ProxyUciTheme
 import org.uci.proxy.ui.components.UciCard
 import org.uci.proxy.ui.components.UciIconBox
@@ -31,7 +32,6 @@ import org.uci.proxy.ui.components.UciIconButton
 import org.uci.proxy.ui.components.UciStatusPill
 import org.uci.proxy.ui.components.UciTone
 import org.uci.proxy.ui.icons.UciIcons
-import org.uci.proxy.core.port.code
 
 @Composable
 internal fun ActiveProfileCard(state: ConnectionUiState, profile: ProxyProfile, onChange: () -> Unit, onEdit: () -> Unit) {
@@ -62,10 +62,7 @@ internal fun ActiveProfileCard(state: ConnectionUiState, profile: ProxyProfile, 
         }
         // Las etiquetas saltan de línea si no caben (perfil con Otro País, reglas y cuota en un móvil estrecho).
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            UciStatusPill(profile.protocol.name)
-            // El motor importa: OpenVPN y Tailscale fallan y se configuran distinto.
-            profile.countryExit?.let { UciStatusPill(stringResource(Res.string.connection_pill_country, it.kind.label), tone = UciTone.Routing) }
-            if (profile.routing.enabled) UciStatusPill(stringResource(Res.string.connection_pill_rules), tone = UciTone.Routing)
+            ProfileTags(profile)
             // La cuota de la UCI, si este perfil la consulta y ya se sabe.
             state.quota.quota?.takeIf { state.quota.enabled && state.quota.profileId == profile.id }?.let { quota ->
                 UciStatusPill(stringResource(Res.string.connection_pill_quota, percentText(quota.wholePercent)), tone = quota.tone)
