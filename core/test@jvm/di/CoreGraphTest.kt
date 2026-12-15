@@ -5,14 +5,18 @@ import org.koin.core.KoinApplication
 import org.koin.core.module.Module
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
+import org.uci.proxy.core.engine.PublicRoutes
+import org.uci.proxy.core.engine.TunnelRunner
 import org.uci.proxy.core.fakes.InMemoryKeyValueStore
 import org.uci.proxy.core.fakes.InMemorySecretStore
 import org.uci.proxy.core.model.CountryEngineKind
+import org.uci.proxy.core.packet.Ipv4Route
 import org.uci.proxy.core.port.KeyValueStore
 import org.uci.proxy.core.port.SecretStore
 import org.uci.proxy.core.proxy.HttpConnectConnector
 import org.uci.proxy.core.proxy.ProxyConnector
 import org.uci.proxy.core.proxy.Socks5Connector
+import org.uci.proxy.core.traffic.TrafficStore
 import org.uci.proxy.core.port.NameServiceReporter
 import org.uci.proxy.core.port.NameServiceStatusRepository
 import org.uci.proxy.core.vpn.CountryEngineCatalog
@@ -101,5 +105,24 @@ class CoreGraphTest {
         val koin = graph(module { single<NameServiceReporter> { forwarder } })
 
         assertSame(forwarder, koin.get<ProxyDialer>().reporter)
+    }
+
+    @Test
+    fun `the tunnel runner publishes to the shared traffic store and routes all public IPv4 by default`() {
+        val koin = graph()
+        val runner = koin.get<TunnelRunner>()
+
+        assertSame(koin.get<TrafficStore>(), runner.traffic)
+        assertEquals(PublicRoutes.All, runner.publicRoutes)
+    }
+
+    @Test
+    fun `replaced public routes (the desktop engine's --routes) reach the same tunnel runner`() {
+        val routes = PublicRoutes(listOf(Ipv4Route.parse("192.0.2.0/24")))
+        val koin = graph(module { single { routes } })
+        val runner = koin.get<TunnelRunner>()
+
+        assertEquals(routes, runner.publicRoutes)
+        assertSame(koin.get<TrafficStore>(), runner.traffic)
     }
 }

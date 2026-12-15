@@ -4,6 +4,7 @@ import kotlinx.coroutines.runBlocking
 import org.koin.core.context.startKoin
 import org.uci.proxy.core.port.NameServiceReporter
 import org.uci.proxy.desktop.EngineNameForwarder
+import org.koin.core.module.Module
 import org.koin.dsl.module
 import org.uci.proxy.desktop.EngineArguments
 import org.uci.proxy.desktop.EngineSession
@@ -13,13 +14,13 @@ import org.uci.proxy.desktop.WindowsElevatedEngineLauncher
 import org.uci.proxy.core.di.coreModule
 import org.uci.proxy.core.di.platformModule
 import org.uci.proxy.core.di.tunnelModule
+import org.uci.proxy.core.engine.PublicRoutes
 import org.uci.proxy.core.engine.TunnelRunner
 import org.uci.proxy.core.packet.Ipv4Route
 import org.uci.proxy.core.platform.JnaProbe
 import org.uci.proxy.core.vpn.tailscale.NativeTailscaleBridge
 import org.uci.proxy.core.vpn.tailscale.TailscaleBridge
 import org.uci.proxy.core.platform.ProcessCommandRunner
-import org.uci.proxy.core.port.LocalDnsSource
 import org.uci.proxy.core.platform.macos.JnaUtunOpener
 import org.uci.proxy.core.platform.macos.MacNetwork
 import org.uci.proxy.core.platform.macos.MacPlatformTunnel
@@ -62,40 +63,14 @@ fun runEngine(args: List<String>) {
 
     // El motor corre aparte de la ventana: lo que cuente de los servicios de nombres se reenvía por el socket.
     val nameForwarder = EngineNameForwarder()
+    // Opciones de prueba: acotan lo que el túnel toca en el equipo.
+    val testRoutes = EngineArguments.value(args, EngineArguments.ROUTES)?.split(',')?.map(Ipv4Route::parse)
     val koin = startKoin {
-        modules(
-            platformModule, coreModule, tunnelModule,
-            module {
-                single<NameServiceReporter> { nameForwarder }
-                // El motor corre con privilegios: en Windows la librería de Tailscale se extrae, como wintun.dll, bajo
-                // ProgramData y no en la carpeta temporal del usuario.
-                if (System.getProperty("os.name").orEmpty().startsWith("Windows")) {
-                    single<TailscaleBridge> {
-                        val (dir, file) = NativeTailscaleBridge.desktopResourceDir() ?: return@single TailscaleBridge.Unavailable
-                        NativeTailscaleBridge.fromResource(dir, file, root = windowsNativeDirectory(), prepareRoot = WindowsProtectedDirectory::prepare)
-                    }
-                }
-            },
-        )
+        modules(platformModule, coreModule, tunnelModule, engineProcessModule(nameForwarder, testRoutes))
     }.koin
     val dispatchers = koin.get<AppDispatchers>()
     val logger = koin.get<Logger>()
-
-    // Opciones de prueba: acotan lo que el túnel toca en el equipo.
-    val testRoutes = EngineArguments.value(args, EngineArguments.ROUTES)?.split(',')?.map(Ipv4Route::parse)
-    val runner = if (testRoutes == null) {
-        koin.get<TunnelRunner>()
-    } else {
-        TunnelRunner(
-            koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), dispatchers, logger,
-            publicRoutes = testRoutes,
-            engines = koin.get(),
-            localDnsSource = koin.getOrNull() ?: LocalDnsSource.None,
-            dnsTransport = koin.get(),
-            proxyProbe = koin.get(),
-            localAddresses = koin.get(),
-        )
-    }
+    val runner = koin.get<TunnelRunner>()
     val tunnel = when (val kind = koin.get<PlatformInfo>().kind) {
         PlatformKind.MACOS -> MacPlatformTunnel(
             network = MacNetwork(ProcessCommandRunner()),
@@ -130,6 +105,23 @@ fun runEngine(args: List<String>) {
 
     runBlocking {
         Socket(InetAddress.getLoopbackAddress(), port).use { session.serve(it, token) }
+    }
+}
+
+/**
+ * Lo propio del proceso motor, encima de los módulos del túnel: el reenvío de los servicios de nombres a la ventana,
+ * las rutas de prueba de `--routes` si las hay y, en Windows, dónde se extrae la librería de Tailscale.
+ */
+internal fun engineProcessModule(nameForwarder: NameServiceReporter, testRoutes: List<Ipv4Route>?): Module = module {
+    single<NameServiceReporter> { nameForwarder }
+    if (testRoutes != null) single { PublicRoutes(testRoutes) }
+    // El motor corre con privilegios: en Windows la librería de Tailscale se extrae, como wintun.dll, bajo
+    // ProgramData y no en la carpeta temporal del usuario.
+    if (System.getProperty("os.name").orEmpty().startsWith("Windows")) {
+        single<TailscaleBridge> {
+            val (dir, file) = NativeTailscaleBridge.desktopResourceDir() ?: return@single TailscaleBridge.Unavailable
+            NativeTailscaleBridge.fromResource(dir, file, root = windowsNativeDirectory(), prepareRoot = WindowsProtectedDirectory::prepare)
+        }
     }
 }
 

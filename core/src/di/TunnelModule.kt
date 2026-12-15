@@ -3,6 +3,7 @@ package org.uci.proxy.core.di
 import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
+import org.uci.proxy.core.engine.PublicRoutes
 import org.uci.proxy.core.engine.TunAddressPlanner
 import org.uci.proxy.core.engine.TunnelEngineFactory
 import org.uci.proxy.core.engine.TunnelRunner
@@ -62,7 +63,8 @@ val tunnelModule = module {
     }
     // Los motores de esta plataforma; cada uno dice si puede usarse aquí (Tailscale, si su librería está).
     single { CountryEngines(listOf(get<OpenVpnEngine>(), get<TailscaleEngine>()), logger = get()) }
-    // Con get() explícitos: las rutas públicas usan el valor por defecto del constructor.
+    // Todo el IPv4 público. Un proceso que necesite acotarlo (el motor de escritorio con `--routes`) lo sobrescribe.
+    single { PublicRoutes.All }
     single {
         TunnelRunner(
             profiles = get(),
@@ -72,6 +74,7 @@ val tunnelModule = module {
             stateStore = get(),
             dispatchers = get(),
             logger = get(),
+            publicRoutes = get(),
             engines = get(),
             stateDirectories = getOrNull<EngineStateDirectories>() ?: EngineStateDirectories.None,
             localDnsSource = getOrNull<LocalDnsSource>() ?: LocalDnsSource.None,

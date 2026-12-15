@@ -14,7 +14,6 @@ import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.model.RoutingRules
 import org.uci.proxy.core.packet.Ipv4Route
-import org.uci.proxy.core.packet.NON_PUBLIC_RANGES
 import org.uci.proxy.core.packet.routesExcluding
 import org.uci.proxy.core.port.DnsTransport
 import org.uci.proxy.core.port.HostResolver
@@ -55,6 +54,7 @@ import org.uci.proxy.core.vpn.VpnConnectResult
  *
  * @param publicRoutes destinos de Internet que entran en el túnel. Por defecto, todo el IPv4 público:
  *   las redes privadas quedan fuera para que la red local y el propio proxy se alcancen directamente.
+ *   Visible en el módulo para que las pruebas comprueben el grafo, como [traffic].
  */
 class TunnelRunner(
     private val profiles: ProfileRepository,
@@ -64,7 +64,7 @@ class TunnelRunner(
     private val stateStore: TunnelStateStore,
     private val dispatchers: AppDispatchers,
     private val logger: Logger,
-    private val publicRoutes: List<Ipv4Route> = routesExcluding(NON_PUBLIC_RANGES),
+    internal val publicRoutes: PublicRoutes = PublicRoutes.All,
     /** Los motores de «Otro País» de esta plataforma. Sin ninguno, esos perfiles no conectan. */
     private val engines: CountryEngines = CountryEngines.None,
     /** Dónde guarda cada perfil el estado de su motor (la identidad de un nodo de Tailscale). */
@@ -73,7 +73,7 @@ class TunnelRunner(
     private val localDnsSource: LocalDnsSource = LocalDnsSource.None,
     private val dnsTransport: DnsTransport? = null,
     /** Donde se publica cada segundo el tráfico que pasó. */
-    private val traffic: TrafficStore = TrafficStore(),
+    internal val traffic: TrafficStore = TrafficStore(),
     private val timeSource: TimeSource = TimeSource.Monotonic,
     /**
      * Prueba el proxy antes de levantar el túnel, para no decir «Conectado» con la contraseña mal o el proxy caído.
@@ -162,7 +162,7 @@ class TunnelRunner(
                     mtu = minOf(MTU, vpnNetwork?.mtu ?: MTU),
                     // Los rangos con salida directa no entran en la interfaz: el sistema los manda por la red real.
                     routes = listOf(plan.subnet) + listOfNotNull(vpnNetwork?.subnet) +
-                        if (directRoutes.isEmpty()) publicRoutes else routesExcluding(directRoutes, from = publicRoutes),
+                        if (directRoutes.isEmpty()) publicRoutes.routes else routesExcluding(directRoutes, from = publicRoutes.routes),
                     proxyAddress = proxyAddress,
                     excludedApps = rules?.directApps.orEmpty(),
                 ),

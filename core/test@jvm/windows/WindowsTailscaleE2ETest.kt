@@ -15,6 +15,7 @@ import org.koin.dsl.module
 import org.uci.proxy.core.di.coreModule
 import org.uci.proxy.core.di.platformModule
 import org.uci.proxy.core.di.tunnelModule
+import org.uci.proxy.core.engine.PublicRoutes
 import org.uci.proxy.core.engine.TunnelRunner
 import org.uci.proxy.core.engine.TunnelStateStore
 import org.uci.proxy.core.model.CountryEngineKind
@@ -85,7 +86,7 @@ class WindowsTailscaleE2ETest {
                 koin.get(), koin.get(), koin.get(), koin.get(), stateStore, dispatchers, koin.get<Logger>(),
                 // Solo el rango de documentación entra en el túnel (además de la red de Tailscale): la conexión del
                 // ejecutor con GitHub no se toca.
-                publicRoutes = listOf(Ipv4Route.parse("203.0.113.0/24")),
+                publicRoutes = PublicRoutes(listOf(Ipv4Route.parse("203.0.113.0/24"))),
                 engines = engines,
             )
             val tunnel = WinPlatformTunnel(

@@ -83,7 +83,7 @@ Con Koin, siempre por constructor. Los adaptadores son interfaces (puertos) y el
 |---|---|---|
 | `platformModule` (`expect`) | `core/src@<plataforma>/di` | Dispatchers, `PlatformInfo`, `Logger`, almacenes, aleatoriedad, criptografía de OpenVPN, direcciones locales |
 | `coreModule` | `core/src/di` | Reloj, `LogBuffer`, `TrafficStore`, repositorios, conectores de proxy (con nombre `ProxyConnectors`), `ProxyDialer`, `TailscaleEngine`, `CountryEngineCatalog`, `ProxyTester` |
-| `tunnelModule` | `core/src/di` | Solo procesos que ejecutan el túnel: `TunnelRunner`, `TunnelEngineFactory`, `OpenVpnEngine`, `CountryEngines`, `DnsTransport` |
+| `tunnelModule` | `core/src/di` | Solo procesos que ejecutan el túnel: `TunnelRunner`, `TunnelEngineFactory`, `OpenVpnEngine`, `CountryEngines`, `DnsTransport` y `PublicRoutes` (todo el IPv4 público; el motor de escritorio lo sobrescribe con `--routes`) |
 | `databaseModule` | `database/src/di` | Room, `LogHistory`, `TrafficHistory` y sus grabadores |
 | `uiModule` | `shared/src/di` | View models, `QuotaMonitor`, el servicio de la cuota, `TunnelShortcuts` y `SidebarSettings` |
 | `androidAppModule`, `desktopAppModule` | las apps | El `TunnelControl` real de cada sistema; en escritorio, también `DesktopNotices` como `QuotaNotifier` |

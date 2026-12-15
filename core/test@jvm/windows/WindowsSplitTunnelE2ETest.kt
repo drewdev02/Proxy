@@ -15,6 +15,7 @@ import org.koin.dsl.module
 import org.uci.proxy.core.di.coreModule
 import org.uci.proxy.core.di.platformModule
 import org.uci.proxy.core.di.tunnelModule
+import org.uci.proxy.core.engine.PublicRoutes
 import org.uci.proxy.core.engine.TunnelRunner
 import org.uci.proxy.core.engine.TunnelStateStore
 import org.uci.proxy.core.model.ProxyProfile
@@ -78,7 +79,7 @@ class WindowsSplitTunnelE2ETest {
             val vpn = LoopbackVpnSession(scope, originPort, koin.get())
             val runner = TunnelRunner(
                 koin.get(), koin.get(), koin.get(), koin.get(), stateStore, dispatchers, koin.get<Logger>(),
-                publicRoutes = listOf(Ipv4Route.parse("192.0.2.0/24")),
+                publicRoutes = PublicRoutes(listOf(Ipv4Route.parse("192.0.2.0/24"))),
                 engines = fakeEngines { _, _ -> VpnConnectResult.Connected(vpn) },
             )
             val tunnel = WinPlatformTunnel(
