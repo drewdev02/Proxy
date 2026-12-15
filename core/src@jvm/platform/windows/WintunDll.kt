@@ -1,7 +1,8 @@
 package org.uci.proxy.core.platform.windows
 
+import org.uci.proxy.core.platform.VerifiedLibraryException
+import org.uci.proxy.core.platform.VerifiedLibraryException.Kind
 import org.uci.proxy.core.platform.VerifiedLibraryExtractor
-import org.uci.proxy.core.platform.VerifiedLibraryExtractor.Failure
 import org.uci.proxy.core.platform.nativeArchitecture
 import java.io.InputStream
 import java.nio.file.Files
@@ -54,23 +55,16 @@ class ResourceWintunDllLocator(
         val resource = "/native/windows-$architecture/wintun.dll"
         val input = openResource(resource) ?: throw WindowsNetworkException("Falta el recurso $resource")
 
-        return VerifiedLibraryExtractor.extract(
-            root = root,
-            prepareRoot = prepareRoot,
-            prefix = "wintun-",
-            fileName = "wintun.dll",
-            expectedSha256 = expected,
-            write = { dll -> input.use { Files.copy(it, dll) } },
-            fail = { failure ->
-                throw WindowsNetworkException(
-                    when (failure) {
-                        is Failure.Directory -> "No se pudo crear la carpeta para wintun.dll en $root: ${failure.error.message}"
-                        is Failure.Write -> "No se pudo extraer wintun.dll: ${failure.error.message}"
-                        is Failure.Mismatch -> "La wintun.dll extraída no es la esperada (SHA-256 ${failure.actualSha256})"
-                    },
-                )
-            },
-            load = { it },
-        )
+        return try {
+            VerifiedLibraryExtractor.extract(root, prepareRoot, "wintun-", "wintun.dll", expected) { dll -> input.use { Files.copy(it, dll) } }
+        } catch (e: VerifiedLibraryException) {
+            throw WindowsNetworkException(
+                when (e.kind) {
+                    Kind.DIRECTORY -> "No se pudo crear la carpeta para wintun.dll en $root: ${e.message}"
+                    Kind.WRITE -> "No se pudo extraer wintun.dll: ${e.message}"
+                    Kind.MISMATCH -> "La wintun.dll extraída no es la esperada (SHA-256 ${e.message})"
+                },
+            )
+        }
     }
 }

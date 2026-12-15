@@ -1,5 +1,6 @@
 package org.uci.proxy.core.vpn.tailscale
 
+import org.uci.proxy.core.platform.VerifiedLibraryException
 import org.uci.proxy.core.platform.VerifiedLibraryExtractor
 import org.uci.proxy.core.platform.nativeArchitecture
 import java.nio.file.Files
@@ -26,25 +27,15 @@ fun NativeTailscaleBridge.Companion.fromResource(
         if (bytes == null) {
             false
         } else {
-            VerifiedLibraryExtractor.extract(
-                root = root,
-                prepareRoot = prepareRoot,
-                prefix = "tsbridge-",
-                fileName = fileName,
-                expectedSha256 = VerifiedLibraryExtractor.sha256(bytes),
-                write = { Files.write(it, bytes) },
-                fail = { failure ->
-                    when (failure) {
-                        is VerifiedLibraryExtractor.Failure.Directory -> throw failure.error
-                        is VerifiedLibraryExtractor.Failure.Write -> throw failure.error
-                        is VerifiedLibraryExtractor.Failure.Mismatch -> error("la copia de $fileName no coincide con la de la app")
-                    }
-                },
-                load = { library ->
-                    System.load(library.toAbsolutePath().toString())
-                    true
-                },
-            )
+            val expected = VerifiedLibraryExtractor.sha256(bytes)
+            val library = try {
+                VerifiedLibraryExtractor.extract(root, prepareRoot, "tsbridge-", fileName, expected) { Files.write(it, bytes) }
+            } catch (e: VerifiedLibraryException) {
+                if (e.kind == VerifiedLibraryException.Kind.MISMATCH) error("la copia de $fileName no coincide con la de la app")
+                throw e
+            }
+            System.load(library.toAbsolutePath().toString())
+            true
         }
     }, onLoadError)
 }

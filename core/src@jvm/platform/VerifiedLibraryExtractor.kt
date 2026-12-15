@@ -23,63 +23,52 @@ fun nativeArchitecture(osArch: String): String? = when (osArch.lowercase()) {
  * comprueba su huella, de modo que otro proceso no pueda dejar en su lugar una ajena.
  */
 object VerifiedLibraryExtractor {
-    /** Por qué no se pudo extraer. */
-    sealed interface Failure {
-        /** No se pudo crear la carpeta. */
-        class Directory(val error: IOException) : Failure
-
-        /** No se pudo escribir la librería. */
-        class Write(val error: IOException) : Failure
-
-        /** Lo escrito no tiene la huella esperada; ya se ha borrado. */
-        class Mismatch(val actualSha256: String) : Failure
-    }
-
     /**
+     * Extrae la librería y la devuelve ya comprobada. La librería y su carpeta se borran al salir de la JVM: mientras esté
+     * cargada, Windows no deja borrarla antes.
+     *
      * @param root dónde crear la carpeta nueva.
      * @param prepareRoot deja [root] lista antes de usarla (en el motor elevado de Windows, protegida para que nadie más
      *   pueda escribir en ella y cambiar la librería entre la comprobación y la carga).
      * @param prefix el principio del nombre de la carpeta nueva.
      * @param expectedSha256 la huella esperada, en hexadecimal en minúsculas.
      * @param write escribe la librería en la ruta que recibe.
-     * @param fail lanza el error de quien llama para cada [Failure].
-     * @param load usa la librería ya comprobada (la carga, o la devuelve). Al volver, la librería y su carpeta se borran
-     *   al salir de la JVM: mientras esté cargada, Windows no deja borrarla antes.
+     * @throws VerifiedLibraryException si no se pudo crear la carpeta, escribir o la huella no es la esperada.
      */
-    fun <T> extract(
-        root: Path,
-        prepareRoot: (Path) -> Path,
-        prefix: String,
-        fileName: String,
-        expectedSha256: String,
-        write: (Path) -> Unit,
-        fail: (Failure) -> Nothing,
-        load: (Path) -> T,
-    ): T {
+    fun extract(root: Path, prepareRoot: (Path) -> Path, prefix: String, fileName: String, expectedSha256: String, write: (Path) -> Unit): Path {
         val base = prepareRoot(root)
         val directory = try {
             Files.createDirectories(base)
             Files.createTempDirectory(base, prefix)
         } catch (e: IOException) {
-            fail(Failure.Directory(e))
+            throw VerifiedLibraryException(VerifiedLibraryException.Kind.DIRECTORY, e.message, e)
         }
         val library = directory.resolve(fileName)
         try {
             write(library)
         } catch (e: IOException) {
-            fail(Failure.Write(e))
+            throw VerifiedLibraryException(VerifiedLibraryException.Kind.WRITE, e.message, e)
         }
         val actual = sha256(Files.readAllBytes(library))
         if (actual != expectedSha256) {
             Files.deleteIfExists(library)
-            fail(Failure.Mismatch(actual))
+            throw VerifiedLibraryException(VerifiedLibraryException.Kind.MISMATCH, actual)
         }
-        val loaded = load(library)
-        library.toFile().deleteOnExit()
+        // La JVM borra al salir en el orden inverso: así se borra antes la librería y después la carpeta, ya vacía.
         directory.toFile().deleteOnExit()
-        return loaded
+        library.toFile().deleteOnExit()
+        return library
     }
 
     /** La huella SHA-256 de [bytes], en hexadecimal en minúsculas. */
     fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+}
+
+/**
+ * No se pudo extraer una librería nativa.
+ *
+ * @param message lo que dijo el sistema al crear la carpeta o escribir, o la huella de lo escrito si no es la esperada.
+ */
+class VerifiedLibraryException(val kind: Kind, message: String?, cause: Throwable? = null) : Exception(message, cause) {
+    enum class Kind { DIRECTORY, WRITE, MISMATCH }
 }
