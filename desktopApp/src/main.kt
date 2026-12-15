@@ -247,9 +247,13 @@ fun main(args: Array<String>) {
         }
     }
     // Cierra lo que Koin creó y sabe cerrar: la sesión con el motor, que para el túnel como si el proceso terminara.
-    koin.close()
-    instance.release()
-    exitProcess(0)
+    // Aunque falle, la JVM no se queda viva: se suelta la instancia y se sale igual.
+    try {
+        koin.close()
+    } finally {
+        instance.release()
+        exitProcess(0)
+    }
 }
 
 /** Sin consola, un error en el hilo de la interfaz no deja rastro: se escribe en [path] para poder diagnosticarlo. */
