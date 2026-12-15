@@ -51,10 +51,54 @@ object EngineArguments {
     /** Variable de entorno con opciones extra que la ventana añade al lanzar el motor. */
     const val EXTRA_FLAGS_ENV = "PROXYUCI_ENGINE_FLAGS"
 
+    /** Las opciones extra de [EXTRA_FLAGS_ENV], separadas por espacios. */
+    fun extraFlags(): List<String> = System.getenv(EXTRA_FLAGS_ENV)?.split(' ')?.filter { it.isNotBlank() }.orEmpty()
+
     /** Valor que sigue a la opción [name], o null si no está. */
     fun value(args: List<String>, name: String): String? {
         val index = args.indexOf(name)
         return if (index >= 0) args.getOrNull(index + 1) else null
+    }
+}
+
+/** Cómo se invoca el motor: [program] con [EngineArguments.ENGINE], el puerto, el archivo del token y [flags]. */
+fun engineCommand(program: List<String>, port: Int, tokenFile: Path, flags: List<String>): List<String> =
+    program + EngineArguments.ENGINE + listOf(EngineArguments.PORT, port.toString(), EngineArguments.TOKEN_FILE, tokenFile.toString()) + flags
+
+/**
+ * Cómo se invoca este programa, sin las opciones del motor: la ruta del ejecutable empaquetado, que su lanzador deja en
+ * la propiedad del sistema [property], o `java -cp <ruta> [mainClass]` al ejecutar desde el entorno de desarrollo.
+ */
+fun currentProgram(property: String, mainClass: String): List<String> {
+    val packaged = System.getProperty(property)
+    return if (packaged != null) {
+        listOf(packaged)
+    } else {
+        listOf(
+            ProcessHandle.current().info().command().orElse("java"),
+            "-cp",
+            System.getProperty("java.class.path"),
+            mainClass,
+        )
+    }
+}
+
+/** El motor visto a través del proceso que lo lanzó (`osascript` o PowerShell): vive mientras él viva. */
+class ProcessEngineProcess(private val process: Process) : EngineProcess {
+    override val isAlive: Boolean get() = process.isAlive
+
+    override fun destroy() {
+        process.destroy()
+    }
+
+    companion object {
+        /** Arranca [command] sin leer su salida. */
+        fun start(command: List<String>) = ProcessEngineProcess(
+            ProcessBuilder(command)
+                .redirectErrorStream(true)
+                .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                .start(),
+        )
     }
 }
 
@@ -73,22 +117,8 @@ class MacElevatedEngineLauncher(
     private val extraFlags: List<String>,
     private val prompt: () -> String,
 ) : EngineLauncher {
-    override fun launch(port: Int, tokenFile: Path): EngineProcess {
-        val engineCommand = programCommand + EngineArguments.ENGINE +
-            listOf(EngineArguments.PORT, port.toString(), EngineArguments.TOKEN_FILE, tokenFile.toString()) +
-            extraFlags
-        val process = ProcessBuilder(osascriptCommand(engineCommand, prompt()))
-            .redirectErrorStream(true)
-            .redirectOutput(ProcessBuilder.Redirect.DISCARD)
-            .start()
-        return object : EngineProcess {
-            override val isAlive: Boolean get() = process.isAlive
-
-            override fun destroy() {
-                process.destroy()
-            }
-        }
-    }
+    override fun launch(port: Int, tokenFile: Path): EngineProcess =
+        ProcessEngineProcess.start(osascriptCommand(engineCommand(programCommand, port, tokenFile, extraFlags), prompt()))
 
     companion object {
         /**
@@ -114,23 +144,10 @@ class MacElevatedEngineLauncher(
         const val JPACKAGE_APP_PATH_PROPERTY = "jpackage.app-path"
 
         /** Lanzador para el proceso actual. */
-        fun forCurrentProcess(mainClass: String, prompt: () -> String): MacElevatedEngineLauncher {
-            val packaged = System.getProperty(JPACKAGE_APP_PATH_PROPERTY)
-            val program = if (packaged != null) {
-                listOf(packaged)
-            } else {
-                listOf(
-                    ProcessHandle.current().info().command().orElse("java"),
-                    "-cp",
-                    System.getProperty("java.class.path"),
-                    mainClass,
-                )
-            }
-            return MacElevatedEngineLauncher(
-                programCommand = program,
-                extraFlags = System.getenv(EngineArguments.EXTRA_FLAGS_ENV)?.split(' ')?.filter { it.isNotBlank() }.orEmpty(),
-                prompt = prompt,
-            )
-        }
+        fun forCurrentProcess(mainClass: String, prompt: () -> String) = MacElevatedEngineLauncher(
+            programCommand = currentProgram(JPACKAGE_APP_PATH_PROPERTY, mainClass),
+            extraFlags = EngineArguments.extraFlags(),
+            prompt = prompt,
+        )
     }
 }

@@ -19,22 +19,8 @@ class WindowsElevatedEngineLauncher(
     private val programCommand: List<String>,
     private val extraFlags: List<String>,
 ) : EngineLauncher {
-    override fun launch(port: Int, tokenFile: Path): EngineProcess {
-        val engineCommand = programCommand + EngineArguments.ENGINE +
-            listOf(EngineArguments.PORT, port.toString(), EngineArguments.TOKEN_FILE, tokenFile.toString()) +
-            extraFlags
-        val process = ProcessBuilder(powershellCommand(engineCommand))
-            .redirectErrorStream(true)
-            .redirectOutput(ProcessBuilder.Redirect.DISCARD)
-            .start()
-        return object : EngineProcess {
-            override val isAlive: Boolean get() = process.isAlive
-
-            override fun destroy() {
-                process.destroy()
-            }
-        }
-    }
+    override fun launch(port: Int, tokenFile: Path): EngineProcess =
+        ProcessEngineProcess.start(powershellCommand(engineCommand(programCommand, port, tokenFile, extraFlags)))
 
     companion object {
         /**
@@ -60,22 +46,9 @@ class WindowsElevatedEngineLauncher(
         fun psString(text: String): String = "'" + text.replace("'", "''") + "'"
 
         /** Lanzador para el proceso actual. */
-        fun forCurrentProcess(mainClass: String): WindowsElevatedEngineLauncher {
-            val packaged = System.getProperty(LAUNCHER_PROPERTY)
-            val program = if (packaged != null) {
-                listOf(packaged)
-            } else {
-                listOf(
-                    ProcessHandle.current().info().command().orElse("java"),
-                    "-cp",
-                    System.getProperty("java.class.path"),
-                    mainClass,
-                )
-            }
-            return WindowsElevatedEngineLauncher(
-                programCommand = program,
-                extraFlags = System.getenv(EngineArguments.EXTRA_FLAGS_ENV)?.split(' ')?.filter { it.isNotBlank() }.orEmpty(),
-            )
-        }
+        fun forCurrentProcess(mainClass: String) = WindowsElevatedEngineLauncher(
+            programCommand = currentProgram(LAUNCHER_PROPERTY, mainClass),
+            extraFlags = EngineArguments.extraFlags(),
+        )
     }
 }
