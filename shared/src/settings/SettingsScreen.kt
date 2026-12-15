@@ -36,7 +36,9 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+import org.uci.proxy.common.TimeAgo
 import org.uci.proxy.common.proxyReason
+import org.uci.proxy.common.timeAgo
 import org.uci.proxy.core.model.AppSettings
 import org.uci.proxy.core.model.IpNameService
 import org.uci.proxy.core.model.NameOutcome
@@ -409,13 +411,13 @@ private fun NameServiceStatus.message(nowMillis: Long): Pair<String, UciTone> {
     val ago = timeAgo(atMillis, nowMillis)
     return when (outcome) {
         NameOutcome.WORKED -> when (ago) {
-            TimeAgo.Seconds -> stringResource(Res.string.settings_status_worked_seconds)
+            TimeAgo.Now -> stringResource(Res.string.settings_status_worked_seconds)
             is TimeAgo.Minutes -> pluralStringResource(Res.plurals.settings_status_worked_minutes, ago.count, ago.count)
             is TimeAgo.Hours -> pluralStringResource(Res.plurals.settings_status_worked_hours, ago.count, ago.count)
             is TimeAgo.Days -> pluralStringResource(Res.plurals.settings_status_worked_days, ago.count, ago.count)
         } to UciTone.Success
         NameOutcome.REFUSED -> when (ago) {
-            TimeAgo.Seconds -> stringResource(Res.string.settings_status_refused_seconds)
+            TimeAgo.Now -> stringResource(Res.string.settings_status_refused_seconds)
             is TimeAgo.Minutes -> pluralStringResource(Res.plurals.settings_status_refused_minutes, ago.count, ago.count)
             is TimeAgo.Hours -> pluralStringResource(Res.plurals.settings_status_refused_hours, ago.count, ago.count)
             is TimeAgo.Days -> pluralStringResource(Res.plurals.settings_status_refused_days, ago.count, ago.count)

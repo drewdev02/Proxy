@@ -2,6 +2,8 @@ package org.uci.proxy.settings
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
+import org.uci.proxy.common.TimeAgo
+import org.uci.proxy.common.timeAgo
 import org.uci.proxy.core.data.StoredNameServiceStatusRepository
 import org.uci.proxy.core.data.StoredSettingsRepository
 import org.uci.proxy.core.fakes.InMemoryKeyValueStore
@@ -287,8 +289,8 @@ class TimeAgoTest {
 
     @Test
     fun `recent moments read as seconds`() {
-        assertEquals(TimeAgo.Seconds, timeAgo(now - 5_000, now))
-        assertEquals(TimeAgo.Seconds, timeAgo(now + 5_000, now), "el futuro cuenta como ahora")
+        assertEquals(TimeAgo.Now, timeAgo(now - 5_000, now))
+        assertEquals(TimeAgo.Now, timeAgo(now + 5_000, now), "el futuro cuenta como ahora")
     }
 
     @Test
