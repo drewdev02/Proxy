@@ -5,8 +5,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.uci.proxy.core.net.KtorTcpConnector
-import org.uci.proxy.core.model.LogLevel
-import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.RandomBytes
 import org.uci.proxy.core.port.TcpConnection
 import org.uci.proxy.core.common.AppDispatchers
@@ -21,6 +19,7 @@ import java.io.File
 import java.security.SecureRandom
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import org.uci.proxy.core.fakes.ConsoleLogger
 
 /**
  * Prueba contra un servidor OpenVPN real. No corre sola (necesita red y credenciales): se activa con variables de entorno.
@@ -31,9 +30,7 @@ import kotlin.test.assertTrue
  *   OVPN_PROXY_USER / OVPN_PROXY_PASSWORD  (opcional) credenciales del proxy
  */
 class OpenVpnLiveTest {
-    private val logger = object : Logger {
-        override fun log(level: LogLevel, tag: String, message: String) = println("[$level] $tag: $message")
-    }
+    private val logger = ConsoleLogger()
 
     @Test
     fun `connects to a real OpenVPN server and receives its configuration`() = runBlocking {

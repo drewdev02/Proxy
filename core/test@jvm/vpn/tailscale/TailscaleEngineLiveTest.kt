@@ -18,8 +18,6 @@ import org.uci.proxy.core.packet.TcpFlags
 import org.uci.proxy.core.packet.TcpSegment
 import org.uci.proxy.core.packet.buildTcpPacket
 import org.uci.proxy.core.packet.parseIpv4
-import org.uci.proxy.core.model.LogLevel
-import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.RandomBytes
 import org.uci.proxy.core.port.TunnelFailure
 import org.uci.proxy.core.common.AppDispatchers
@@ -48,6 +46,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlin.time.Clock
 import org.uci.proxy.core.proxy.ProxyConnectors
+import org.uci.proxy.core.fakes.ConsoleLogger
 
 /**
  * El motor Tailscale de punta a punta, con todo real menos Internet: la librería nativa (tools/tsbridge/build.sh), una red
@@ -59,9 +58,7 @@ import org.uci.proxy.core.proxy.ProxyConnectors
 class TailscaleEngineLiveTest {
     private val processes = mutableListOf<Process>()
     private val closers = mutableListOf<() -> Unit>()
-    private val logger = object : Logger {
-        override fun log(level: LogLevel, tag: String, message: String) = println("[$level] $tag: $message")
-    }
+    private val logger = ConsoleLogger()
     private val required = System.getenv("PROXYUCI_REQUIRE_TAILSCALE") == "1"
     private val root = generateSequence(File(System.getProperty("user.dir")).absoluteFile) { it.parentFile }
         .firstOrNull { File(it, "tools/tsbridge/build.sh").exists() }

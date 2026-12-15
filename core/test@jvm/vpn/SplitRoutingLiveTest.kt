@@ -35,8 +35,6 @@ import org.uci.proxy.core.packet.buildTcpPacket
 import org.uci.proxy.core.packet.buildUdpPacket
 import org.uci.proxy.core.packet.formatIpv4
 import org.uci.proxy.core.packet.parseIpv4
-import org.uci.proxy.core.model.LogLevel
-import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.RandomBytes
 import org.uci.proxy.core.port.TunnelState
 import org.uci.proxy.core.common.AppDispatchers
@@ -52,6 +50,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.TimeSource
 import org.uci.proxy.core.proxy.ProxyConnectors
+import org.uci.proxy.core.fakes.ConsoleLogger
 
 /**
  * Reglas de salida contra un servidor OpenVPN real, alcanzado por un proxy HTTP. No corre sola: se activa con
@@ -63,9 +62,7 @@ import org.uci.proxy.core.proxy.ProxyConnectors
  * a través de la VPN; un nombre sin regla recibe una dirección inventada (va por el proxy).
  */
 class SplitRoutingLiveTest {
-    private val logger = object : Logger {
-        override fun log(level: LogLevel, tag: String, message: String) = println("[$level] $tag: $message")
-    }
+    private val logger = ConsoleLogger()
 
     @Test
     fun `a rule sends a name and its connection through a real VPN`() = runBlocking {
