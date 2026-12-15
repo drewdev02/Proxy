@@ -46,6 +46,9 @@ import kotlin.time.TimeSource
  * @param launchTimeout cuánto se espera a que el motor se presente; incluye el tiempo que la persona
  *   tarde en escribir su contraseña de administrador.
  * @param tokenTimeout cuánto se espera a que una conexión local presente el token antes de descartarla.
+ * @param stopGrace cuánto se deja al motor, tras pedirle que pare, para deshacer lo que cambió en el equipo (rutas, DNS,
+ *   Tailscale), mandar sus últimos mensajes y cerrar el socket él mismo. Pasado ese tiempo la ventana cierra el socket y
+ *   da la sesión por terminada aunque el motor siga.
  */
 class DesktopTunnelController(
     private val profiles: ProfileRepository,
@@ -65,6 +68,7 @@ class DesktopTunnelController(
     private val traffic: TrafficStore = TrafficStore(),
     private val launchTimeout: Duration = 3.minutes,
     private val tokenTimeout: Duration = TOKEN_TIMEOUT,
+    private val stopGrace: Duration = STOP_GRACE,
 ) : TunnelControl, TunnelMonitor {
     override val isAvailable = true
 
@@ -125,7 +129,7 @@ class DesktopTunnelController(
         // aquí para que la sesión no quede colgada leyendo de él.
         if (engine != null) {
             scope.launch {
-                delay(STOP_GRACE)
+                delay(stopGrace)
                 if (engineSocket === engine) closeQuietly(engine)
             }
         }
@@ -280,8 +284,11 @@ class DesktopTunnelController(
         /** El token en hexadecimal más un margen; una línea más larga no puede ser el token. */
         const val MAX_TOKEN_LINE = TOKEN_BYTES * 2 + 2
 
-        /** Cuánto se deja al motor, tras pedirle que pare, para cerrar el socket él mismo. */
-        val STOP_GRACE = 5.seconds
+        /**
+         * Cuánto se deja por defecto al motor, tras pedirle que pare, para cerrar el socket él mismo. Generoso: mientras
+         * tanto el motor deshace rutas y DNS, y cortar antes mostraría «Desconectado» con la limpieza a medias.
+         */
+        val STOP_GRACE = 30.seconds
 
         /** Cuánto se espera, tras el aviso de que el túnel terminó, a que el motor cierre el socket. */
         const val DRAIN_TIMEOUT_MS = 2_000

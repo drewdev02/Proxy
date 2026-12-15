@@ -297,7 +297,12 @@ class DesktopTunnelIntegrationTest {
         }
     }
 
-    private val controller = DesktopTunnelController(
+    /** Plazo de parada del [controller]; cada prueba puede cambiarlo antes de usarlo. */
+    private var stopGrace: Duration = 30.seconds
+
+    private val controller by lazy { newController() }
+
+    private fun newController() = DesktopTunnelController(
         profiles = repository,
         launcher = EngineLauncher { port, tokenFile -> launchBehaviour(port, tokenFile) },
         randomBytes = { ByteArray(it) { 7 } },
@@ -308,7 +313,32 @@ class DesktopTunnelIntegrationTest {
         nameStatus = { id, outcome -> windowNameStatus += id to outcome },
         launchTimeout = 5.seconds,
         tokenTimeout = 300.milliseconds,
+        stopGrace = stopGrace,
     )
+
+    /**
+     * Un motor falso que habla el protocolo a mano: presenta el token, recibe el perfil, dice que conectó y, al recibir
+     * STOP, hace lo que diga [onStop] con el socket abierto.
+     */
+    private fun scriptedEngine(onStop: (java.io.BufferedReader, java.io.PrintWriter) -> Unit): (Int, Path) -> EngineProcess = { port, tokenFile ->
+        val token = Files.readString(tokenFile)
+        val job = scope.launch {
+            Socket(InetAddress.getLoopbackAddress(), port).use { socket ->
+                val reader = socket.getInputStream().bufferedReader()
+                val writer = java.io.PrintWriter(socket.getOutputStream(), true)
+                writer.println(token)
+                reader.readLine() // START
+                writer.println(EngineProtocol.encodeState(TunnelState.Connected("p1")))
+                while (reader.readLine() != EngineProtocol.STOP) Unit
+                onStop(reader, writer)
+            }
+        }
+        object : EngineProcess {
+            override val isAlive get() = job.isActive
+
+            override fun destroy() = job.cancel()
+        }
+    }
 
     @AfterTest
     fun cleanUp() {
@@ -529,6 +559,41 @@ class DesktopTunnelIntegrationTest {
         } finally {
             silent.forEach { it.close() }
         }
+    }
+
+    @Test
+    fun `an engine that ignores STOP is cut off when the stop grace runs out`() = runBlocking<Unit> {
+        repository.save(profile, "secreta")
+        stopGrace = 500.milliseconds
+        // No cierra nunca: como un motor colgado, sigue leyendo hasta que le cierren el socket.
+        launchBehaviour = scriptedEngine { reader, _ -> while (reader.readLine() != null) Unit }
+        controller.connect(profile.id)
+        awaitState { it is TunnelState.Connected }
+        val stopped = TimeSource.Monotonic.markNow()
+
+        controller.disconnect()
+
+        assertEquals(TunnelState.Disconnected, awaitState { it == TunnelState.Disconnected })
+        assertTrue(stopped.elapsedNow() >= 400.milliseconds, "esperó al motor antes de cortar: ${stopped.elapsedNow()}")
+    }
+
+    @Test
+    fun `an engine that closes within the stop grace keeps its last messages and state`() = runBlocking<Unit> {
+        repository.save(profile, "secreta")
+        stopGrace = 5.seconds
+        launchBehaviour = scriptedEngine { _, writer ->
+            // Deshacer rutas y DNS lleva su tiempo; luego cuenta cómo le fue y cierra.
+            Thread.sleep(1_000)
+            writer.println(EngineProtocol.encodeLog(LogEntry(1, 2_000, LogLevel.WARN, "Motor", "No se pudo quitar una ruta")))
+            writer.println(EngineProtocol.encodeState(TunnelState.Failed(TunnelFailure.EngineInternal)))
+        }
+        controller.connect(profile.id)
+        awaitState { it is TunnelState.Connected }
+
+        controller.disconnect()
+
+        assertEquals(TunnelState.Failed(TunnelFailure.EngineInternal), awaitState { it !is TunnelState.Connected })
+        assertTrue(windowLogs.entries.value.any { it.message == "No se pudo quitar una ruta" })
     }
 
     @Test
