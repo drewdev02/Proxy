@@ -16,7 +16,7 @@ class EngineProcessModuleTest {
     @Test
     fun `the routes given with --routes replace the public routes of the tunnel`() {
         val routes = listOf(Ipv4Route.parse("192.0.2.0/24"))
-        val app = koinApplication { modules(engineProcessModule(forwarder, routes)) }
+        val app = koinApplication { modules(engineProcessModule(forwarder, routes, dnsDomains = emptyList())) }
         try {
             assertEquals(PublicRoutes(routes), app.koin.get<PublicRoutes>())
             assertSame(forwarder, app.koin.get<NameServiceReporter>())
@@ -27,7 +27,7 @@ class EngineProcessModuleTest {
 
     @Test
     fun `without --routes the tunnel keeps its own public routes`() {
-        val app = koinApplication { modules(engineProcessModule(forwarder, testRoutes = null)) }
+        val app = koinApplication { modules(engineProcessModule(forwarder, testRoutes = null, dnsDomains = emptyList())) }
         try {
             assertNull(app.koin.getOrNull<PublicRoutes>())
         } finally {

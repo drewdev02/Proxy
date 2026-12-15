@@ -99,7 +99,7 @@ propio Koin:
 | App iOS | `platformModule`, `coreModule`, `databaseModule`, `uiModule` |
 | Extensión `PacketTunnel` de iOS (pendiente) | `platformModule`, `coreModule`, `tunnelModule`, sin Compose ni Room |
 | Ventana de escritorio | `platformModule`, `coreModule`, `databaseModule`, `uiModule`, `desktopAppModule` |
-| Proceso `--engine` de escritorio | `platformModule`, `coreModule`, `tunnelModule` |
+| Proceso `--engine` de escritorio | `platformModule`, `coreModule`, `tunnelModule`, `engineProcessModule` (la interfaz utun o Wintun según `PlatformInfo`, el reenvío de nombres a la ventana, `--routes`) |
 
 Los `single` de Koin son perezosos: un proceso solo crea lo que usa, aunque el módulo declare más. Dos pruebas vigilan el
 grafo: `KoinVerifyTest` (dependencias sin enlazar; los parámetros `List` que los módulos pasan a mano se declaran en la prueba) y `CoreGraphTest` (que el catálogo y el túnel compartan el mismo `TailscaleEngine` y `ProxyDialer`).

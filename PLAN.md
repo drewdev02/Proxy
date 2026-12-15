@@ -62,7 +62,7 @@ iOS no puede cargar Compose (límite de memoria, ver sección 7); por lo mismo, 
 extensión no enlaza.
 
 `jvm` es un único target para Windows y macOS. `expect`/`actual` se resuelve en compilación por target, así que la elección
-entre Wintun y utun se hace **en tiempo de ejecución** según `PlatformInfo.kind`, en `EngineMain`.
+entre Wintun y utun se hace **en tiempo de ejecución** según `PlatformInfo.kind`, en `engineProcessModule` (`desktopApp/src/EngineProcessModule.kt`).
 
 ---
 
