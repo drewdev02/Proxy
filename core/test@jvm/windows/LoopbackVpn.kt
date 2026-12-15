@@ -21,6 +21,7 @@ import org.uci.proxy.core.vpn.VpnSession
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.concurrent.atomic.AtomicInteger
+import org.uci.proxy.core.dns.Dns
 
 /**
  * Una VPN de mentira en este mismo proceso, para probar las reglas de salida con el adaptador real sin credenciales: hace
@@ -53,7 +54,7 @@ internal class LoopbackVpnSession(
         val ip = Ipv4Packet.parse(packet) ?: return
         val datagram = UdpDatagram.parse(ip)
         if (datagram != null) {
-            if (datagram.destinationPort == DNS_PORT) answerDns(ip, datagram)
+            if (datagram.destinationPort == Dns.PORT) answerDns(ip, datagram)
             return
         }
         TcpSegment.parse(ip)?.let { stack.process(ip, it, destinationHost = null) }
@@ -81,7 +82,7 @@ internal class LoopbackVpnSession(
         reply[3] = 0x80.toByte()
         reply[6] = 0
         reply[7] = if (answer.isEmpty()) 0 else 1
-        toTunnel.send(buildUdpPacket(ip.destination, ip.source, DNS_PORT, datagram.sourcePort, reply))
+        toTunnel.send(buildUdpPacket(ip.destination, ip.source, Dns.PORT, datagram.sourcePort, reply))
     }
 
     /** Lleva una conexión que llegó por la VPN al origen de pruebas, copiando en ambos sentidos. */
@@ -115,7 +116,6 @@ internal class LoopbackVpnSession(
 
     companion object {
         const val SERVER = "192.0.2.77"
-        private const val DNS_PORT = 53
         private val SERVER_BYTES = parseIpv4(SERVER)!!.let { byteArrayOf((it ushr 24).toByte(), (it ushr 16).toByte(), (it ushr 8).toByte(), it.toByte()) }
     }
 }

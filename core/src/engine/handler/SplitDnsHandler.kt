@@ -5,6 +5,7 @@ import org.uci.proxy.core.dns.DnsResponder
 import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.packet.Ipv4Packet
 import org.uci.proxy.core.packet.UdpDatagram
+import org.uci.proxy.core.dns.Dns
 
 /**
  * Con reglas de salida, las consultas DNS de nombres que salen por la VPN se preguntan al DNS de la VPN: la app recibe la
@@ -18,7 +19,7 @@ class SplitDnsHandler(
 ) : PacketHandler {
     override suspend fun handle(packet: Ipv4Packet): List<ByteArray>? {
         val datagram = UdpDatagram.parse(packet) ?: return null
-        if (datagram.destinationPort != DNS_PORT) return null
+        if (datagram.destinationPort != Dns.PORT) return null
         val question = DnsResponder.parseQuestionOf(datagram.payload)
         if (question != null && question.type == DnsResponder.TYPE_A && !hasOverride(question.name) &&
             routing.rules.exitFor(question.name, address = null) == RouteExit.VPN
@@ -27,9 +28,5 @@ class SplitDnsHandler(
             if (routing.link.sendDnsQuery(packet, datagram, question.name) || !routing.fallbackToProxy) return emptyList()
         }
         return fallback.handle(packet)
-    }
-
-    private companion object {
-        const val DNS_PORT = 53
     }
 }

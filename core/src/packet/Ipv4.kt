@@ -102,6 +102,18 @@ fun buildUdpPacket(source: Int, destination: Int, sourcePort: Int, destinationPo
 }
 
 /**
+ * La respuesta a [datagram], que llegó en [packet]: vuelve desde la dirección y el puerto a los que se preguntó hacia
+ * quien preguntó, con [payload] dentro.
+ */
+fun buildUdpReply(packet: Ipv4Packet, datagram: UdpDatagram, payload: ByteArray): ByteArray = buildUdpPacket(
+    source = packet.destination,
+    destination = packet.source,
+    sourcePort = datagram.destinationPort,
+    destinationPort = datagram.sourcePort,
+    payload = payload,
+)
+
+/**
  * Escribe al principio de este paquete una cabecera IPv4 sin opciones, con su checksum: longitud total el tamaño del
  * arreglo, sin fragmentar y TTL 64. Lo que sigue a la cabecera lo escribe quien llama.
  */

@@ -27,6 +27,7 @@ import org.uci.proxy.core.vpn.VpnSession
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
+import org.uci.proxy.core.dns.Dns
 
 /**
  * La VPN tal como la usa el motor con reglas de salida: puede no estar, caerse y volver.
@@ -200,7 +201,7 @@ class VpnLink(
             nextId = if (nextId == 0xFFFF) 1 else nextId + 1
             val done = CompletableDeferred<Unit>()
             resolving[id] = name to done
-            Triple(current, buildUdpPacket(vpnAddress, vpnDns, RESOLVER_PORT, DNS_PORT, buildDnsQuery(name, id)), done)
+            Triple(current, buildUdpPacket(vpnAddress, vpnDns, RESOLVER_PORT, Dns.PORT, buildDnsQuery(name, id)), done)
         }
         logger.log(LogLevel.DEBUG, TAG, "Resolviendo por Otro País: $name")
         if (!write(current, query)) {
@@ -238,7 +239,7 @@ class VpnLink(
         var from: String? = null
         val reply = lock.withLock {
             if (session == null || packet.destination != vpnAddress) return@withLock null
-            val datagram = if (packet.source == vpnDns) UdpDatagram.parse(packet)?.takeIf { it.sourcePort == DNS_PORT } else null
+            val datagram = if (packet.source == vpnDns) UdpDatagram.parse(packet)?.takeIf { it.sourcePort == Dns.PORT } else null
             if (datagram != null && datagram.destinationPort == RESOLVER_PORT) {
                 val payload = datagram.payload
                 val id = dnsTransactionId(payload)
@@ -287,7 +288,6 @@ class VpnLink(
 
     private companion object {
         const val TAG = "Vpn"
-        const val DNS_PORT = 53
 
         // Puerto propio para las resoluciones del motor: fuera del rango efímero que usan las apps.
         const val RESOLVER_PORT = 1053
