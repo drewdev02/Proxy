@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 
 class DnsIdSequenceTest {
     @Test
-    fun `starts at 1 and wraps from 0xFFFF back to 1, never 0`() {
+    fun `starts at 1 and wraps from 0xFFFF back to 1 and never gives 0`() {
         val ids = DnsIdSequence()
         assertEquals(1, ids.next())
         assertEquals(2, ids.next())
