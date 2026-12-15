@@ -1,14 +1,11 @@
 package org.uci.proxy.logs
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -19,8 +16,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,7 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -52,10 +46,8 @@ import org.uci.proxy.ui.components.UciFilterChip
 import org.uci.proxy.ui.components.UciFilterChipRow
 import org.uci.proxy.ui.components.UciIconButton
 import org.uci.proxy.ui.components.UciMenuAction
-import org.uci.proxy.ui.components.UciStatusDot
 import org.uci.proxy.ui.components.UciTone
 import org.uci.proxy.ui.components.UciTopBar
-import org.uci.proxy.ui.components.colors
 import org.uci.proxy.ui.components.scrollIndicator
 import org.uci.proxy.ui.icons.UciIcons
 
@@ -207,28 +199,7 @@ private fun LogRow(entry: LogEntry) {
     @Suppress("DEPRECATION")
     val clipboard = LocalClipboardManager.current
     val copy = UciMenuAction(stringResource(Res.string.ui_menu_copy_line), { clipboard.setText(AnnotatedString(entry.toLine())) })
-    UciContextMenuArea(listOf(copy)) { LogRowContent(entry) }
-}
-
-@Composable
-private fun LogRowContent(entry: LogEntry) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = ProxyUciTheme.spacing.md, vertical = 8.dp).semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        UciStatusDot(entry.level.tone, modifier = Modifier.padding(top = 5.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(formatLogTime(entry.epochMillis), style = ProxyUciTheme.mono.badge, color = ProxyUciTheme.colors.onSurfaceFaint)
-                Text(entry.tag, style = ProxyUciTheme.mono.badge, color = entry.level.tone.colors().content)
-            }
-            Text(
-                entry.message,
-                style = ProxyUciTheme.mono.code,
-                color = if (entry.level == LogLevel.DEBUG) ProxyUciTheme.colors.onSurfaceMuted else MaterialTheme.colorScheme.onSurface,
-            )
-        }
-    }
+    UciContextMenuArea(listOf(copy)) { LogLine(entry, compact = false) }
 }
 
 /** El color de cada nivel: el mismo en el registro y en la actividad reciente de Conexión. */
