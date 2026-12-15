@@ -141,7 +141,12 @@ try {
     #    poner; luego se busca el botón de ProxyUCI en la barra con UI Automation y se cuentan sus píxeles verdes.
     Check (WaitFor { (LastValue "insignia") -eq "CONNECTED" } 15) "la app pone el punto en su botón de la barra de tareas (anotó: $(LastValue 'insignia'))"
     # Una función de PowerShell devuelve todo lo que escribe, no solo lo de return: se queda el rectángulo.
-    $button = @(TaskbarButton "ProxyUCI") | Where-Object { $_ -is [System.Drawing.Rectangle] } | Select-Object -First 1
+    $button = $null
+    foreach ($attempt in 1..5) {
+        $button = @(TaskbarButton "ProxyUCI") | Where-Object { $_ -is [System.Drawing.Rectangle] } | Select-Object -First 1
+        if ($button) { break }
+        Start-Sleep -Seconds 1
+    }
     if (-not $button) {
         Note "no se encontró el botón de ProxyUCI en la barra de tareas: el punto no se puede mirar"
     } else {
@@ -163,12 +168,19 @@ try {
             @{ Keys = "^4"; Screen = "Settings"; What = "Ctrl+4 abre Ajustes" },
             @{ Keys = "^1"; Screen = "Connection"; What = "Ctrl+1 vuelve a Conexión" }
         )
+        # Si la pulsación no cambia la pantalla se trae la ventana delante y se repite una vez: en el ejecutor, a veces la
+        # ventana aún no tiene el foco cuando llega la tecla. Se anota, para que un fallo de verdad no pase inadvertido.
         foreach ($step in $keys) {
-            $shell.AppActivate("ProxyUCI") | Out-Null
-            Start-Sleep -Milliseconds 300
-            $shell.SendKeys($step.Keys)
             $screen = $step.Screen
-            Check (WaitFor { (LastValue "pantalla") -eq $screen } 10) "$($step.What) (pantalla: $(LastValue 'pantalla'))"
+            $changed = $false
+            foreach ($attempt in 1, 2) {
+                $shell.AppActivate("ProxyUCI") | Out-Null
+                Start-Sleep -Milliseconds (300 * $attempt)
+                $shell.SendKeys($step.Keys)
+                if (WaitFor { (LastValue "pantalla") -eq $screen } 8) { $changed = $true; break }
+            }
+            $retried = if ($changed -and $attempt -eq 2) { ", al segundo intento" } else { "" }
+            Check $changed "$($step.What) (pantalla: $(LastValue 'pantalla')$retried)"
             if ($step.Screen -in "Logs", "Settings") { Shot "02-$($step.Screen.ToLower())" }
         }
     }
