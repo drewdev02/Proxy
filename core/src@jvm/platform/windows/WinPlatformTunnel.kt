@@ -3,9 +3,9 @@ package org.uci.proxy.core.platform.windows
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import org.uci.proxy.core.model.LogLevel
+import org.uci.proxy.core.packet.parseIpv4
 import org.uci.proxy.core.platform.PacketChannel
 import org.uci.proxy.core.platform.PollingTunDevice
-import org.uci.proxy.core.platform.addProxyBypassIfNeeded
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.PlatformTunnel
 import org.uci.proxy.core.port.TunConfig
@@ -50,7 +50,12 @@ class WinPlatformTunnel(
             network.configureAdapter(ADAPTER_NAME, config.address, config.dnsServer, config.mtu, config.netmask)
 
             // Si el proxy cae dentro de lo que se enruta al túnel, necesita una ruta propia por la red real.
-            proxyBypass = addProxyBypassIfNeeded(config, gateway, ::WindowsNetworkException, network::addHostRouteThroughGateway)
+            val proxy = parseIpv4(config.proxyAddress)
+            if (proxy != null && config.routes.any { it.contains(proxy) }) {
+                if (gateway == null) throw WindowsNetworkException("No hay puerta de enlace para alcanzar el proxy")
+                network.addHostRouteThroughGateway(config.proxyAddress, gateway)
+                proxyBypass = config.proxyAddress
+            }
 
             config.routes.forEach { network.addRouteThroughAdapter(it, ADAPTER_NAME) }
             network.flushDns()
