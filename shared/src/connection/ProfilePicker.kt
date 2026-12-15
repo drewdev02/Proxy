@@ -31,7 +31,7 @@ internal fun ProfilePicker(state: ConnectionUiState, onSelect: (String) -> Unit,
                 val active = profile.id == state.activeProfile?.id
                 UciSettingRow(
                     title = profile.name,
-                    subtitle = "${profile.protocol.label} · ${profile.address()}",
+                    subtitle = "${profile.protocol.label} · ${profile.host}:${profile.port}",
                     icon = if (active) UciIcons.CheckCircle else UciIcons.Badge,
                     onClick = { onSelect(profile.id) },
                     trailing = if (active) {
