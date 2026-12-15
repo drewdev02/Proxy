@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -197,6 +198,9 @@ fun <T> UciReorderableList(
     itemContent: @Composable RowScope.(item: T) -> Unit,
 ) {
     val spacingPx = with(LocalDensity.current) { spacing.toPx() }
+    // El gesto de arrastre vive mientras no cambien sus claves, y reordenar no las cambia: tiene que llamar al onMove de
+    // la última composición, que conoce la lista de ahora, y no al que había cuando empezó.
+    val currentOnMove by rememberUpdatedState(onMove)
     val heights = remember(items.size) { mutableStateListOf<Int>().apply { repeat(items.size) { add(0) } } }
     var dragging by remember { mutableStateOf<Int?>(null) }
     var offset by remember { mutableStateOf(0f) }
@@ -250,7 +254,7 @@ fun <T> UciReorderableList(
                                         val to = reorderTarget(index, offset, heights, spacingPx)
                                         dragging = null
                                         offset = 0f
-                                        if (to != index) onMove(index, to)
+                                        if (to != index) currentOnMove(index, to)
                                     },
                                     onDragCancel = { dragging = null; offset = 0f },
                                     onDrag = { change, amount -> change.consume(); offset += amount.y },
