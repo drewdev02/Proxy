@@ -11,7 +11,7 @@ import org.koin.dsl.module
 import org.uci.proxy.core.log.BufferedLogger
 import org.uci.proxy.core.platform.ActivityPrompt
 import org.uci.proxy.core.platform.AndroidKeystoreProtector
-import org.uci.proxy.core.platform.AndroidLocalAddresses
+import org.uci.proxy.core.platform.JavaLocalAddresses
 import org.uci.proxy.core.platform.AndroidLocalNetworkPermission
 import org.uci.proxy.core.platform.AndroidVpnConsent
 import org.uci.proxy.core.platform.AndroidPlatformInfo
@@ -61,7 +61,7 @@ actual val platformModule: Module = module {
     // Cada permiso tiene su propio puente hacia la Activity, que es quien muestra el diálogo del sistema.
     single { AndroidLocalNetworkPermission(get<Context>(), ActivityPrompt()) } bind LocalNetworkPermission::class
     single { AndroidVpnConsent(get<Context>(), ActivityPrompt()) }
-    singleOf(::AndroidLocalAddresses) { bind<LocalAddresses>() }
+    singleOf(::JavaLocalAddresses) { bind<LocalAddresses>() }
     // Para las reglas de salida por app: qué app abrió cada conexión.
     single<ConnectionOwner> { AndroidConnectionOwner(get<Context>()) }
     // El estado de los motores de Otro País (la identidad de un nodo de Tailscale), un directorio privado por perfil.

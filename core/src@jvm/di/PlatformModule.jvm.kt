@@ -11,7 +11,7 @@ import org.uci.proxy.core.engine.UnavailableTunnel
 import org.uci.proxy.core.platform.FileKeyValueStore
 import org.uci.proxy.core.platform.JavaHostResolver
 import org.uci.proxy.core.platform.JavaSecureRandomBytes
-import org.uci.proxy.core.platform.JvmLocalAddresses
+import org.uci.proxy.core.platform.JavaLocalAddresses
 import org.uci.proxy.core.platform.JvmAppDirectories
 import org.uci.proxy.core.port.EngineStateDirectories
 import org.uci.proxy.core.platform.JvmPlatformInfo
@@ -70,7 +70,7 @@ actual val platformModule: Module = module {
     // donde se sabe cómo relanzar el programa como motor; el de Windows llega en la capa 6.
     singleOf(::UnavailableTunnel) { binds(listOf(TunnelControl::class, TunnelMonitor::class)) }
     // Lo que necesita el proceso del motor además de tunnelModule.
-    singleOf(::JvmLocalAddresses) { bind<LocalAddresses>() }
+    singleOf(::JavaLocalAddresses) { bind<LocalAddresses>() }
     single<HostResolver> { JavaHostResolver(get<AppDispatchers>().background) }
     // El DNS de la red real, para abrir sin proxy lo interno.
     single<LocalDnsSource> {

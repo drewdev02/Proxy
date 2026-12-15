@@ -65,7 +65,7 @@ de arriba, o si aparece un paquete sin capa asignada. **Un paquete nuevo hay que
 más módulos: [ADR 0004](adr/0004-capas-de-core.md).
 
 Las implementaciones de cada plataforma están junto a `src/`: `src@android`, `src@jvm` (macOS y Windows),
-`src@jvmAndAndroid` (criptografía y TLS que comparten) y `src@ios`. Cada una aporta su `actual val platformModule`.
+`src@jvmAndAndroid` (criptografía, TLS, aleatoriedad, resolución de nombres y direcciones locales, que comparten) y `src@ios`. Cada una aporta su `actual val platformModule`.
 
 ## Inyección de dependencias
 

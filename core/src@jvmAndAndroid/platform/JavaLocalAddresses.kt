@@ -5,7 +5,8 @@ import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.net.SocketException
 
-class AndroidLocalAddresses : LocalAddresses {
+/** Las direcciones IPv4 de las interfaces del equipo, con la API de red de Java (igual en escritorio y Android). */
+class JavaLocalAddresses : LocalAddresses {
     override fun ipv4(): List<Int> = try {
         NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
             .flatMap { it.inetAddresses.toList() }

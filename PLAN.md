@@ -140,7 +140,7 @@ En `jvm` el `platformModule` enlaza un túnel «no disponible»; la ventana de e
 | Puerto | Android | iOS | JVM en Windows | JVM en macOS |
 |---|---|---|---|---|
 | `PlatformTunnel` | `AndroidPlatformTunnel` (`VpnService.Builder`) | Pendiente (capa 7) | `WinPlatformTunnel`: `wintun.dll` por JNA, `netsh`/`route` | `MacPlatformTunnel`: `utun` por JNA, `ifconfig`/`route`, DNS con `scutil` |
-| `LocalAddresses` | `AndroidLocalAddresses` | — | `JvmLocalAddresses` | `JvmLocalAddresses` |
+| `LocalAddresses` | `JavaLocalAddresses` | — | `JavaLocalAddresses` | `JavaLocalAddresses` |
 | `TunnelControl` y `TunnelMonitor` | `AndroidTunnelController` → `ProxyVpnService`, permiso `VpnService.prepare()` | `UnavailableTunnel` | `DesktopTunnelController`: IPC con el proceso `--engine` elevado (UAC) | Igual, con elevación por `osascript` |
 | `SecretStore` | `EncryptedSecretStore` + clave AES-GCM en Android Keystore | Keychain | `EncryptedSecretStore` + DPAPI | Llavero mediante `/usr/bin/security` (valores largos por trozos) |
 | `KeyValueStore` | `SharedPreferences` | `NSUserDefaults` | `settings.properties` en `%LOCALAPPDATA%\ProxyUCI` | `settings.properties` en `~/Library/Application Support/ProxyUCI` |
