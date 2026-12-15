@@ -10,13 +10,12 @@ import org.uci.proxy.common.StorageFailure
 import org.uci.proxy.common.catchingFailures
 import org.uci.proxy.common.classifyStorageError
 import org.uci.proxy.common.stateInUi
+import org.uci.proxy.connection.TunnelShortcuts
 import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.PlatformInfo
 import org.uci.proxy.core.port.ProfileRepository
-import org.uci.proxy.core.port.TunnelControl
-import org.uci.proxy.core.port.TunnelMonitor
 import org.uci.proxy.core.port.TunnelState
 
 data class ProfileListUiState(
@@ -36,8 +35,8 @@ data class ProfileListUiState(
  */
 class ProfileListViewModel(
     private val repository: ProfileRepository,
-    private val control: TunnelControl,
-    monitor: TunnelMonitor,
+    /** Conectar desde la lista sigue las reglas de la pantalla de Conexión, el menú y el icono. */
+    private val tunnel: TunnelShortcuts,
     platformInfo: PlatformInfo,
     private val logger: Logger,
 ) : ViewModel() {
@@ -45,11 +44,11 @@ class ProfileListViewModel(
     private val platformName = platformInfo.kind.displayName
     private val osVersion = platformInfo.osVersion
 
-    val uiState: StateFlow<ProfileListUiState> = combine(repository.profiles, deleteFailure, monitor.state) { profiles, failure, tunnel ->
+    val uiState: StateFlow<ProfileListUiState> = combine(repository.profiles, deleteFailure, tunnel.state) { profiles, failure, state ->
         ProfileListUiState(
             profiles = profiles,
             deleteFailure = failure,
-            tunnel = TunnelUiModel(isAvailable = control.isAvailable, state = tunnel),
+            tunnel = TunnelUiModel(isAvailable = tunnel.isAvailable, state = state),
             platformName = platformName,
             osVersion = osVersion,
         )
@@ -57,7 +56,7 @@ class ProfileListViewModel(
         viewModelScope,
         ProfileListUiState(
             profiles = repository.profiles.value,
-            tunnel = TunnelUiModel(isAvailable = control.isAvailable, state = monitor.state.value),
+            tunnel = TunnelUiModel(isAvailable = tunnel.isAvailable, state = tunnel.state.value),
             platformName = platformName,
             osVersion = osVersion,
         ),
@@ -79,12 +78,13 @@ class ProfileListViewModel(
         deleteFailure.value = null
     }
 
+    /** Elige [profileId] y conecta, como si se eligiera en Conexión; con el túnel ocupado no hace nada. */
     fun connect(profileId: String) {
-        viewModelScope.launch { control.connect(profileId) }
+        viewModelScope.launch { if (tunnel.selectProfile(profileId)) tunnel.connect() }
     }
 
     fun disconnect() {
-        viewModelScope.launch { control.disconnect() }
+        viewModelScope.launch { tunnel.disconnect() }
     }
 
     private companion object {
