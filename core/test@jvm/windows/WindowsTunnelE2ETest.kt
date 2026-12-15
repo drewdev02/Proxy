@@ -57,16 +57,18 @@ class WindowsTunnelE2ETest {
         assertTrue(WindowsE2E.canConnect(originPort), "el origen de pruebas no escucha en 127.0.0.1:$originPort antes de crear el túnel")
 
         // El registro de la app va a la salida estándar: sin él, un fallo del túnel no deja ninguna pista.
-        val printLogger = module { single<Logger> { WindowsE2E.PrintLogger() } }
-        val koin = startKoin { modules(platformModule, coreModule, tunnelModule, printLogger) }.koin
+        // El registro de la app va a la salida estándar: sin él, un fallo del túnel no deja ninguna pista. Solo el rango
+        // de documentación entra en el túnel, como el motor de escritorio con `--routes`.
+        val overrides = module {
+            single<Logger> { WindowsE2E.PrintLogger() }
+            single { PublicRoutes(listOf(Ipv4Route.parse("192.0.2.0/24"))) }
+        }
+        val koin = startKoin { modules(platformModule, coreModule, tunnelModule, overrides) }.koin
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {
             val dispatchers = koin.get<AppDispatchers>()
             val stateStore = koin.get<TunnelStateStore>()
-            val runner = TunnelRunner(
-                koin.get(), koin.get(), koin.get(), koin.get(), stateStore, dispatchers, koin.get<Logger>(),
-                publicRoutes = PublicRoutes(listOf(Ipv4Route.parse("192.0.2.0/24"))),
-            )
+            val runner = koin.get<TunnelRunner>()
             val tunnel = WinPlatformTunnel(
                 network = WinNetwork(ProcessCommandRunner()),
                 wintunOpener = JnaWintunOpener(ResourceWintunDllLocator(nativeDirectory())),

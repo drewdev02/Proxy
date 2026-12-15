@@ -68,8 +68,13 @@ class WindowsTailscaleE2ETest {
         val expectedSha = WindowsE2E.expectedSha
         assertTrue(WindowsE2E.canConnect(originPort), "el origen de pruebas no escucha en 127.0.0.1:$originPort")
 
-        val printLogger = module { single<Logger> { WindowsE2E.PrintLogger() } }
-        val koin = startKoin { modules(platformModule, coreModule, tunnelModule, printLogger) }.koin
+        // Solo el rango de documentación entra en el túnel (además de la red de Tailscale): la conexión del ejecutor con
+        // GitHub no se toca.
+        val overrides = module {
+            single<Logger> { WindowsE2E.PrintLogger() }
+            single { PublicRoutes(listOf(Ipv4Route.parse("203.0.113.0/24"))) }
+        }
+        val koin = startKoin { modules(platformModule, coreModule, tunnelModule, overrides) }.koin
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {
             val engines = koin.get<CountryEngines>()
@@ -79,13 +84,7 @@ class WindowsTailscaleE2ETest {
 
             val dispatchers = koin.get<AppDispatchers>()
             val stateStore = koin.get<TunnelStateStore>()
-            val runner = TunnelRunner(
-                koin.get(), koin.get(), koin.get(), koin.get(), stateStore, dispatchers, koin.get<Logger>(),
-                // Solo el rango de documentación entra en el túnel (además de la red de Tailscale): la conexión del
-                // ejecutor con GitHub no se toca.
-                publicRoutes = PublicRoutes(listOf(Ipv4Route.parse("203.0.113.0/24"))),
-                engines = engines,
-            )
+            val runner = koin.get<TunnelRunner>()
             val tunnel = WinPlatformTunnel(
                 network = WinNetwork(ProcessCommandRunner()),
                 wintunOpener = JnaWintunOpener(ResourceWintunDllLocator(nativeDirectory())),

@@ -70,18 +70,19 @@ class WindowsSplitTunnelE2ETest {
         assertTrue(WindowsE2E.canConnect(proxyPort), "el proxy de pruebas no escucha en 127.0.0.1:$proxyPort")
         assertTrue(WindowsE2E.canConnect(originPort), "el origen de pruebas no escucha en 127.0.0.1:$originPort")
 
-        val printLogger = module { single<Logger> { WindowsE2E.PrintLogger() } }
-        val koin = startKoin { modules(platformModule, coreModule, tunnelModule, printLogger) }.koin
+        val overrides = module {
+            single<Logger> { WindowsE2E.PrintLogger() }
+            single { PublicRoutes(listOf(Ipv4Route.parse("192.0.2.0/24"))) }
+        }
+        val koin = startKoin { modules(platformModule, coreModule, tunnelModule, overrides) }.koin
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {
             val dispatchers = koin.get<AppDispatchers>()
             val stateStore = koin.get<TunnelStateStore>()
             val vpn = LoopbackVpnSession(scope, originPort, koin.get())
-            val runner = TunnelRunner(
-                koin.get(), koin.get(), koin.get(), koin.get(), stateStore, dispatchers, koin.get<Logger>(),
-                publicRoutes = PublicRoutes(listOf(Ipv4Route.parse("192.0.2.0/24"))),
-                engines = fakeEngines { _, _ -> VpnConnectResult.Connected(vpn) },
-            )
+            // La VPN de mentira necesita el ámbito de la prueba: su motor se enlaza ya con Koin arrancado.
+            koin.loadModules(listOf(module { single { fakeEngines { _, _ -> VpnConnectResult.Connected(vpn) } } }), allowOverride = true)
+            val runner = koin.get<TunnelRunner>()
             val tunnel = WinPlatformTunnel(
                 network = WinNetwork(ProcessCommandRunner()),
                 wintunOpener = JnaWintunOpener(ResourceWintunDllLocator(nativeDirectory())),
