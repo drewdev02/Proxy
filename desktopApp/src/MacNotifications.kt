@@ -45,12 +45,15 @@ internal class MacNotifications {
     private val addedBlock by lazy { globalBlock(onAdded) }
     private var center: Pointer? = null
 
-    /** Si el proceso es una app con identificador (la empaquetada): sin él, UNUserNotificationCenter aborta el proceso. */
+    /**
+     * Si el proceso es una app empaquetada (su paquete es un `.app`): fuera de una, UNUserNotificationCenter aborta el
+     * proceso. No basta con mirar el identificador: el JDK lo trae aunque no sea una app (`net.java…`, `com.oracle…` y,
+     * con el runtime de JetBrains, `com.jetbrains.jbr.java`).
+     */
     val available: Boolean by lazy {
         try {
             val bundle = ObjC.send(ObjC.cls("NSBundle"), "mainBundle")
-            val identifier = ObjC.string(ObjC.send(bundle, "bundleIdentifier"))
-            identifier != null && !identifier.startsWith("net.java") && !identifier.startsWith("com.oracle")
+            ObjC.string(ObjC.send(bundle, "bundlePath"))?.endsWith(".app") == true
         } catch (e: Throwable) {
             false
         }
