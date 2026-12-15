@@ -1,7 +1,6 @@
 package org.uci.proxy.core.data
 
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import org.uci.proxy.core.port.KeyValueStore
 
@@ -9,7 +8,11 @@ import org.uci.proxy.core.port.KeyValueStore
 internal val StoredJson = Json { ignoreUnknownKeys = true }
 
 /**
- * Lee y decodifica el valor de [key], o null si no está o no se entiende (JSON roto, o un valor que el modelo rechaza).
+ * Lee y decodifica el valor de [key], o null si no está o no se entiende: JSON roto (`SerializationException`) o un valor
+ * que el modelo rechaza (los `require` de sus constructores). Las dos son `IllegalArgumentException`.
+ *
+ * Quien llama trata ese null como «nada guardado»: una lista que no se puede decodificar se queda vacía (o con sus valores
+ * por defecto) y el siguiente guardado la sobrescribe.
  *
  * @param onError a quién se avisa de por qué no se entendió; la lectura devuelve null igualmente.
  */
@@ -21,11 +24,7 @@ internal fun <T> KeyValueStore.readJson(
     val stored = getString(key) ?: return null
     return try {
         StoredJson.decodeFromString(serializer, stored)
-    } catch (e: SerializationException) {
-        onError(e)
-        null
     } catch (e: IllegalArgumentException) {
-        // Lo lanzan los `require` de los modelos al construirse con valores que ya no son válidos.
         onError(e)
         null
     }
