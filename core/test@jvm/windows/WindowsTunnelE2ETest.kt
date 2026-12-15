@@ -56,7 +56,6 @@ class WindowsTunnelE2ETest {
         assertTrue(WindowsE2E.canConnect(proxyPort), "el proxy de pruebas no escucha en 127.0.0.1:$proxyPort antes de crear el túnel")
         assertTrue(WindowsE2E.canConnect(originPort), "el origen de pruebas no escucha en 127.0.0.1:$originPort antes de crear el túnel")
 
-        // El registro de la app va a la salida estándar: sin él, un fallo del túnel no deja ninguna pista.
         // El registro de la app va a la salida estándar: sin él, un fallo del túnel no deja ninguna pista. Solo el rango
         // de documentación entra en el túnel, como el motor de escritorio con `--routes`.
         val overrides = module {
