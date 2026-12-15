@@ -3,6 +3,7 @@ package org.uci.proxy.desktop
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,15 +23,20 @@ import org.uci.proxy.core.port.NameServiceReporter
 import org.uci.proxy.core.port.SettingsRepository
 import org.uci.proxy.core.port.EngineStateDirectories
 import org.uci.proxy.core.vpn.CountryExitStart
+import java.io.ByteArrayOutputStream
+import java.io.Closeable
 import java.io.IOException
+import java.io.InputStream
 import java.io.PrintWriter
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketTimeoutException
 import java.nio.file.Files
+import java.security.MessageDigest
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 /**
@@ -39,6 +45,7 @@ import kotlin.time.TimeSource
  *
  * @param launchTimeout cuánto se espera a que el motor se presente; incluye el tiempo que la persona
  *   tarde en escribir su contraseña de administrador.
+ * @param tokenTimeout cuánto se espera a que una conexión local presente el token antes de descartarla.
  */
 class DesktopTunnelController(
     private val profiles: ProfileRepository,
@@ -57,6 +64,7 @@ class DesktopTunnelController(
     /** Donde la ventana anota el tráfico que le cuenta el motor. */
     private val traffic: TrafficStore = TrafficStore(),
     private val launchTimeout: Duration = 3.minutes,
+    private val tokenTimeout: Duration = TOKEN_TIMEOUT,
 ) : TunnelControl, TunnelMonitor {
     override val isAvailable = true
 
@@ -69,6 +77,10 @@ class DesktopTunnelController(
     // Lo que hay que cerrar para detener la sesión en curso. Lo tocan la corrutina de sesión y quien desconecta.
     @Volatile
     private var engineSocket: Socket? = null
+
+    // La conexión local que aún no presentó el token.
+    @Volatile
+    private var candidateSocket: Socket? = null
 
     @Volatile
     private var serverSocket: ServerSocket? = null
@@ -101,12 +113,22 @@ class DesktopTunnelController(
     override suspend fun disconnect() {
         stopRequested = true
         // Con el motor ya conectado se le pide parar; si aún se está esperando, se deja de esperar.
+        val engine = engineSocket
         try {
-            engineSocket?.let { PrintWriter(it.getOutputStream(), true).println(EngineProtocol.STOP) }
+            engine?.let { PrintWriter(it.getOutputStream(), true).println(EngineProtocol.STOP) }
         } catch (_: IOException) {
             // El motor ya se había ido.
         }
         closeQuietly(serverSocket)
+        closeQuietly(candidateSocket)
+        // El motor cierra el socket al terminar, tras mandar sus últimos mensajes. Si no lo hace a tiempo, se cierra desde
+        // aquí para que la sesión no quede colgada leyendo de él.
+        if (engine != null) {
+            scope.launch {
+                delay(STOP_GRACE)
+                if (engineSocket === engine) closeQuietly(engine)
+            }
+        }
     }
 
     private fun runSession(profileId: String, start: EngineStart) {
@@ -120,7 +142,7 @@ class DesktopTunnelController(
                 serverSocket = server
                 val launched = launcher.launch(server.localPort, tokenFile)
                 engine = launched
-                val socket = awaitEngine(server, launched)
+                val socket = awaitEngine(server, launched, token)
                 if (socket == null) {
                     // El motor no llegó a presentarse: la persona canceló la contraseña o el arranque falló.
                     if (!stopRequested) failure = TunnelFailure.VpnPermissionDenied
@@ -128,7 +150,7 @@ class DesktopTunnelController(
                 }
                 socket.use {
                     engineSocket = it
-                    failure = converse(it, token, profileId, start)
+                    failure = converse(it, profileId, start)
                 }
             }
         } catch (e: IOException) {
@@ -143,32 +165,66 @@ class DesktopTunnelController(
         }
     }
 
-    /** Espera a que el motor se conecte, mientras su proceso siga vivo y no se agote el plazo. */
-    private fun awaitEngine(server: ServerSocket, engine: EngineProcess): Socket? {
+    /**
+     * Espera a que el motor se conecte y presente el token, mientras su proceso siga vivo y no se agote el plazo.
+     *
+     * Cualquier proceso local puede conectarse al puerto: solo se confía en quien presenta el token. Una conexión que no
+     * lo presenta a tiempo, o presenta otro, se cierra y se sigue esperando al motor.
+     */
+    private fun awaitEngine(server: ServerSocket, engine: EngineProcess, token: String): Socket? {
         server.soTimeout = ACCEPT_POLL_MS
+        val expected = token.encodeToByteArray()
         val started = TimeSource.Monotonic.markNow()
         while (!stopRequested && started.elapsedNow() < launchTimeout) {
-            try {
-                return server.accept()
+            val socket = try {
+                server.accept()
             } catch (_: SocketTimeoutException) {
                 if (!engine.isAlive) return null
+                continue
             } catch (_: IOException) {
                 return null // se cerró el socket al desconectar
+            }
+            candidateSocket = socket
+            val presented = try {
+                socket.soTimeout = tokenTimeout.inWholeMilliseconds.toInt()
+                readTokenLine(socket.getInputStream())
+            } catch (_: IOException) {
+                null // no lo presentó a tiempo, cerró o se desconectó mientras tanto
+            } finally {
+                candidateSocket = null
+            }
+            if (presented != null && MessageDigest.isEqual(presented, expected)) {
+                socket.soTimeout = 0
+                return socket
+            }
+            logger.log(LogLevel.ERROR, TAG, "Conexión local rechazada: no presentó el token")
+            closeQuietly(socket)
+        }
+        return null
+    }
+
+    /**
+     * Lee la primera línea, byte a byte para no consumir nada de lo que venga después, sin pasar de [MAX_TOKEN_LINE].
+     *
+     * @return sus bytes sin el salto de línea, o null si se cerró antes o la línea es más larga.
+     */
+    private fun readTokenLine(input: InputStream): ByteArray? {
+        val line = ByteArrayOutputStream()
+        while (line.size() <= MAX_TOKEN_LINE) {
+            when (val byte = input.read()) {
+                -1 -> return null
+                '\n'.code -> return line.toByteArray().let { if (it.lastOrNull() == '\r'.code.toByte()) it.copyOf(it.size - 1) else it }
+                else -> line.write(byte)
             }
         }
         return null
     }
 
     /** @return el fallo que comunicó el motor, o null si la sesión terminó con normalidad. */
-    private fun converse(socket: Socket, token: String, profileId: String, start: EngineStart): TunnelFailure? {
+    private fun converse(socket: Socket, profileId: String, start: EngineStart): TunnelFailure? {
         val reader = socket.getInputStream().bufferedReader()
         val writer = PrintWriter(socket.getOutputStream().bufferedWriter(), true)
 
-        // Cualquier proceso local puede conectarse al puerto: solo se confía en quien presenta el token.
-        if (reader.readLine() != token) {
-            logger.log(LogLevel.ERROR, TAG, "Conexión local rechazada: token incorrecto")
-            return TunnelFailure.EngineStopped
-        }
         writer.println(EngineProtocol.encodeStart(start))
         traffic.reset()
 
@@ -205,9 +261,9 @@ class DesktopTunnelController(
         return failure
     }
 
-    private fun closeQuietly(server: ServerSocket?) {
+    private fun closeQuietly(closeable: Closeable?) {
         try {
-            server?.close()
+            closeable?.close()
         } catch (_: IOException) {
             // Ya estaba cerrado.
         }
@@ -217,6 +273,15 @@ class DesktopTunnelController(
         const val TAG = "DesktopTunnel"
         const val TOKEN_BYTES = 32
         const val ACCEPT_POLL_MS = 500
+
+        /** Cuánto se espera a que una conexión local presente el token. El motor lo manda nada más conectar. */
+        val TOKEN_TIMEOUT = 5.seconds
+
+        /** El token en hexadecimal más un margen; una línea más larga no puede ser el token. */
+        const val MAX_TOKEN_LINE = TOKEN_BYTES * 2 + 2
+
+        /** Cuánto se deja al motor, tras pedirle que pare, para cerrar el socket él mismo. */
+        val STOP_GRACE = 5.seconds
 
         /** Cuánto se espera, tras el aviso de que el túnel terminó, a que el motor cierre el socket. */
         const val DRAIN_TIMEOUT_MS = 2_000

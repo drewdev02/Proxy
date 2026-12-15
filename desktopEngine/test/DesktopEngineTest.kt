@@ -307,6 +307,7 @@ class DesktopTunnelIntegrationTest {
         settings = StoredSettingsRepository(InMemoryKeyValueStore()),
         nameStatus = { id, outcome -> windowNameStatus += id to outcome },
         launchTimeout = 5.seconds,
+        tokenTimeout = 300.milliseconds,
     )
 
     @AfterTest
@@ -498,6 +499,36 @@ class DesktopTunnelIntegrationTest {
         awaitState { it is TunnelState.Failed }
         kotlinx.coroutines.delay(200.milliseconds)
         assertNull(intruderGot, "no recibió ni el perfil ni la contraseña")
+    }
+
+    @Test
+    fun `a local process that connects and stays silent does not block the real engine`() = runBlocking<Unit> {
+        repository.save(profile, "secreta")
+        val silent = java.util.concurrent.CopyOnWriteArrayList<Socket>()
+        launchBehaviour = { port, tokenFile ->
+            // Llega antes que el motor y no manda nada.
+            silent += Socket(InetAddress.getLoopbackAddress(), port)
+            val engine = scope.launch {
+                delay(100.milliseconds)
+                launchInProcess(port, tokenFile)
+            }
+            object : EngineProcess {
+                override val isAlive get() = true
+
+                override fun destroy() = engine.cancel()
+            }
+        }
+
+        try {
+            controller.connect(profile.id)
+
+            assertEquals(TunnelState.Connected("p1"), awaitState { it is TunnelState.Connected })
+            assertEquals(-1, silent.single().getInputStream().read(), "al callado se le cerró la conexión sin darle nada")
+            controller.disconnect()
+            awaitState { it == TunnelState.Disconnected }
+        } finally {
+            silent.forEach { it.close() }
+        }
     }
 
     @Test
