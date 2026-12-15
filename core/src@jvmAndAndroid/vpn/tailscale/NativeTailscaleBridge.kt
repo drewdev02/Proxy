@@ -40,11 +40,18 @@ class NativeTailscaleBridge(
     override val isAvailable: Boolean by lazy {
         try {
             load() && TsBridgeNative.version().isNotEmpty()
-        } catch (e: Throwable) {
-            // UnsatisfiedLinkError o un recurso ilegible: sin Tailscale, pero la app sigue.
-            onLoadError("No se pudo cargar la librería de Tailscale ($description): ${e.message}")
-            false
+        } catch (e: LinkageError) {
+            // UnsatisfiedLinkError: la librería no es de esta plataforma o le falta algo. Sin Tailscale, pero la app sigue.
+            loadFailed(e)
+        } catch (e: Exception) {
+            // Un recurso ilegible o que no se pudo copiar.
+            loadFailed(e)
         }
+    }
+
+    private fun loadFailed(e: Throwable): Boolean {
+        onLoadError("No se pudo cargar la librería de Tailscale ($description): ${e.message}")
+        return false
     }
 
     // En Android es la caché de la app; en escritorio, el temporal del sistema.

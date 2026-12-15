@@ -1,6 +1,7 @@
 package org.uci.proxy.core.platform.windows
 
 import com.sun.jna.platform.win32.Advapi32Util
+import com.sun.jna.platform.win32.Win32Exception
 import java.io.IOException
 import java.nio.file.attribute.UserPrincipal
 import java.nio.file.attribute.UserPrincipalLookupService
@@ -17,9 +18,10 @@ object WindowsAccounts {
     fun localNameOf(sid: String): String? = try {
         val account = Advapi32Util.getAccountBySid(sid)
         if (account.domain.isNullOrEmpty()) account.name else "${account.domain}\\${account.name}"
-    } catch (e: Exception) {
+    } catch (_: Win32Exception) {
+        // El SID no existe o Windows no sabe resolverlo.
         null
-    } catch (e: LinkageError) {
+    } catch (_: LinkageError) {
         // Sin Advapi32 (fuera de Windows) no hay a quién preguntar.
         null
     }
