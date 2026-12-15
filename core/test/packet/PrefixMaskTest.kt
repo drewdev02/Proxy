@@ -2,6 +2,7 @@ package org.uci.proxy.core.packet
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class PrefixMaskTest {
@@ -28,5 +29,13 @@ class PrefixMaskTest {
         assertNull(Ipv4Route.parseOrNull("10.0.0.0/x"))
         assertNull(Ipv4Route.parseOrNull("10.0.0/8"))
         assertNull(Ipv4Route.parseOrNull("uci.cu"))
+    }
+
+    @Test
+    fun `parse rejects a prefix outside 0 to 32`() {
+        assertFailsWith<IllegalArgumentException> { Ipv4Route.parse("10.0.0.0/33") }
+        assertFailsWith<IllegalArgumentException> { Ipv4Route.parse("10.0.0.0/-1") }
+        assertEquals(Ipv4Route(0, 0), Ipv4Route.parse("0.0.0.0/0"))
+        assertEquals(32, Ipv4Route.parse("1.1.1.1/32").prefixLength)
     }
 }

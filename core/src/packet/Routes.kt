@@ -24,7 +24,9 @@ data class Ipv4Route(val address: Int, val prefixLength: Int) {
     companion object {
         fun parse(cidr: String): Ipv4Route {
             val address = requireNotNull(parseIpv4(cidr.substringBefore('/'))) { "CIDR no válido: $cidr" }
-            return Ipv4Route(address, cidr.substringAfter('/').toInt())
+            val prefix = cidr.substringAfter('/').toInt()
+            require(prefix in 0..32) { "Prefijo fuera de 0..32: $cidr" }
+            return Ipv4Route(address, prefix)
         }
 
         /**
