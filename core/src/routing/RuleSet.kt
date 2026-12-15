@@ -16,7 +16,7 @@ import org.uci.proxy.core.packet.parseIpv4
 fun parseRule(text: String, exit: RouteExit): RouteRule? {
     val trimmed = text.trim().lowercase().substringAfter("://")
     if (isCidr(trimmed)) {
-        val route = parseRoute(trimmed) ?: return null
+        val route = Ipv4Route.parseOrNull(trimmed) ?: return null
         return RouteRule(RuleKind.IP, route.toString().removeSuffix("/32"), exit)
     }
     // Lo que sigue al nombre (la ruta de una URL, el puerto) no cuenta.
@@ -28,14 +28,6 @@ fun parseRule(text: String, exit: RouteExit): RouteRule? {
 }
 
 private fun isCidr(text: String): Boolean = '/' in text && parseIpv4(text.substringBefore('/')) != null
-
-/** Una IP sola es un /32. El rango se normaliza a su dirección de red (10.1.2.3/8 → 10.0.0.0/8). */
-private fun parseRoute(text: String): Ipv4Route? {
-    val address = parseIpv4(text.substringBefore('/')) ?: return null
-    val prefix = if ('/' in text) text.substringAfter('/').toIntOrNull()?.takeIf { it in 0..32 } ?: return null else 32
-    val mask = if (prefix == 0) 0 else -1 shl (32 - prefix)
-    return Ipv4Route(address and mask, prefix)
-}
 
 private const val MAX_DOMAIN = 253
 private val DOMAIN_PATTERN = Regex("[a-z0-9*]([a-z0-9*-]*[a-z0-9*])?(\\.[a-z0-9*]([a-z0-9*-]*[a-z0-9*])?)*")
@@ -68,7 +60,7 @@ class RuleSet(private val routing: RoutingRules) {
     private val matchers: List<Matcher> = routing.rules.mapNotNull { rule ->
         when (rule.kind) {
             RuleKind.DOMAIN -> DomainMatcher(rule.value.lowercase(), rule.exit)
-            RuleKind.IP -> parseRoute(rule.value)?.let { IpMatcher(it, rule.exit) }
+            RuleKind.IP -> Ipv4Route.parseOrNull(rule.value)?.let { IpMatcher(it, rule.exit) }
             RuleKind.APP -> AppMatcher(rule.value, rule.exit)
         }
     }

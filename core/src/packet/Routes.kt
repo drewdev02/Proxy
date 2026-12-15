@@ -1,10 +1,16 @@
 package org.uci.proxy.core.packet
 
+/**
+ * La máscara de red de un prefijo de [prefixLength] bits (24 → 255.255.255.0). Fuera de 0..32 se ajusta al extremo más
+ * cercano.
+ */
+fun prefixMask(prefixLength: Int): Int = if (prefixLength <= 0) 0 else -1 shl (32 - prefixLength.coerceAtMost(32))
+
 /** Un bloque CIDR, por ejemplo 10.0.0.0/8. */
 data class Ipv4Route(val address: Int, val prefixLength: Int) {
     val addressText: String get() = formatIpv4(address)
 
-    private val mask: Int get() = if (prefixLength == 0) 0 else -1 shl (32 - prefixLength)
+    private val mask: Int get() = prefixMask(prefixLength)
 
     fun contains(ip: Int): Boolean = ip and mask == address
 
@@ -19,6 +25,16 @@ data class Ipv4Route(val address: Int, val prefixLength: Int) {
         fun parse(cidr: String): Ipv4Route {
             val address = requireNotNull(parseIpv4(cidr.substringBefore('/'))) { "CIDR no válido: $cidr" }
             return Ipv4Route(address, cidr.substringAfter('/').toInt())
+        }
+
+        /**
+         * Lee un bloque escrito por una persona, o null si no es válido: una IP sola es un /32, el prefijo tiene que
+         * estar en 0..32 y el bloque se normaliza a su dirección de red (10.1.2.3/8 → 10.0.0.0/8).
+         */
+        fun parseOrNull(text: String): Ipv4Route? {
+            val address = parseIpv4(text.substringBefore('/')) ?: return null
+            val prefix = if ('/' in text) text.substringAfter('/').toIntOrNull()?.takeIf { it in 0..32 } ?: return null else 32
+            return Ipv4Route(address and prefixMask(prefix), prefix)
         }
     }
 }
