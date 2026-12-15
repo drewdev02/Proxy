@@ -41,6 +41,9 @@ class ConnectionViewModelTest : MainDispatcherTest() {
     private val home = ProxyProfile("p2", "Casa", "10.0.0.1", 3128, ProxyProtocol.SOCKS5, "")
     private val repository = FakeProfileRepository(listOf(uci, home)).apply { passwords["p1"] = "secreto" }
     private val storage = InMemoryKeyValueStore()
+
+    /** El mismo almacén para el view model y sus atajos, como en la app (Koin da uno solo). */
+    private val activeStore = StoredActiveProfileStore(storage)
     private val tunnel = FakeTunnel()
     private val gate = CompletableDeferred<Unit>()
     private val tester = FakeProxyTester()
@@ -50,14 +53,14 @@ class ConnectionViewModelTest : MainDispatcherTest() {
     private val traffic = TrafficStore()
 
     private fun shortcuts(tunnel: FakeTunnel, quota: QuotaTracker = QuotaTracker.None) =
-        TunnelShortcuts(repository, StoredActiveProfileStore(storage), tunnel, tunnel, quota)
+        TunnelShortcuts(repository, activeStore, tunnel, tunnel, quota)
 
     private fun viewModel(
         proxyTester: FakeProxyTester = tester,
         available: FakeTunnel = tunnel,
     ) = ConnectionViewModel(
         profiles = repository,
-        activeProfileStore = StoredActiveProfileStore(storage),
+        activeProfileStore = activeStore,
         shortcuts = shortcuts(available),
         monitor = available,
         proxyTester = proxyTester,
@@ -73,10 +76,13 @@ class ConnectionViewModelTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `the chosen profile is remembered for the next time`() {
-        viewModel().selectProfile("p2")
+    fun `the chosen profile is shown and remembered for the next time`() {
+        val vm = viewModel()
 
-        assertEquals(home, viewModel().uiState.value.activeProfile)
+        vm.selectProfile("p2")
+
+        assertEquals(home, vm.uiState.value.activeProfile)
+        assertEquals("p2", StoredActiveProfileStore(storage).activeProfileId.value, "guardado para la próxima vez")
     }
 
     @Test
@@ -94,7 +100,7 @@ class ConnectionViewModelTest : MainDispatcherTest() {
     fun `actions use the current data even when nobody is watching the screen`() {
         // Sin suscriptor el uiState no se recalcula (WhileSubscribed): las acciones deben leer de las fuentes.
         val unwatched = ConnectionViewModel(
-            repository, StoredActiveProfileStore(storage), shortcuts(tunnel), tunnel, tester, permission, logs, clock, traffic,
+            repository, activeStore, shortcuts(tunnel), tunnel, tester, permission, logs, clock, traffic,
         )
         unwatched.selectProfile("p2")
 
@@ -102,7 +108,7 @@ class ConnectionViewModelTest : MainDispatcherTest() {
 
         assertEquals(listOf("p2"), tunnel.connectRequests)
         unwatched.selectProfile("p1")
-        assertEquals("p2", StoredActiveProfileStore(storage).activeProfileId.value, "conectado no se cambia de perfil")
+        assertEquals("p2", activeStore.activeProfileId.value, "conectado no se cambia de perfil")
     }
 
     @Test
@@ -255,7 +261,7 @@ class ConnectionViewModelTest : MainDispatcherTest() {
             }
         }
         val vm = ConnectionViewModel(
-            repository, StoredActiveProfileStore(storage), shortcuts(tunnel, tracker), tunnel, tester, permission, logs, clock, traffic, tracker,
+            repository, activeStore, shortcuts(tunnel, tracker), tunnel, tester, permission, logs, clock, traffic, tracker,
         )
             .also { it.uiState.keepSubscribed() }
         assertTrue(vm.uiState.value.quota.paused)
@@ -271,7 +277,7 @@ class ConnectionViewModelTest : MainDispatcherTest() {
     fun `no profiles means nothing to connect`() {
         val none = FakeProfileRepository()
         val empty = ConnectionViewModel(
-            none, StoredActiveProfileStore(storage), TunnelShortcuts(none, StoredActiveProfileStore(storage), tunnel, tunnel), tunnel,
+            none, activeStore, TunnelShortcuts(none, activeStore, tunnel, tunnel), tunnel,
             tester, permission, logs, clock, traffic,
         ).also { it.uiState.keepSubscribed() }
 
