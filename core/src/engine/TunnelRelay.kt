@@ -144,10 +144,6 @@ class TunnelRelay(
         }
     }
 
-    /**
-     * Copia en ambos sentidos hasta que los dos terminan. Cuando un lado acaba se avisa al otro
-     * de que no llegarán más datos y se le da un margen para terminar de responder.
-     */
     private fun ownerOf(app: TunTcpConnection): String? =
         owner.appsFor(PROTOCOL_TCP, app.sourceAddress, app.sourcePort, app.destinationAddress, app.destinationPort).firstOrNull()
 
@@ -158,6 +154,10 @@ class TunnelRelay(
         suspend fun down(bytes: Int) = meter.count(RouteExit.PROXY, host, app, 0, bytes.toLong())
     }
 
+    /**
+     * Copia en ambos sentidos hasta que los dos terminan. Cuando un lado acaba se avisa al otro
+     * de que no llegarán más datos y se le da un margen para terminar de responder.
+     */
     private suspend fun pump(app: TunTcpConnection, proxy: TcpConnection, usage: ConnectionUsage?) = coroutineScope {
         // Si una de las dos copias falla por un error de red, coroutineScope cancela la otra y
         // relanza el error, y serve() corta entonces la conexión de la app.

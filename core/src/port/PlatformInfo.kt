@@ -17,7 +17,4 @@ enum class PlatformKind(val displayName: String) {
 interface PlatformInfo {
     val kind: PlatformKind
     val osVersion: String
-
-    val isDesktop: Boolean
-        get() = kind == PlatformKind.WINDOWS || kind == PlatformKind.MACOS || kind == PlatformKind.LINUX
 }

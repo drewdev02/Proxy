@@ -271,13 +271,13 @@ class TunnelRunner(
         }
     }
 
-    /** Lo necesario para volver a abrir la VPN. */
     /** Apunta que [host] sale por el proxy en vez de por Otro País, para que la interfaz lo diga. */
     private fun noteViaProxy(host: String) = stateStore.update { state ->
         if (state !is TunnelState.Connected || state.vpnDown) return@update state
         state.copy(viaProxy = (state.viaProxy - host + host).takeLast(MAX_VIA_PROXY))
     }
 
+    /** Lo necesario para volver a abrir la VPN. */
     private class VpnRetry(val context: ExitContext, val start: CountryExitStart)
 
     /** Un intento de abrir la VPN: la sesión, o por qué no y si merece la pena reintentar. */
@@ -406,14 +406,10 @@ class TunnelRunner(
         const val TAG = "Tunnel"
         val LOOPBACK = Ipv4Route.parse("127.0.0.0/8")
         val LINK_LOCAL = Ipv4Route.parse("169.254.0.0/16")
-        const val REQUEUE_CAPACITY = 256
         const val MTU = 1500
 
         // Cuántos nombres que salen por el proxy en vez de por Otro País se recuerdan para mostrarlos.
         const val MAX_VIA_PROXY = 20
-
-        // Si el servidor VPN no empuja un DNS: una dirección pública, que de todos modos va por la VPN.
-        const val FALLBACK_DNS = "1.1.1.1"
 
         val TRAFFIC_INTERVAL = 1.seconds
         val VPN_RETRY_FIRST = 5.seconds
