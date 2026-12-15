@@ -26,7 +26,7 @@ import javax.swing.JFrame
  */
 
 /** Fondo de la app (el color `Canvas` del tema), para la ventana y la barra de título. */
-private val AppBackground = Color(0x0B, 0x0F, 0x17)
+private val AppBackground = Color(APP_BACKGROUND_RGB)
 
 /** Texto de la barra en Windows: el `TextPrimary` del tema. */
 private val TitleText = Color(0xDF, 0xE2, 0xEE)
