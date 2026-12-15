@@ -5,7 +5,6 @@ import kotlinx.coroutines.runBlocking
 import org.uci.proxy.core.fakes.RecordingLogger
 import org.uci.proxy.core.packet.Ipv4Route
 import org.uci.proxy.core.platform.CommandResult
-import org.uci.proxy.core.platform.CommandRunner
 import org.uci.proxy.core.platform.macos.MacNetwork
 import org.uci.proxy.core.platform.macos.MacNetworkException
 import org.uci.proxy.core.platform.macos.MacPlatformTunnel
@@ -20,6 +19,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.uci.proxy.core.fakes.ScriptedCommandRunner
 
 private const val ROUTE_GET_DEFAULT = """   route to: default
 destination: default
@@ -35,26 +35,14 @@ private const val REMOVE_RESOLVER = "scutil: remove State:/Network/Service/Proxy
  * Anota cada orden y responde con salidas enlatadas; [failOn] hace fallar la primera que lo contenga.
  * Las órdenes de scutil que llevan guion se anotan como "scutil: <guion en una línea>".
  */
-private class FakeRunner(var failOn: String? = null) : CommandRunner {
-    private val all = mutableListOf<String>()
-
-    override fun run(command: List<String>, input: String?): CommandResult {
-        val line = if (input == null) {
-            command.joinToString(" ")
-        } else {
-            "scutil: " + input.lines().filter { it.isNotBlank() && it != "quit" }.joinToString("; ")
-        }
-        all += line
-        return when {
-            failOn?.let { it in line } == true -> CommandResult(1, "route: writing to routing socket: Operation not permitted")
-            "get default" in line -> CommandResult(0, ROUTE_GET_DEFAULT)
-            else -> CommandResult(0, "")
-        }
-    }
-
-    /** Solo las órdenes que cambian algo. */
-    val changes: List<String> get() = all.filterNot { "get default" in it }
-}
+/** Las órdenes de macOS, con lo que `scutil` recibe por su entrada en lugar de la orden. */
+private fun fakeRunner() = ScriptedCommandRunner(
+    responses = mapOf("get default" to CommandResult(0, ROUTE_GET_DEFAULT)),
+    failure = CommandResult(1, "route: writing to routing socket: Operation not permitted"),
+    describe = { command, input ->
+        if (input == null) command.joinToString(" ") else "scutil: " + input.lines().filter { it.isNotBlank() && it != "quit" }.joinToString("; ")
+    },
+)
 
 private class FakeUtun : UtunHandle {
     override val name = "utun9"
@@ -74,7 +62,7 @@ private class FakeUtun : UtunHandle {
 }
 
 class MacNetworkTest {
-    private val runner = FakeRunner()
+    private val runner = fakeRunner()
     private val network = MacNetwork(runner)
 
     @Test
@@ -161,7 +149,7 @@ class MacNetworkTest {
 }
 
 class MacPlatformTunnelTest {
-    private val runner = FakeRunner()
+    private val runner = fakeRunner()
     private val utun = FakeUtun()
     private var openFails = false
 

@@ -5,7 +5,6 @@ import kotlinx.coroutines.runBlocking
 import org.uci.proxy.core.fakes.RecordingLogger
 import org.uci.proxy.core.packet.Ipv4Route
 import org.uci.proxy.core.platform.CommandResult
-import org.uci.proxy.core.platform.CommandRunner
 import org.uci.proxy.core.platform.PacketChannel
 import org.uci.proxy.core.platform.windows.WinNetwork
 import org.uci.proxy.core.platform.windows.WinPlatformTunnel
@@ -20,6 +19,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.uci.proxy.core.fakes.ScriptedCommandRunner
 
 private val ROUTE_PRINT = """
 ===========================================================================
@@ -40,22 +40,11 @@ Network Destination        Netmask          Gateway       Interface  Metric
 private const val FLUSH = "ipconfig /flushdns"
 
 /** Anota cada orden y responde con salidas enlatadas; [failOn] hace fallar la primera que lo contenga. */
-private class FakeRunner(var failOn: String? = null) : CommandRunner {
-    private val all = mutableListOf<String>()
-
-    override fun run(command: List<String>, input: String?): CommandResult {
-        val line = command.joinToString(" ")
-        all += line
-        return when {
-            failOn?.let { it in line } == true -> CommandResult(1, "The requested operation requires elevation.")
-            line.startsWith("route print") -> CommandResult(0, ROUTE_PRINT)
-            else -> CommandResult(0, "Ok.")
-        }
-    }
-
-    /** Solo las órdenes que cambian algo. */
-    val changes: List<String> get() = all.filterNot { it.startsWith("route print") }
-}
+private fun fakeRunner() = ScriptedCommandRunner(
+    responses = mapOf("route print" to CommandResult(0, ROUTE_PRINT)),
+    failure = CommandResult(1, "The requested operation requires elevation."),
+    otherwise = CommandResult(0, "Ok."),
+)
 
 private class FakeChannel : PacketChannel {
     val written = mutableListOf<ByteArray>()
@@ -74,7 +63,7 @@ private class FakeChannel : PacketChannel {
 }
 
 class WinNetworkTest {
-    private val runner = FakeRunner()
+    private val runner = fakeRunner()
     private val network = WinNetwork(runner)
 
     @Test
@@ -160,7 +149,7 @@ class WinNetworkTest {
 }
 
 class WinPlatformTunnelTest {
-    private val runner = FakeRunner()
+    private val runner = fakeRunner()
     private val channel = FakeChannel()
     private var openFails = false
 
