@@ -1,5 +1,7 @@
 package org.uci.proxy.core.fakes
 
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.channels.Channel
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
@@ -57,12 +59,21 @@ class FakeProxyConnector(
     override val protocol: ProxyProtocol = ProxyProtocol.HTTP,
     private val answer: suspend (ProxyTarget) -> ProxyConnectResult,
 ) : ProxyConnector {
-    val targets = mutableListOf<ProxyTarget>()
-    val passwords = mutableListOf<String>()
+    private val lock = SynchronizedObject()
+    private val seenTargets = mutableListOf<ProxyTarget>()
+    private val seenPasswords = mutableListOf<String>()
+
+    /** Los destinos pedidos hasta ahora, en orden. Los relés conectan desde varias corrutinas a la vez. */
+    val targets: List<ProxyTarget> get() = synchronized(lock) { seenTargets.toList() }
+
+    /** Las contraseñas con que se pidió cada destino. */
+    val passwords: List<String> get() = synchronized(lock) { seenPasswords.toList() }
 
     override suspend fun connect(profile: ProxyProfile, password: String, target: ProxyTarget): ProxyConnectResult {
-        targets += target
-        passwords += password
+        synchronized(lock) {
+            seenTargets += target
+            seenPasswords += password
+        }
         return answer(target)
     }
 
