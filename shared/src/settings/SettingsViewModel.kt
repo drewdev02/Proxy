@@ -20,7 +20,6 @@ import org.uci.proxy.core.port.ProfileRepository
 import org.uci.proxy.core.port.SettingsRepository
 import org.uci.proxy.core.port.TunnelMonitor
 import org.uci.proxy.core.port.classifyNetworkError
-import org.uci.proxy.core.port.gate
 import org.uci.proxy.core.port.profileIdOrNull
 import org.uci.proxy.core.proxy.NameServiceTestResult
 import org.uci.proxy.core.proxy.NameServiceTester
@@ -134,7 +133,9 @@ class SettingsViewModel(
             val outcome = catchingFailures(
                 onFailure = { e -> ServiceTestUi.Done(NameServiceTestResult.Unreachable(classifyNetworkError(e), e.message.orEmpty())) },
             ) {
-                localNetworkPermission.gate<ServiceTestUi>(denied = ServiceTestUi.LocalNetworkDenied) {
+                if (!localNetworkPermission.request()) {
+                    ServiceTestUi.LocalNetworkDenied
+                } else {
                     val result = tester.test(service, profile, profiles.password(profile.id))
                     // Lo que dice el proxy sobre el nombre vale como dato del servicio; un fallo de red o de credenciales, no.
                     when (result) {

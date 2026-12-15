@@ -22,7 +22,6 @@ import org.uci.proxy.core.port.LocalNetworkPermission
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.ProfileRepository
 import org.uci.proxy.core.port.SettingsRepository
-import org.uci.proxy.core.port.gate
 import org.uci.proxy.core.profile.ProfileDraft
 import org.uci.proxy.core.profile.ProfileField
 import org.uci.proxy.core.profile.ProfileValidation
@@ -167,7 +166,9 @@ class ProfileEditorViewModel(
         val profile = (validation as ProfileValidation.Valid).profile
         updateTailscale(null) { it.copy(search = ExitNodeSearch.Running) }
         viewModelScope.launch {
-            val outcome = localNetworkPermission.gate<ExitNodeSearch>(denied = ExitNodeSearch.Failed(Res.string.error_tunnel_local_network_denied)) {
+            val outcome = if (!localNetworkPermission.request()) {
+                ExitNodeSearch.Failed(Res.string.error_tunnel_local_network_denied)
+            } else {
                 val listing = guarded("buscar los nodos de salida") {
                     catalog.listTailscaleExitNodes(
                         proxy = profile,
@@ -260,8 +261,10 @@ class ProfileEditorViewModel(
             is ProfileValidation.Valid -> {
                 state.update { it.copy(errors = emptySet(), test = ProxyTestUiState.Running) }
                 viewModelScope.launch {
-                    val outcome = localNetworkPermission.gate<ProxyTestUiState>(denied = ProxyTestUiState.LocalNetworkDenied) {
+                    val outcome = if (localNetworkPermission.request()) {
                         ProxyTestUiState.Finished(proxyTester.test(validation.profile, current.password))
+                    } else {
+                        ProxyTestUiState.LocalNetworkDenied
                     }
                     // Si el formulario cambió mientras tanto, este resultado ya no le corresponde.
                     state.update { if (it.test == ProxyTestUiState.Running) it.copy(test = outcome) else it }

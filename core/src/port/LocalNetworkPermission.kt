@@ -16,6 +16,3 @@ fun interface LocalNetworkPermission {
         val Granted = LocalNetworkPermission { true }
     }
 }
-
-/** Pide el permiso y, si se concede, hace [block]; si no, devuelve [denied] sin hacerlo. */
-suspend inline fun <T> LocalNetworkPermission.gate(denied: T, block: () -> T): T = if (request()) block() else denied
