@@ -75,14 +75,9 @@ internal fun SettingsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val language by languageSetting.language.collectAsStateWithLifecycle()
-
-    SettingsScreen(
-        settings = state.settings,
-        statuses = state.statuses,
-        tests = state.tests,
-        language = language,
-        nowMillis = state.nowMillis,
-        actions = SettingsActions(
+    // Una vez, no en cada emisión del estado: así lo que las recibe no se recompone por ellas.
+    val actions = remember(viewModel, languageSetting, onBack, developerMode) {
+        SettingsActions(
             onBack = onBack,
             onAnswerConnectivityChecksChange = viewModel::setAnswerConnectivityChecks,
             onIntranetDirectChange = viewModel::setIntranetDirect,
@@ -101,7 +96,16 @@ internal fun SettingsScreen(
             onQuotaVerifyCertificateChange = viewModel::setQuotaVerifyCertificate,
             onQuotaServiceUrlChange = if (developerMode) viewModel::setQuotaServiceUrl else null,
             onLanguageChange = languageSetting::set,
-        ),
+        )
+    }
+
+    SettingsScreen(
+        settings = state.settings,
+        statuses = state.statuses,
+        tests = state.tests,
+        language = language,
+        nowMillis = state.nowMillis,
+        actions = actions,
     )
 }
 

@@ -38,8 +38,8 @@ private fun viaProxyMessage(hosts: List<String>): String {
 }
 
 @Composable
-internal fun StatusAlerts(state: ConnectionUiState, actions: ConnectionActions, onEdit: () -> Unit) {
-    if (state.quota.paused && state.tunnel !is TunnelState.Connected) {
+internal fun StatusAlerts(quotaPaused: Boolean, tunnelState: TunnelState, actions: ConnectionActions, onEdit: () -> Unit) {
+    if (quotaPaused && tunnelState !is TunnelState.Connected) {
         UciInlineAlert(
             stringResource(Res.string.connection_quota_paused_message, QuotaSettings.PAUSE_THRESHOLD, QuotaSettings.RESUME_THRESHOLD),
             title = stringResource(Res.string.connection_quota_paused_title),
@@ -47,7 +47,7 @@ internal fun StatusAlerts(state: ConnectionUiState, actions: ConnectionActions, 
             action = { UciButton(stringResource(Res.string.connection_connect_anyway), actions.onConnect, variant = UciButtonVariant.Text) },
         )
     }
-    when (val tunnel = state.tunnel) {
+    when (val tunnel = tunnelState) {
         is TunnelState.Failed -> Column {
             UciInlineAlert(
                 tunnel.failure.reasonText(),

@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.uci.proxy.core.port.TunnelState
@@ -28,15 +29,22 @@ import org.uci.proxy.ui.components.UciPowerButton
 import org.uci.proxy.ui.components.UciPowerState
 
 @Composable
-internal fun PowerArea(state: ConnectionUiState, actions: ConnectionActions) {
-    if (!state.tunnelAvailable) {
+internal fun PowerArea(
+    tunnelAvailable: Boolean,
+    tunnel: TunnelState,
+    /** El proxy del perfil, para decir a dónde se está conectando. */
+    host: String,
+    connectedSince: TimeMark?,
+    actions: ConnectionActions,
+) {
+    if (!tunnelAvailable) {
         UciInlineAlert(
             stringResource(Res.string.connection_unavailable_message),
             title = stringResource(Res.string.connection_unavailable_title),
         )
         return
     }
-    val (powerState, label) = when (state.tunnel) {
+    val (powerState, label) = when (tunnel) {
         TunnelState.Disconnected -> UciPowerState.Idle to Res.string.connection_power_connect
         is TunnelState.Connecting -> UciPowerState.Connecting to Res.string.connection_power_connecting
         is TunnelState.Connected -> UciPowerState.Connected to Res.string.connection_power_connected
@@ -47,24 +55,24 @@ internal fun PowerArea(state: ConnectionUiState, actions: ConnectionActions) {
             state = powerState,
             label = stringResource(label),
             onClick = {
-                when (state.tunnel) {
+                when (tunnel) {
                     is TunnelState.Connected, is TunnelState.Connecting -> actions.onDisconnect()
                     else -> actions.onConnect()
                 }
             },
         )
-        StatusLine(state)
+        StatusLine(tunnel, host, connectedSince)
     }
 }
 
 @Composable
-private fun StatusLine(state: ConnectionUiState) {
-    val text = when (state.tunnel) {
+private fun StatusLine(tunnel: TunnelState, host: String, connectedSince: TimeMark?) {
+    val text = when (tunnel) {
         TunnelState.Disconnected -> stringResource(Res.string.connection_status_disconnected)
-        is TunnelState.Connecting -> stringResource(Res.string.connection_status_connecting, state.activeProfile?.host.orEmpty())
+        is TunnelState.Connecting -> stringResource(Res.string.connection_status_connecting, host)
         is TunnelState.Connected -> {
             // Si la VPN está caída lo explica el aviso de debajo; aquí no se repite.
-            val since = state.connectedSince
+            val since = connectedSince
             if (since == null) {
                 stringResource(Res.string.connection_status_connected)
             } else {

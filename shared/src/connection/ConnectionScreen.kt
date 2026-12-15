@@ -78,18 +78,17 @@ internal fun ConnectionScreen(
     systemSettings: SystemSettings = koinInject(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ConnectionScreen(
-        state = state,
-        wide = wide,
-        actions = ConnectionActions(
+    // Una vez, no en cada emisión del estado (el tráfico en vivo emite cada segundo).
+    val actions = remember(viewModel, systemSettings) {
+        ConnectionActions(
             onConnect = viewModel::connect,
             onDisconnect = viewModel::disconnect,
             onSelectProfile = viewModel::selectProfile,
             onTestProxy = viewModel::testProxy,
             systemSettings = systemSettings,
-        ),
-        navigation = navigation,
-    )
+        )
+    }
+    ConnectionScreen(state = state, wide = wide, actions = actions, navigation = navigation)
 }
 
 /** Las acciones sobre el túnel y el perfil. */
@@ -124,7 +123,7 @@ internal fun ConnectionScreen(
             // La barra inferior o lateral ya se ocupa de su borde: aquí solo arriba y a los lados.
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
     ) {
-        Header(state, navigation.onOpenUsage, Modifier.padding(horizontal = margin, vertical = spacing.md))
+        Header(state.tunnelAvailable, state.tunnel, navigation.onOpenUsage, Modifier.padding(horizontal = margin, vertical = spacing.md))
 
         val profile = state.activeProfile
         if (profile == null) {
@@ -139,13 +138,21 @@ internal fun ConnectionScreen(
         }
 
         val main: @Composable ColumnScope.() -> Unit = {
-            ActiveProfileCard(state, profile, onChange = { choosingProfile = true }, onEdit = { navigation.onEditProfile(profile.id) })
-            PowerArea(state, actions)
-            StatusAlerts(state, actions, onEdit = { navigation.onEditProfile(profile.id) })
+            ActiveProfileCard(
+                profile = profile,
+                connected = state.tunnel is TunnelState.Connected,
+                canSwitch = state.profiles.size > 1,
+                canChangeProfile = state.canChangeProfile,
+                quota = state.quota.quota?.takeIf { state.quota.enabled && state.quota.profileId == profile.id },
+                onChange = { choosingProfile = true },
+                onEdit = { navigation.onEditProfile(profile.id) },
+            )
+            PowerArea(state.tunnelAvailable, state.tunnel, profile.host, state.connectedSince, actions)
+            StatusAlerts(state.quota.paused, state.tunnel, actions, onEdit = { navigation.onEditProfile(profile.id) })
             if (state.tunnel is TunnelState.Connected) LiveTrafficSection(state.traffic, navigation.onOpenUsage)
         }
         val details: @Composable ColumnScope.() -> Unit = {
-            ProxyCheckCard(state, actions.onTestProxy)
+            ProxyCheckCard(state.check, actions.onTestProxy)
             RoutingCard(state.routing, onEdit = { navigation.onEditProfile(profile.id) })
             RecentActivity(state.recentActivity, navigation.onOpenLogs)
         }
@@ -170,13 +177,13 @@ internal fun ConnectionScreen(
 }
 
 @Composable
-private fun Header(state: ConnectionUiState, onOpenUsage: () -> Unit, modifier: Modifier) {
+private fun Header(tunnelAvailable: Boolean, tunnelState: TunnelState, onOpenUsage: () -> Unit, modifier: Modifier) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("ProxyUCI", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f).semantics { heading() })
         // El consumo guardado se puede ver también sin conexión.
-        if (state.tunnelAvailable) UciIconButton(UciIcons.BarChart, stringResource(Res.string.connection_open_usage), onOpenUsage, bordered = false)
-        if (state.tunnelAvailable) {
-            val (text, tone) = when (val tunnel = state.tunnel) {
+        if (tunnelAvailable) UciIconButton(UciIcons.BarChart, stringResource(Res.string.connection_open_usage), onOpenUsage, bordered = false)
+        if (tunnelAvailable) {
+            val (text, tone) = when (val tunnel = tunnelState) {
                 TunnelState.Disconnected -> Res.string.connection_pill_disconnected to UciTone.Neutral
                 is TunnelState.Connecting -> Res.string.connection_pill_connecting to UciTone.Active
                 is TunnelState.Connected -> when {

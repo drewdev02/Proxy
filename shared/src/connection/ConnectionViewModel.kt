@@ -88,7 +88,8 @@ data class ConnectionUiState(
     val canChangeProfile: Boolean
         get() = TunnelShortcuts.canChangeProfile(tunnel)
 
-    val routing: RoutingSummary? get() = activeProfile?.routingSummary()
+    /** Cómo sale el tráfico del perfil activo; se cuenta una vez por estado, no en cada lectura. */
+    val routing: RoutingSummary? = activeProfile?.routingSummary()
 }
 
 /**

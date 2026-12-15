@@ -103,6 +103,12 @@ fun LogsScreen(
 ) {
     var confirmingClear by remember { mutableStateOf(false) }
     val spacing = ProxyUciTheme.spacing
+    // Una vez para toda la lista, no por fila. LocalClipboard (con ClipEntry) no tiene un constructor común a todas las
+    // plataformas; el gestor clásico sí.
+    @Suppress("DEPRECATION")
+    val clipboard = LocalClipboardManager.current
+    val copyLineLabel = stringResource(Res.string.ui_menu_copy_line)
+    val copyLine: (LogEntry) -> Unit = remember(clipboard) { { entry -> clipboard.setText(AnnotatedString(entry.toLine())) } }
 
     // Mientras no esté en pausa, cada mensaje nuevo desplaza la lista hasta el final. No basta con cuántos hay: con el
     // búfer lleno, cada mensaje nuevo saca al más viejo y el tamaño no cambia, así que cuenta también el último. El tamaño
@@ -162,7 +168,7 @@ fun LogsScreen(
                             ) {
                                 itemsIndexed(state.entries, key = { _, entry -> entry.id }) { index, entry ->
                                     if (index > 0) UciDivider(Modifier.padding(horizontal = spacing.md))
-                                    LogRow(entry)
+                                    LogRow(entry, copyLineLabel, copyLine)
                                 }
                             }
                         }
@@ -202,12 +208,8 @@ private fun summary(state: LogsUiState): String {
 
 /** Una línea del registro: nivel, hora, origen y mensaje. */
 @Composable
-private fun LogRow(entry: LogEntry) {
-    // LocalClipboard (con ClipEntry) no tiene un constructor común a todas las plataformas; el gestor clásico sí.
-    @Suppress("DEPRECATION")
-    val clipboard = LocalClipboardManager.current
-    val copy = UciMenuAction(stringResource(Res.string.ui_menu_copy_line), { clipboard.setText(AnnotatedString(entry.toLine())) })
-    UciContextMenuArea(listOf(copy)) { LogRowContent(entry) }
+private fun LogRow(entry: LogEntry, copyLabel: String, onCopy: (LogEntry) -> Unit) {
+    UciContextMenuArea(listOf(UciMenuAction(copyLabel, { onCopy(entry) }))) { LogRowContent(entry) }
 }
 
 @Composable

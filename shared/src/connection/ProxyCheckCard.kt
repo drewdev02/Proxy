@@ -22,8 +22,7 @@ import org.uci.proxy.ui.components.UciTone
 import org.uci.proxy.ui.icons.UciIcons
 
 @Composable
-internal fun ProxyCheckCard(state: ConnectionUiState, onTest: () -> Unit) {
-    val check = state.check
+internal fun ProxyCheckCard(check: ProxyCheck, onTest: () -> Unit) {
     UciSectionCard(
         title = stringResource(Res.string.connection_check_title),
         subtitle = stringResource(Res.string.connection_check_subtitle),

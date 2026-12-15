@@ -16,7 +16,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.uci.proxy.common.code
 import org.uci.proxy.common.percentText
 import org.uci.proxy.core.model.ProxyProfile
-import org.uci.proxy.core.port.TunnelState
+import org.uci.proxy.core.model.UciQuota
 import org.uci.proxy.core.port.code
 import org.uci.proxy.core.quota.wholePercent
 import org.uci.proxy.logs.tone
@@ -34,8 +34,18 @@ import org.uci.proxy.ui.components.UciTone
 import org.uci.proxy.ui.icons.UciIcons
 
 @Composable
-internal fun ActiveProfileCard(state: ConnectionUiState, profile: ProxyProfile, onChange: () -> Unit, onEdit: () -> Unit) {
-    val connected = state.tunnel is TunnelState.Connected
+internal fun ActiveProfileCard(
+    profile: ProxyProfile,
+    connected: Boolean,
+    /** Hay más de un perfil: se ofrece cambiar. */
+    canSwitch: Boolean,
+    /** Con el túnel ocupado no se cambia de perfil: primero hay que desconectar. */
+    canChangeProfile: Boolean,
+    /** La cuota de la UCI de este perfil, si la consulta y ya se sabe. */
+    quota: UciQuota?,
+    onChange: () -> Unit,
+    onEdit: () -> Unit,
+) {
     // Toda la tarjeta abre el editor del perfil: así la dirección tiene sitio y no se corta en móvil.
     UciCard(Modifier.fillMaxWidth(), tone = if (connected) UciTone.Success else UciTone.Neutral, onClick = onEdit) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -51,20 +61,19 @@ internal fun ActiveProfileCard(state: ConnectionUiState, profile: ProxyProfile, 
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (state.profiles.size > 1) {
+            if (canSwitch) {
                 UciIconButton(
                     UciIcons.Swap,
-                    stringResource(if (state.canChangeProfile) Res.string.connection_change_profile else Res.string.connection_change_profile_disconnect),
+                    stringResource(if (canChangeProfile) Res.string.connection_change_profile else Res.string.connection_change_profile_disconnect),
                     onChange,
-                    enabled = state.canChangeProfile,
+                    enabled = canChangeProfile,
                 )
             }
         }
         // Las etiquetas saltan de línea si no caben (perfil con Otro País, reglas y cuota en un móvil estrecho).
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ProfileTags(profile)
-            // La cuota de la UCI, si este perfil la consulta y ya se sabe.
-            state.quota.quota?.takeIf { state.quota.enabled && state.quota.profileId == profile.id }?.let { quota ->
+            quota?.let { quota ->
                 UciStatusPill(stringResource(Res.string.connection_pill_quota, percentText(quota.wholePercent)), tone = quota.tone)
             }
         }
