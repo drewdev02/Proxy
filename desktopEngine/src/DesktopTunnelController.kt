@@ -1,9 +1,12 @@
 package org.uci.proxy.desktop
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -117,9 +120,13 @@ class DesktopTunnelController(
                 CountryExitStart(exit, secrets, stateDirectories.forProfile(profileId))
             }
             val start = EngineStart(profile, profiles.password(profileId), settings.settings.value, vpn)
+            // Un close() mientras se leía la contraseña: no se empieza nada.
+            if (!scope.isActive) return
             mutableState.value = TunnelState.Connecting(profileId)
             stopRequested = false
-            session = scope.launch { runSession(profileId, start) }
+            // ATOMIC: aunque un close() cancele el scope justo ahora, la sesión arranca y su finally deja el estado en
+            // Disconnected en vez de quedarse en Connecting.
+            session = scope.launch(start = CoroutineStart.ATOMIC) { runSession(profileId, start) }
         }
     }
 
@@ -162,6 +169,8 @@ class DesktopTunnelController(
         val tokenFile = PrivateFile.createTemp("proxyuci-", ".token")
         var engine: EngineProcess? = null
         try {
+            // Cancelada antes de empezar (un close() mientras se conectaba): no se lanza el motor.
+            currentCoroutineContext().ensureActive()
             Files.writeString(tokenFile, token)
             ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
                 serverSocket = server
