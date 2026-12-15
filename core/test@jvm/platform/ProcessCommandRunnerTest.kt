@@ -33,4 +33,29 @@ class ProcessCommandRunnerTest {
         assertTrue(result.output.startsWith("tiempo agotado"), result.output)
         assertTrue(started.elapsedNow() < 5.seconds, "tardó ${started.elapsedNow()}")
     }
+
+    @Test
+    fun `a large input that the command never reads does not hold back the time limit`() {
+        if (onWindows) return
+        val started = TimeSource.Monotonic.markNow()
+
+        // Mucho más de lo que cabe en la tubería: escribirla se bloquea hasta que la orden lea, y esta no lee.
+        val result = ProcessCommandRunner(timeout = 300.milliseconds).run(listOf("sleep", "30"), "x".repeat(1 shl 20))
+
+        assertEquals(-1, result.exitCode)
+        assertTrue(started.elapsedNow() < 5.seconds, "tardó ${started.elapsedNow()}")
+    }
+
+    @Test
+    fun `a background process that keeps the output open does not hold back a command that finished`() {
+        if (onWindows) return
+        val started = TimeSource.Monotonic.markNow()
+
+        // El nieto hereda la salida y sigue vivo cuando la orden ya terminó.
+        val result = ProcessCommandRunner().run(listOf("sh", "-c", "echo listo; sleep 30 &"), null)
+
+        assertEquals(0, result.exitCode)
+        assertEquals("listo\n", result.output)
+        assertTrue(started.elapsedNow() < 5.seconds, "tardó ${started.elapsedNow()}")
+    }
 }
