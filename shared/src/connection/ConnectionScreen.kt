@@ -32,6 +32,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.uci.proxy.common.SystemSettings
 import org.uci.proxy.common.action
 import org.uci.proxy.common.message
+import org.uci.proxy.common.tone
 import org.uci.proxy.core.model.CountryExit
 import org.uci.proxy.core.model.LogEntry
 import org.uci.proxy.core.model.LogLevel
@@ -45,7 +46,6 @@ import org.uci.proxy.core.port.TunnelFailure
 import org.uci.proxy.core.port.TunnelState
 import org.uci.proxy.core.proxy.ProxyTestResult
 import org.uci.proxy.logs.tone
-import org.uci.proxy.common.tone
 import org.uci.proxy.quota.tone
 import org.uci.proxy.resources.*
 import org.uci.proxy.resources.Res

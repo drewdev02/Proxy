@@ -15,13 +15,13 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.uci.proxy.common.code
 import org.uci.proxy.common.percentText
+import org.uci.proxy.common.tone
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.UciQuota
 import org.uci.proxy.core.port.code
 import org.uci.proxy.core.quota.wholePercent
 import org.uci.proxy.logs.tone
 import org.uci.proxy.profile.ProfileTags
-import org.uci.proxy.common.tone
 import org.uci.proxy.quota.tone
 import org.uci.proxy.resources.*
 import org.uci.proxy.resources.Res

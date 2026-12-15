@@ -1,5 +1,8 @@
 package org.uci.proxy
 
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sun.jna.Library
@@ -8,9 +11,6 @@ import com.sun.jna.platform.win32.WinDef
 import com.sun.jna.ptr.IntByReference
 import org.slf4j.LoggerFactory
 import org.uci.proxy.core.port.PlatformKind
-import androidx.compose.ui.graphics.painter.BitmapPainter
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.toComposeImageBitmap
 import java.awt.Color
 import java.awt.Taskbar
 import java.awt.image.BufferedImage

@@ -11,19 +11,19 @@ import org.uci.proxy.common.SystemSettingsPage
 import org.uci.proxy.common.action
 import org.uci.proxy.common.code
 import org.uci.proxy.common.reasonText
+import org.uci.proxy.common.tone
+import org.uci.proxy.core.model.QuotaSettings
 import org.uci.proxy.core.port.ProxyProblem
 import org.uci.proxy.core.port.TunnelState
-import org.uci.proxy.core.model.QuotaSettings
+import org.uci.proxy.core.port.code
 import org.uci.proxy.logs.tone
-import org.uci.proxy.common.tone
 import org.uci.proxy.quota.tone
-import org.uci.proxy.resources.Res
 import org.uci.proxy.resources.*
+import org.uci.proxy.resources.Res
 import org.uci.proxy.ui.components.UciButton
 import org.uci.proxy.ui.components.UciButtonVariant
 import org.uci.proxy.ui.components.UciInlineAlert
 import org.uci.proxy.ui.components.UciTone
-import org.uci.proxy.core.port.code
 
 /** «El DNS de Otro País no resolvió a.com, b.com y 3 más: …», con los primeros nombres y cuántos quedan. */
 @Composable

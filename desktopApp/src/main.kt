@@ -8,6 +8,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -18,34 +26,26 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.isTraySupported
 import androidx.compose.ui.window.rememberWindowState
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.debounce
 import org.uci.proxy.connection.TunnelShortcuts
-import org.uci.proxy.core.port.KeyValueStore
-import org.uci.proxy.desktop.EngineArguments
-import org.uci.proxy.core.platform.JvmPlatformInfo
 import org.uci.proxy.core.platform.JvmAppDirectories
+import org.uci.proxy.core.platform.JvmPlatformInfo
+import org.uci.proxy.core.port.KeyValueStore
 import org.uci.proxy.core.port.PlatformKind
+import org.uci.proxy.desktop.EngineArguments
 import org.uci.proxy.di.initKoin
 import org.uci.proxy.i18n.AppLanguageEnvironment
 import org.uci.proxy.i18n.AppLanguageSetting
 import org.uci.proxy.navigation.AppCommand
 import org.uci.proxy.navigation.SidebarSettings
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isAltPressed
-import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.isMetaPressed
-import androidx.compose.ui.input.key.isShiftPressed
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.type
 import java.awt.Dimension
 import java.nio.file.Files
 import kotlin.io.path.Path
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.delay
 
 private val WINDOW_SAVE_DELAY = 500.milliseconds
 private val TEST_NOTIFICATION_DELAY = 3.seconds

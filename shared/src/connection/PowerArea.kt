@@ -15,18 +15,18 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeMark
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
-import org.uci.proxy.core.port.TunnelState
 import org.uci.proxy.common.label
-import org.uci.proxy.resources.Res
+import org.uci.proxy.core.port.TunnelState
 import org.uci.proxy.resources.*
+import org.uci.proxy.resources.Res
 import org.uci.proxy.theme.ProxyUciTheme
 import org.uci.proxy.ui.components.UciInlineAlert
 import org.uci.proxy.ui.components.UciPowerButton
 import org.uci.proxy.ui.components.UciPowerState
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
 
 @Composable
 internal fun PowerArea(

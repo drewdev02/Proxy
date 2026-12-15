@@ -5,25 +5,25 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.window.ApplicationScope
-import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.Notification
+import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.rememberTrayState
-import androidx.compose.runtime.mutableStateOf
-import org.uci.proxy.common.reasonForNotification
-import org.uci.proxy.core.port.PlatformKind
-import org.uci.proxy.core.port.TunnelState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import org.uci.proxy.common.reasonForNotification
 import org.uci.proxy.connection.TunnelShortcuts
-import org.uci.proxy.resources.Res
+import org.uci.proxy.core.port.PlatformKind
+import org.uci.proxy.core.port.TunnelState
 import org.uci.proxy.resources.*
+import org.uci.proxy.resources.Res
 import kotlin.time.Duration.Companion.milliseconds
 
 /** Cada cuánto cambia de fotograma el icono mientras conecta. */

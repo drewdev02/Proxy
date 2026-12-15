@@ -16,8 +16,8 @@ import org.uci.proxy.core.port.isIdle
 import org.uci.proxy.navigation.AppCommand
 import org.uci.proxy.navigation.SidebarMode
 import org.uci.proxy.navigation.SidebarState
-import org.uci.proxy.resources.Res
 import org.uci.proxy.resources.*
+import org.uci.proxy.resources.Res
 import java.awt.Desktop
 import java.awt.desktop.AppReopenedListener
 import java.net.URI

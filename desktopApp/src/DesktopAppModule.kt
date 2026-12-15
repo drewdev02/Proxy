@@ -5,19 +5,19 @@ import org.koin.core.module.dsl.onClose
 import org.koin.core.module.dsl.withOptions
 import org.koin.dsl.bind
 import org.koin.dsl.binds
-import org.uci.proxy.core.port.QuotaNotifier
-import org.uci.proxy.resources.Res
-import org.uci.proxy.resources.connection_admin_prompt
 import org.koin.dsl.module
+import org.uci.proxy.core.port.NameServiceStatusRepository
+import org.uci.proxy.core.port.PlatformInfo
+import org.uci.proxy.core.port.PlatformKind
+import org.uci.proxy.core.port.QuotaNotifier
+import org.uci.proxy.core.port.TunnelControl
+import org.uci.proxy.core.port.TunnelMonitor
 import org.uci.proxy.desktop.DesktopTunnelController
 import org.uci.proxy.desktop.EngineLauncher
 import org.uci.proxy.desktop.MacElevatedEngineLauncher
 import org.uci.proxy.desktop.WindowsElevatedEngineLauncher
-import org.uci.proxy.core.port.PlatformInfo
-import org.uci.proxy.core.port.PlatformKind
-import org.uci.proxy.core.port.TunnelControl
-import org.uci.proxy.core.port.TunnelMonitor
-import org.uci.proxy.core.port.NameServiceStatusRepository
+import org.uci.proxy.resources.Res
+import org.uci.proxy.resources.connection_admin_prompt
 
 /** Clase principal del programa: el motor es este mismo programa relanzado con privilegios. */
 internal const val MAIN_CLASS = "org.uci.proxy.MainKt"
