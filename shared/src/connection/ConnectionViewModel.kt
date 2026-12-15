@@ -22,6 +22,7 @@ import org.uci.proxy.core.port.LocalNetworkPermission
 import org.uci.proxy.core.port.ProfileRepository
 import org.uci.proxy.core.port.TunnelMonitor
 import org.uci.proxy.core.port.TunnelState
+import org.uci.proxy.core.port.gate
 import org.uci.proxy.core.proxy.ProxyTestResult
 import org.uci.proxy.core.proxy.ProxyTester
 import org.uci.proxy.core.quota.QuotaStatus
@@ -202,9 +203,7 @@ class ConnectionViewModel(
         if (check.value == ProxyCheck.Running) return
         check.value = ProxyCheck.Running
         viewModelScope.launch {
-            val outcome = if (!localNetworkPermission.request()) {
-                ProxyCheck.LocalNetworkDenied
-            } else {
+            val outcome = localNetworkPermission.gate<ProxyCheck>(denied = ProxyCheck.LocalNetworkDenied) {
                 val password = profiles.password(profile.id)
                 val (result, took) = timeSource.measureTimedValue { proxyTester.test(profile, password) }
                 ProxyCheck.Finished(result, took.inWholeMilliseconds)

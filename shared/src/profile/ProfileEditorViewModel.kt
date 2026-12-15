@@ -8,29 +8,30 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.uci.proxy.common.classifyStorageError
 import org.uci.proxy.common.exitSearchReason
+import org.uci.proxy.core.common.IdGenerator
+import org.uci.proxy.core.model.AppSettings
 import org.uci.proxy.core.model.CountryEngineKind
 import org.uci.proxy.core.model.CountryExitSecrets
+import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.model.RoutingRules
 import org.uci.proxy.core.port.LocalNetworkPermission
-import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.port.Logger
-import org.uci.proxy.core.common.IdGenerator
+import org.uci.proxy.core.port.ProfileRepository
+import org.uci.proxy.core.port.SettingsRepository
+import org.uci.proxy.core.port.gate
 import org.uci.proxy.core.profile.ProfileDraft
 import org.uci.proxy.core.profile.ProfileField
-import org.uci.proxy.core.port.ProfileRepository
 import org.uci.proxy.core.profile.ProfileValidation
 import org.uci.proxy.core.profile.ProfileValidator
 import org.uci.proxy.core.proxy.ProxyTester
-import org.uci.proxy.core.model.AppSettings
-import org.uci.proxy.core.port.SettingsRepository
 import org.uci.proxy.core.vpn.CountryEngineCatalog
 import org.uci.proxy.core.vpn.tailscale.ExitNodeListing
 import org.uci.proxy.resources.*
 import org.uci.proxy.resources.Res
-import org.uci.proxy.common.classifyStorageError
 
 class ProfileEditorViewModel(
     private val repository: ProfileRepository,
@@ -166,9 +167,7 @@ class ProfileEditorViewModel(
         val profile = (validation as ProfileValidation.Valid).profile
         updateTailscale(null) { it.copy(search = ExitNodeSearch.Running) }
         viewModelScope.launch {
-            val outcome = if (!localNetworkPermission.request()) {
-                ExitNodeSearch.Failed(Res.string.error_tunnel_local_network_denied)
-            } else {
+            val outcome = localNetworkPermission.gate<ExitNodeSearch>(denied = ExitNodeSearch.Failed(Res.string.error_tunnel_local_network_denied)) {
                 val listing = guarded("buscar los nodos de salida") {
                     catalog.listTailscaleExitNodes(
                         proxy = profile,
@@ -261,10 +260,8 @@ class ProfileEditorViewModel(
             is ProfileValidation.Valid -> {
                 state.update { it.copy(errors = emptySet(), test = ProxyTestUiState.Running) }
                 viewModelScope.launch {
-                    val outcome = if (localNetworkPermission.request()) {
+                    val outcome = localNetworkPermission.gate<ProxyTestUiState>(denied = ProxyTestUiState.LocalNetworkDenied) {
                         ProxyTestUiState.Finished(proxyTester.test(validation.profile, current.password))
-                    } else {
-                        ProxyTestUiState.LocalNetworkDenied
                     }
                     // Si el formulario cambió mientras tanto, este resultado ya no le corresponde.
                     state.update { if (it.test == ProxyTestUiState.Running) it.copy(test = outcome) else it }

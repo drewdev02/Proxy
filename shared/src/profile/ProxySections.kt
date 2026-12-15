@@ -1,7 +1,6 @@
 package org.uci.proxy.profile
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
@@ -11,29 +10,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import org.jetbrains.compose.resources.stringResource
-import org.uci.proxy.common.LocalNetworkDeniedForTest
-import org.uci.proxy.common.message
+import org.uci.proxy.common.LocalNetworkDeniedAlert
+import org.uci.proxy.common.ProxyTestOutcome
 import org.uci.proxy.core.model.ProxyProtocol
 import org.uci.proxy.core.profile.ProfileDraft
 import org.uci.proxy.core.profile.ProfileField
-import org.uci.proxy.core.proxy.ProxyTestResult
 import org.uci.proxy.resources.*
 import org.uci.proxy.resources.Res
 import org.uci.proxy.theme.ProxyUciTheme
 import org.uci.proxy.ui.components.UciButton
 import org.uci.proxy.ui.components.UciButtonVariant
 import org.uci.proxy.ui.components.UciDivider
-import org.uci.proxy.ui.components.UciInlineAlert
 import org.uci.proxy.ui.components.UciPasswordField
 import org.uci.proxy.ui.components.UciSectionCard
 import org.uci.proxy.ui.components.UciSegmentedControl
 import org.uci.proxy.ui.components.UciSwitchRow
 import org.uci.proxy.ui.components.UciTextField
-import org.uci.proxy.ui.components.UciTone
 import org.uci.proxy.ui.icons.UciIcons
-import org.uci.proxy.common.FailureDetails
-import org.uci.proxy.common.code
-import org.uci.proxy.common.technicalDetail
 
 @Composable
 internal fun ServerSection(state: ProfileEditorUiState, onDraftChange: (ProfileDraft) -> Unit) {
@@ -120,18 +113,8 @@ internal fun AuthSection(
         )
         when (val test = state.test) {
             ProxyTestUiState.Idle, ProxyTestUiState.Running -> Unit
-            ProxyTestUiState.LocalNetworkDenied -> UciInlineAlert(stringResource(LocalNetworkDeniedForTest), tone = UciTone.Warning)
-            is ProxyTestUiState.Finished -> Column {
-                UciInlineAlert(
-                    test.result.message(),
-                    tone = when (test.result) {
-                        ProxyTestResult.Success -> UciTone.Success
-                        ProxyTestResult.Timeout -> UciTone.Warning
-                        is ProxyTestResult.Failure -> UciTone.Danger
-                    },
-                )
-                test.result.code?.let { FailureDetails(it, test.result.technicalDetail) }
-            }
+            ProxyTestUiState.LocalNetworkDenied -> LocalNetworkDeniedAlert()
+            is ProxyTestUiState.Finished -> ProxyTestOutcome(test.result)
         }
         UciDivider()
         UciSwitchRow(
