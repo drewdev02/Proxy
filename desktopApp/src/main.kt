@@ -109,6 +109,7 @@ fun main(args: Array<String>) {
     val language = koin.get<AppLanguageSetting>()
     val sidebarSettings = koin.get<SidebarSettings>()
     val notices = koin.get<DesktopNotices>()
+    val filePicker = AwtFilePicker(koin.get())
     val developerMode = System.getenv("PROXYUCI_DEV") == "1"
     // macOS pide el permiso de notificaciones la primera vez que se abre la app empaquetada.
     val macNotifications = if (isMac) MacNotifications().also { it.start() } else null
@@ -260,7 +261,7 @@ fun main(args: Array<String>) {
                     }
             }
             App(
-                filePicker = AwtFilePicker(),
+                filePicker = filePicker,
                 developerMode = developerMode,
                 titleBarInset = titleBarInset,
                 commands = commands,

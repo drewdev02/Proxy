@@ -1,9 +1,6 @@
 package org.uci.proxy.vpn
 
-import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.VpnService
@@ -17,16 +14,17 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import org.uci.proxy.core.port.TunnelMonitor
-import org.uci.proxy.core.port.TunnelState
 import org.koin.android.ext.android.inject
-import org.uci.proxy.MainActivity
+import org.uci.proxy.AndroidNotifications
+import org.uci.proxy.AppNotification
 import org.uci.proxy.R
+import org.uci.proxy.core.common.AppDispatchers
 import org.uci.proxy.core.engine.TunnelRunner
 import org.uci.proxy.core.platform.AndroidPlatformTunnel
 import org.uci.proxy.core.platform.TunnelServiceContract
-import org.uci.proxy.core.common.AppDispatchers
 import org.uci.proxy.core.port.SettingsRepository
+import org.uci.proxy.core.port.TunnelMonitor
+import org.uci.proxy.core.port.TunnelState
 
 /**
  * Servicio de VPN: punto de entrada que crea el sistema. Solo traduce las órdenes de Android
@@ -67,7 +65,7 @@ class ProxyVpnService : VpnService() {
                 runner.run(AndroidPlatformTunnel(this@ProxyVpnService, dispatchers.background), profileId, settings.settings.value)
             } finally {
                 alerts.cancel()
-                getSystemService(NotificationManager::class.java).cancel(ALERT_NOTIFICATION_ID)
+                getSystemService(NotificationManager::class.java).cancel(AppNotification.VPN_ALERT.notificationId)
                 // El túnel terminó, por orden o porque el sistema cerró la interfaz. Si ya hay otro
                 // túnel en marcha, la notificación y el servicio son suyos y no se tocan.
                 val replaced = tunnelJob.let { it != null && it !== coroutineContext[Job] }
@@ -117,11 +115,7 @@ class ProxyVpnService : VpnService() {
                 if (down == wasDown) return@collect
                 wasDown = down
                 val manager = getSystemService(NotificationManager::class.java)
-                manager.createNotificationChannel(
-                    NotificationChannel(ALERT_CHANNEL_ID, getString(R.string.vpn_alerts_channel_name), NotificationManager.IMPORTANCE_DEFAULT),
-                )
-                val notification = Notification.Builder(this, ALERT_CHANNEL_ID)
-                    .setSmallIcon(R.drawable.ic_vpn_notification)
+                val notification = AndroidNotifications.builder(this, manager, AppNotification.VPN_ALERT)
                     .setContentTitle(getString(if (down) R.string.vpn_down_title else R.string.vpn_back_title))
                     .setContentText(
                         getString(
@@ -132,44 +126,25 @@ class ProxyVpnService : VpnService() {
                             },
                         ),
                     )
-                    .setContentIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
                     .setAutoCancel(true)
                     .build()
-                manager.notify(ALERT_NOTIFICATION_ID, notification)
+                manager.notify(AppNotification.VPN_ALERT.notificationId, notification)
             }
     }
 
     private fun showForegroundNotification() {
         val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, getString(R.string.vpn_channel_name), NotificationManager.IMPORTANCE_LOW),
-        )
-        val openApp = PendingIntent.getActivity(
-            this,
-            0,
-            Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
-        val notification = Notification.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_vpn_notification)
+        val notification = AndroidNotifications.builder(this, manager, AppNotification.TUNNEL)
             .setContentTitle(getString(R.string.vpn_notification_title))
             .setContentText(getString(R.string.vpn_notification_text))
-            .setContentIntent(openApp)
             .setOngoing(true)
             .build()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             // Android 14 exige declarar el tipo; "systemExempted" es el previsto para apps de VPN.
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
+            startForeground(AppNotification.TUNNEL.notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
         } else {
-            startForeground(NOTIFICATION_ID, notification)
+            startForeground(AppNotification.TUNNEL.notificationId, notification)
         }
-    }
-
-    private companion object {
-        const val CHANNEL_ID = "vpn"
-        const val NOTIFICATION_ID = 1
-        const val ALERT_CHANNEL_ID = "vpn-alerts"
-        const val ALERT_NOTIFICATION_ID = 2
     }
 }

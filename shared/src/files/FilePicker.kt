@@ -9,6 +9,11 @@ class PickedFile(val name: String, val text: String)
 interface FilePicker {
     /** @return el archivo elegido, o null si la persona cancela o no se pudo leer. */
     suspend fun pickText(): PickedFile?
+
+    companion object {
+        /** Lo más que se lee: un perfil de OpenVPN pesa unos pocos KB, y un archivo enorme no es uno. */
+        const val MAX_BYTES = 1_000_000
+    }
 }
 
 /** Null donde no hay selector (iOS): la interfaz oculta entonces lo que lo necesita. */

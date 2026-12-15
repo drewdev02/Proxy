@@ -11,11 +11,11 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 import org.uci.proxy.apps.PackageManagerAppCatalog
+import org.uci.proxy.core.common.AppDispatchers
 import org.uci.proxy.core.platform.AndroidLocalNetworkPermission
 import org.uci.proxy.core.platform.AndroidVpnConsent
 import org.uci.proxy.files.FilePicker
@@ -27,6 +27,7 @@ class MainActivity : ComponentActivity() {
     // Punto de entrada que crea el sistema: aquí sí se obtienen las dependencias de Koin directamente.
     private val localNetworkPermission: AndroidLocalNetworkPermission by inject()
     private val vpnConsent: AndroidVpnConsent by inject()
+    private val dispatchers: AppDispatchers by inject()
 
     // Las apps instaladas, para elegirlas en las reglas de salida.
     private val appCatalog by lazy { PackageManagerAppCatalog(applicationContext) }
@@ -58,7 +59,7 @@ class MainActivity : ComponentActivity() {
                 continuation.invokeOnCancellation { onFilePicked = null }
                 filePickerLauncher.launch(arrayOf("*/*"))
             } ?: return null
-            return withContext(Dispatchers.IO) { readPicked(uri) }
+            return withContext(dispatchers.background) { readPicked(uri) }
         }
     }
 
@@ -67,8 +68,8 @@ class MainActivity : ComponentActivity() {
             if (cursor.moveToFirst()) cursor.getString(0) else null
         } ?: "perfil.ovpn"
         // Un perfil de OpenVPN pesa unos pocos KB: se lee con un tope para no cargar un archivo enorme.
-        val bytes = contentResolver.openInputStream(uri)?.use { it.readNBytes(MAX_FILE_BYTES + 1) }
-        if (bytes == null || bytes.size > MAX_FILE_BYTES) null else PickedFile(name, bytes.decodeToString())
+        val bytes = contentResolver.openInputStream(uri)?.use { it.readNBytes(FilePicker.MAX_BYTES + 1) }
+        if (bytes == null || bytes.size > FilePicker.MAX_BYTES) null else PickedFile(name, bytes.decodeToString())
     } catch (_: IOException) {
         null
     } catch (_: SecurityException) {
@@ -104,10 +105,6 @@ class MainActivity : ComponentActivity() {
                 developerMode = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0,
             )
         }
-    }
-
-    private companion object {
-        const val MAX_FILE_BYTES = 1_000_000
     }
 
     override fun onDestroy() {
