@@ -12,6 +12,7 @@ import kotlinx.coroutines.withTimeout
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
+import org.uci.proxy.core.common.AppDispatchers
 import org.uci.proxy.core.di.coreModule
 import org.uci.proxy.core.di.platformModule
 import org.uci.proxy.core.di.tunnelModule
@@ -28,7 +29,6 @@ import org.uci.proxy.core.platform.windows.WinNetwork
 import org.uci.proxy.core.platform.windows.WinPlatformTunnel
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.TunnelState
-import org.uci.proxy.core.common.AppDispatchers
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals

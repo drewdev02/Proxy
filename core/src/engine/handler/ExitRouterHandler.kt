@@ -1,10 +1,12 @@
 package org.uci.proxy.core.engine.handler
 
-import org.uci.proxy.core.engine.SplitRouting
-import org.uci.proxy.core.engine.VpnLink
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.uci.proxy.core.common.BoundedLinkedMap
 import org.uci.proxy.core.dns.FakeDnsTable
+import org.uci.proxy.core.engine.SplitRouting
+import org.uci.proxy.core.engine.VpnLink
+import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.packet.Ipv4Packet
 import org.uci.proxy.core.packet.TcpFlags
@@ -14,10 +16,8 @@ import org.uci.proxy.core.packet.buildIcmpPortUnreachable
 import org.uci.proxy.core.packet.buildTcpReset
 import org.uci.proxy.core.packet.formatIpv4
 import org.uci.proxy.core.port.ConnectionOwner
-import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.traffic.TrafficMeter
-import org.uci.proxy.core.common.BoundedLinkedMap
 
 /**
  * Decide la salida de cada conexión TCP o UDP según las reglas. Lo que va por la VPN o se bloquea se resuelve aquí; lo que

@@ -6,6 +6,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.uci.proxy.core.dns.Dns
 import org.uci.proxy.core.dns.DnsResponder
 import org.uci.proxy.core.packet.Ipv4Packet
 import org.uci.proxy.core.packet.TcpSegment
@@ -21,7 +22,6 @@ import org.uci.proxy.core.vpn.VpnSession
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.concurrent.atomic.AtomicInteger
-import org.uci.proxy.core.dns.Dns
 
 /**
  * Una VPN de mentira en este mismo proceso, para probar las reglas de salida con el adaptador real sin credenciales: hace

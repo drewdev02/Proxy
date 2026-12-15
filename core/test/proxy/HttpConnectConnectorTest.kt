@@ -1,23 +1,23 @@
 package org.uci.proxy.core.proxy
 
-import org.uci.proxy.core.model.ProtocolIssue
 import kotlinx.coroutines.test.runTest
-import org.uci.proxy.core.fakes.SilentConnection
 import kotlinx.coroutines.withTimeoutOrNull
 import org.uci.proxy.core.fakes.FakeConnection
 import org.uci.proxy.core.fakes.FakeHttpProxy
 import org.uci.proxy.core.fakes.FakeTcpConnector
+import org.uci.proxy.core.fakes.MutableClock
+import org.uci.proxy.core.fakes.SilentConnection
 import org.uci.proxy.core.fakes.unreachableConnector
+import org.uci.proxy.core.model.ProtocolIssue
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
+import org.uci.proxy.core.port.NetFailure
 import org.uci.proxy.core.port.TcpConnector
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.uci.proxy.core.port.NetFailure
-import org.uci.proxy.core.fakes.MutableClock
 
 class HttpConnectConnectorTest {
     private val target = ProxyTarget("example.org", 443)

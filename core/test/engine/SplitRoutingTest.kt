@@ -1,11 +1,5 @@
 package org.uci.proxy.core.engine
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
@@ -14,6 +8,8 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.uci.proxy.core.common.AppDispatchers
+import org.uci.proxy.core.data.StoredProfileRepository
 import org.uci.proxy.core.dns.dnsQuery
 import org.uci.proxy.core.fakes.FakePlatformTunnel
 import org.uci.proxy.core.fakes.FakeProxyConnector
@@ -22,8 +18,10 @@ import org.uci.proxy.core.fakes.InMemoryKeyValueStore
 import org.uci.proxy.core.fakes.InMemorySecretStore
 import org.uci.proxy.core.fakes.RecordingLogger
 import org.uci.proxy.core.fakes.fakeEngines
+import org.uci.proxy.core.model.AppSettings
 import org.uci.proxy.core.model.CountryExit
 import org.uci.proxy.core.model.CountryExitSecrets
+import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
 import org.uci.proxy.core.model.RouteExit
@@ -47,19 +45,21 @@ import org.uci.proxy.core.packet.sumWords
 import org.uci.proxy.core.packet.writeInt
 import org.uci.proxy.core.packet.writeU16
 import org.uci.proxy.core.port.ConnectionOwner
-import org.uci.proxy.core.model.LogLevel
+import org.uci.proxy.core.port.NetFailure
 import org.uci.proxy.core.port.TcpException
 import org.uci.proxy.core.port.TunnelFailure
 import org.uci.proxy.core.port.TunnelState
-import org.uci.proxy.core.common.AppDispatchers
-import org.uci.proxy.core.data.StoredProfileRepository
-import org.uci.proxy.core.model.AppSettings
+import org.uci.proxy.core.proxy.ProxyConnectors
 import org.uci.proxy.core.vpn.CountryExitStart
 import org.uci.proxy.core.vpn.VpnConnectResult
 import org.uci.proxy.core.vpn.VpnNetwork
 import org.uci.proxy.core.vpn.VpnSession
-import org.uci.proxy.core.port.NetFailure
-import org.uci.proxy.core.proxy.ProxyConnectors
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 private val VPN_ADDRESS = parseIpv4("10.98.0.9")!!
 private val VPN_DNS = parseIpv4("10.98.0.1")!!

@@ -1,21 +1,21 @@
 package org.uci.proxy.desktop
 
-import org.uci.proxy.core.windows.WindowsE2E
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.uci.proxy.core.common.AppDispatchers
+import org.uci.proxy.core.data.StoredProfileRepository
+import org.uci.proxy.core.data.StoredSettingsRepository
 import org.uci.proxy.core.fakes.InMemoryKeyValueStore
 import org.uci.proxy.core.fakes.InMemorySecretStore
-import org.uci.proxy.core.port.NameServiceReporter
-import org.uci.proxy.core.data.StoredSettingsRepository
 import org.uci.proxy.core.log.LogBuffer
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
 import org.uci.proxy.core.platform.JavaSecureRandomBytes
+import org.uci.proxy.core.port.NameServiceReporter
 import org.uci.proxy.core.port.TunnelState
-import org.uci.proxy.core.common.AppDispatchers
-import org.uci.proxy.core.data.StoredProfileRepository
+import org.uci.proxy.core.windows.WindowsE2E
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test

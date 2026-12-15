@@ -12,13 +12,13 @@ import org.uci.proxy.core.fakes.InMemorySecretStore
 import org.uci.proxy.core.model.CountryEngineKind
 import org.uci.proxy.core.packet.Ipv4Route
 import org.uci.proxy.core.port.KeyValueStore
+import org.uci.proxy.core.port.NameServiceReporter
+import org.uci.proxy.core.port.NameServiceStatusRepository
 import org.uci.proxy.core.port.SecretStore
 import org.uci.proxy.core.proxy.HttpConnectConnector
 import org.uci.proxy.core.proxy.ProxyConnectors
 import org.uci.proxy.core.proxy.Socks5Connector
 import org.uci.proxy.core.traffic.TrafficStore
-import org.uci.proxy.core.port.NameServiceReporter
-import org.uci.proxy.core.port.NameServiceStatusRepository
 import org.uci.proxy.core.vpn.CountryEngineCatalog
 import org.uci.proxy.core.vpn.CountryEngines
 import org.uci.proxy.core.vpn.EngineCatalog

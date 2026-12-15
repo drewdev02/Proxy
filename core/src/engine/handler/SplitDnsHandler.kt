@@ -1,11 +1,11 @@
 package org.uci.proxy.core.engine.handler
 
-import org.uci.proxy.core.engine.SplitRouting
+import org.uci.proxy.core.dns.Dns
 import org.uci.proxy.core.dns.DnsResponder
+import org.uci.proxy.core.engine.SplitRouting
 import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.packet.Ipv4Packet
 import org.uci.proxy.core.packet.UdpDatagram
-import org.uci.proxy.core.dns.Dns
 
 /**
  * Con reglas de salida, las consultas DNS de nombres que salen por la VPN se preguntan al DNS de la VPN: la app recibe la

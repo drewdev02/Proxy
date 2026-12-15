@@ -6,23 +6,24 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.uci.proxy.core.common.AppDispatchers
+import org.uci.proxy.core.data.StoredProfileRepository
 import org.uci.proxy.core.fakes.FakePlatformTunnel
 import org.uci.proxy.core.fakes.FakeProxyConnector
 import org.uci.proxy.core.fakes.FakeTunnelConnection
 import org.uci.proxy.core.fakes.InMemoryKeyValueStore
 import org.uci.proxy.core.fakes.InMemorySecretStore
 import org.uci.proxy.core.fakes.RecordingLogger
-import org.uci.proxy.core.model.ProxyProfile
-import org.uci.proxy.core.model.ProxyProtocol
+import org.uci.proxy.core.fakes.fakeEngines
+import org.uci.proxy.core.model.AppSettings
 import org.uci.proxy.core.model.CountryExit
 import org.uci.proxy.core.model.CountryExitSecrets
+import org.uci.proxy.core.model.ProxyProfile
+import org.uci.proxy.core.model.ProxyProtocol
 import org.uci.proxy.core.packet.parseIpv4
 import org.uci.proxy.core.port.TunnelFailure
 import org.uci.proxy.core.port.TunnelState
-import org.uci.proxy.core.common.AppDispatchers
-import org.uci.proxy.core.model.AppSettings
-import org.uci.proxy.core.data.StoredProfileRepository
-import org.uci.proxy.core.fakes.fakeEngines
+import org.uci.proxy.core.proxy.ProxyConnectors
 import org.uci.proxy.core.vpn.CountryEngines
 import org.uci.proxy.core.vpn.CountryExitStart
 import org.uci.proxy.core.vpn.VpnConnectResult
@@ -35,7 +36,6 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.uci.proxy.core.proxy.ProxyConnectors
 
 private fun push(dns: List<String> = listOf("10.98.0.1")) = VpnNetwork(address = "10.98.0.9", prefixLength = 16, dnsServers = dns, mtu = 1500)
 

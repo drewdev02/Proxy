@@ -1,16 +1,16 @@
 package org.uci.proxy.core.proxy
 
-import org.uci.proxy.core.model.ProtocolIssue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import org.uci.proxy.core.fakes.FakeConnection
+import org.uci.proxy.core.model.ProtocolIssue
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
+import org.uci.proxy.core.proxy.ProxyConnectors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
-import org.uci.proxy.core.proxy.ProxyConnectors
 
 class ConnectingProxyTesterTest {
     private val target = ProxyTarget("example.org", 443)

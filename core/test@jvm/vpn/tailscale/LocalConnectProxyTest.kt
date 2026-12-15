@@ -12,6 +12,7 @@ import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
 import org.uci.proxy.core.proxy.ProxyConnectResult
 import org.uci.proxy.core.proxy.ProxyConnector
+import org.uci.proxy.core.proxy.ProxyConnectors
 import org.uci.proxy.core.proxy.ProxyFailure
 import org.uci.proxy.core.proxy.ProxyTarget
 import org.uci.proxy.core.vpn.ExitContext
@@ -24,7 +25,6 @@ import java.util.concurrent.Executors
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.uci.proxy.core.proxy.ProxyConnectors
 
 /**
  * Lo que el proxy local cuenta para explicar un fallo de Tailscale. La librería abre muchas conexiones a la vez y el

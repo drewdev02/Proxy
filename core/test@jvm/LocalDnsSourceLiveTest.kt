@@ -2,10 +2,10 @@ package org.uci.proxy.core
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import org.uci.proxy.core.packet.parseIpv4
 import org.uci.proxy.core.platform.ProcessCommandRunner
 import org.uci.proxy.core.platform.macos.MacLocalDnsSource
 import org.uci.proxy.core.platform.windows.WinLocalDnsSource
-import org.uci.proxy.core.packet.parseIpv4
 import kotlin.test.Test
 import kotlin.test.assertTrue
 

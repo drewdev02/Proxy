@@ -1,22 +1,22 @@
 package org.uci.proxy.core.log
 
-import org.uci.proxy.core.model.LogEntry
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.common.AppDispatchers
+import org.uci.proxy.core.fakes.InMemoryLogHistory
+import org.uci.proxy.core.fakes.MutableClock
+import org.uci.proxy.core.model.LogEntry
+import org.uci.proxy.core.model.LogLevel
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
-import org.uci.proxy.core.fakes.InMemoryLogHistory
-import org.uci.proxy.core.fakes.MutableClock
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LogRecorderTest {

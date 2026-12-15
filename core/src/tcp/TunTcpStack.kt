@@ -12,9 +12,9 @@ import org.uci.proxy.core.packet.Ipv4Packet
 import org.uci.proxy.core.packet.TcpFlags
 import org.uci.proxy.core.packet.TcpSegment
 import org.uci.proxy.core.packet.buildTcpPacket
+import org.uci.proxy.core.port.NetFailure
 import org.uci.proxy.core.port.PacketWriter
 import org.uci.proxy.core.port.RandomBytes
-import org.uci.proxy.core.port.NetFailure
 import org.uci.proxy.core.port.TcpException
 
 /*

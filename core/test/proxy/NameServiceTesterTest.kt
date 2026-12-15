@@ -3,14 +3,14 @@ package org.uci.proxy.core.proxy
 import kotlinx.coroutines.test.runTest
 import org.uci.proxy.core.fakes.FakeProxyConnector
 import org.uci.proxy.core.fakes.FakeTunnelConnection
+import org.uci.proxy.core.model.IpNameService
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
-import org.uci.proxy.core.model.IpNameService
+import org.uci.proxy.core.port.NetFailure
+import org.uci.proxy.core.proxy.ProxyConnectors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.uci.proxy.core.port.NetFailure
-import org.uci.proxy.core.proxy.ProxyConnectors
 
 class NameServiceTesterTest {
     private val profile = ProxyProfile("p", "UCI", "10.0.0.1", 3128, ProxyProtocol.HTTP, "andrey")

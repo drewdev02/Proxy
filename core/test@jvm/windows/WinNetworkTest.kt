@@ -3,6 +3,7 @@ package org.uci.proxy.core.windows
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.uci.proxy.core.fakes.RecordingLogger
+import org.uci.proxy.core.fakes.ScriptedCommandRunner
 import org.uci.proxy.core.packet.Ipv4Route
 import org.uci.proxy.core.platform.CommandResult
 import org.uci.proxy.core.platform.PacketChannel
@@ -19,7 +20,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.uci.proxy.core.fakes.ScriptedCommandRunner
 
 private val ROUTE_PRINT = """
 ===========================================================================

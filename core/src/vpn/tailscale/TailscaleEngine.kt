@@ -1,8 +1,8 @@
 package org.uci.proxy.core.vpn.tailscale
 
 import io.ktor.network.selector.SelectorManager
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay

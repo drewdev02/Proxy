@@ -11,8 +11,8 @@ import org.uci.proxy.core.engine.TunnelStateStore
 import org.uci.proxy.core.net.KtorDnsTransport
 import org.uci.proxy.core.port.ConnectionOwner
 import org.uci.proxy.core.port.DnsTransport
-import org.uci.proxy.core.port.LocalDnsSource
 import org.uci.proxy.core.port.EngineStateDirectories
+import org.uci.proxy.core.port.LocalDnsSource
 import org.uci.proxy.core.port.TunnelMonitor
 import org.uci.proxy.core.vpn.CountryEngines
 import org.uci.proxy.core.vpn.OpenVpnClient

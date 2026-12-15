@@ -1,7 +1,5 @@
 package org.uci.proxy.core.data
 
-import org.uci.proxy.core.port.ProfileRepository
-import org.uci.proxy.core.common.AppDispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -9,12 +7,14 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
-import org.uci.proxy.core.model.ProxyProfile
+import org.uci.proxy.core.common.AppDispatchers
 import org.uci.proxy.core.model.CountryExit
 import org.uci.proxy.core.model.CountryExitSecrets
-import org.uci.proxy.core.port.KeyValueStore
 import org.uci.proxy.core.model.LogLevel
+import org.uci.proxy.core.model.ProxyProfile
+import org.uci.proxy.core.port.KeyValueStore
 import org.uci.proxy.core.port.Logger
+import org.uci.proxy.core.port.ProfileRepository
 import org.uci.proxy.core.port.SecretStore
 
 /**

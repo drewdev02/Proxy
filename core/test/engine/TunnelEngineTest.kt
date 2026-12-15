@@ -6,6 +6,8 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.uci.proxy.core.common.AppDispatchers
+import org.uci.proxy.core.data.StoredProfileRepository
 import org.uci.proxy.core.dns.dnsQuery
 import org.uci.proxy.core.fakes.FakePlatformTunnel
 import org.uci.proxy.core.fakes.FakeProxyConnector
@@ -16,6 +18,8 @@ import org.uci.proxy.core.fakes.InMemorySecretStore
 import org.uci.proxy.core.fakes.RecordingLogger
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
+import org.uci.proxy.core.model.RouteExit
+import org.uci.proxy.core.model.TrafficUsage
 import org.uci.proxy.core.packet.Ipv4Packet
 import org.uci.proxy.core.packet.Ipv4Route
 import org.uci.proxy.core.packet.TcpFlags
@@ -30,23 +34,19 @@ import org.uci.proxy.core.packet.readU16
 import org.uci.proxy.core.port.LocalAddresses
 import org.uci.proxy.core.port.NetFailure
 import org.uci.proxy.core.port.TunnelFailure
+import org.uci.proxy.core.port.TunnelState
+import org.uci.proxy.core.proxy.ProxyConnectors
 import org.uci.proxy.core.proxy.ProxyFailure
+import org.uci.proxy.core.proxy.ProxyTarget
 import org.uci.proxy.core.proxy.ProxyTestResult
 import org.uci.proxy.core.proxy.ProxyTester
 import org.uci.proxy.core.proxy.RefusalReason
-import org.uci.proxy.core.port.TunnelState
-import org.uci.proxy.core.common.AppDispatchers
-import org.uci.proxy.core.data.StoredProfileRepository
-import org.uci.proxy.core.proxy.ProxyTarget
-import kotlin.test.Test
-import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.traffic.TrafficMeter
-import org.uci.proxy.core.model.TrafficUsage
+import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import org.uci.proxy.core.proxy.ProxyConnectors
 
 private val APP = parseIpv4("10.57.0.1")!!
 private val DNS = parseIpv4("10.57.0.2")!!

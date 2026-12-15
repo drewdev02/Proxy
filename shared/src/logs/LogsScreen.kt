@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,10 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.foundation.text.selection.SelectionContainer
-import org.uci.proxy.ui.components.UciContextMenuArea
-import org.uci.proxy.ui.components.UciMenuAction
-import org.uci.proxy.ui.components.scrollIndicator
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
@@ -45,19 +42,22 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.uci.proxy.core.model.LogEntry
 import org.uci.proxy.core.model.LogLevel
-import org.uci.proxy.resources.Res
 import org.uci.proxy.resources.*
+import org.uci.proxy.resources.Res
 import org.uci.proxy.theme.ProxyUciTheme
 import org.uci.proxy.ui.components.UciCard
 import org.uci.proxy.ui.components.UciConfirmDialog
+import org.uci.proxy.ui.components.UciContextMenuArea
 import org.uci.proxy.ui.components.UciDivider
 import org.uci.proxy.ui.components.UciEmptyState
 import org.uci.proxy.ui.components.UciFilterChip
 import org.uci.proxy.ui.components.UciIconButton
+import org.uci.proxy.ui.components.UciMenuAction
 import org.uci.proxy.ui.components.UciStatusDot
 import org.uci.proxy.ui.components.UciTone
 import org.uci.proxy.ui.components.UciTopBar
 import org.uci.proxy.ui.components.colors
+import org.uci.proxy.ui.components.scrollIndicator
 import org.uci.proxy.ui.icons.UciIcons
 
 /** Los niveles que se pueden elegir como filtro, con el nombre que se muestra. */

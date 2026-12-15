@@ -1,7 +1,7 @@
 package org.uci.proxy.core.vpn
 
-import org.uci.proxy.core.port.TcpConnection
 import org.uci.proxy.core.packet.readInt
+import org.uci.proxy.core.port.TcpConnection
 import java.security.SecureRandom
 import kotlin.test.Test
 import kotlin.test.assertContentEquals

@@ -1,8 +1,8 @@
 package org.uci.proxy.core.fakes
 
-import org.uci.proxy.core.model.LogEntry
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.uci.proxy.core.model.LogEntry
 import org.uci.proxy.core.port.LogHistory
 
 /** Un [LogHistory] que no sale de la memoria, para las pruebas. */

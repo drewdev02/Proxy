@@ -1,17 +1,17 @@
 package org.uci.proxy.core.data
 
-import org.uci.proxy.core.model.NameOutcome
-import org.uci.proxy.core.model.NameServiceStatus
-import org.uci.proxy.core.port.NameServiceStatusRepository
-import kotlin.time.Clock
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
-import kotlinx.atomicfu.locks.SynchronizedObject
-import kotlinx.atomicfu.locks.synchronized
+import org.uci.proxy.core.model.NameOutcome
+import org.uci.proxy.core.model.NameServiceStatus
 import org.uci.proxy.core.port.KeyValueStore
+import org.uci.proxy.core.port.NameServiceStatusRepository
+import kotlin.time.Clock
 
 /**
  * Recuerda el último resultado de cada servicio, también entre arranques. Para no escribir en disco con cada conexión,

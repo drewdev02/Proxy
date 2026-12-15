@@ -2,22 +2,22 @@ package org.uci.proxy.core.dns
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.uci.proxy.core.common.BoundedLinkedMap
+import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.packet.Ipv4Route
 import org.uci.proxy.core.packet.formatIpv4
 import org.uci.proxy.core.packet.parseIpv4
 import org.uci.proxy.core.port.DnsTransport
-import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.routing.RuleSet
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
-import org.uci.proxy.core.common.BoundedLinkedMap
 
 /**
  * Las direcciones de la red local: las que no salen a Internet y el túnel nunca captura. Una conexión hacia ellas va por

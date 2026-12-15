@@ -1,30 +1,30 @@
 package org.uci.proxy.core.vpn
 
-import org.uci.proxy.core.model.OvpnConfigError
-import org.uci.proxy.core.model.VpnHandshakeIssue
 import kotlinx.coroutines.test.runTest
 import org.uci.proxy.core.fakes.FakeCountryEngine
 import org.uci.proxy.core.fakes.FakeProxyConnector
 import org.uci.proxy.core.fakes.FakeTunnelConnection
 import org.uci.proxy.core.fakes.RecordingLogger
+import org.uci.proxy.core.model.AppSettings
 import org.uci.proxy.core.model.CountryExit
 import org.uci.proxy.core.model.CountryExitSecrets
+import org.uci.proxy.core.model.IpNameService
+import org.uci.proxy.core.model.OvpnConfigError
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
+import org.uci.proxy.core.model.VpnHandshakeIssue
+import org.uci.proxy.core.port.NetFailure
 import org.uci.proxy.core.port.RandomBytes
 import org.uci.proxy.core.port.TcpException
 import org.uci.proxy.core.port.TunnelFailure
 import org.uci.proxy.core.proxy.ProxyConnectResult
+import org.uci.proxy.core.proxy.ProxyConnectors
 import org.uci.proxy.core.proxy.ProxyFailure
 import org.uci.proxy.core.proxy.ProxyTarget
-import org.uci.proxy.core.model.AppSettings
-import org.uci.proxy.core.model.IpNameService
+import org.uci.proxy.core.proxy.RefusalReason
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import org.uci.proxy.core.proxy.RefusalReason
-import org.uci.proxy.core.port.NetFailure
-import org.uci.proxy.core.proxy.ProxyConnectors
 
 // Una autoridad autofirmada cualquiera, solo para que el perfil de prueba tenga un <ca> legible.
 private val AUTHORITY = """

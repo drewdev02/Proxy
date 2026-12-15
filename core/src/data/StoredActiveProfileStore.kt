@@ -1,11 +1,11 @@
 package org.uci.proxy.core.data
 
-import org.uci.proxy.core.port.ActiveProfileStore
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.atomicfu.locks.SynchronizedObject
-import kotlinx.atomicfu.locks.synchronized
+import org.uci.proxy.core.port.ActiveProfileStore
 import org.uci.proxy.core.port.KeyValueStore
 
 /** El perfil elegido. Guardar y publicar van juntos bajo un cerrojo: lo guardado y lo que se ve no se separan. */

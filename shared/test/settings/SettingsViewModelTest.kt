@@ -1,30 +1,30 @@
 package org.uci.proxy.settings
 
 import kotlinx.coroutines.CompletableDeferred
-import org.uci.proxy.core.model.ProxyProfile
-import org.uci.proxy.core.model.ProxyProtocol
-import org.uci.proxy.core.proxy.NameServiceTestResult
-import org.uci.proxy.core.proxy.NameServiceTester
-import org.uci.proxy.core.model.IpNameService
-import org.uci.proxy.core.settings.IpNameServiceValidator
-import org.uci.proxy.core.model.NameOutcome
-import org.uci.proxy.core.settings.ServiceError
-import org.uci.proxy.core.settings.ServiceValidation
+import kotlinx.coroutines.test.runTest
 import org.uci.proxy.core.data.StoredNameServiceStatusRepository
 import org.uci.proxy.core.data.StoredSettingsRepository
+import org.uci.proxy.core.fakes.MutableClock
+import org.uci.proxy.core.model.IpNameService
+import org.uci.proxy.core.model.NameOutcome
+import org.uci.proxy.core.model.ProxyProfile
+import org.uci.proxy.core.model.ProxyProtocol
+import org.uci.proxy.core.port.NetFailure
+import org.uci.proxy.core.proxy.NameServiceTestResult
+import org.uci.proxy.core.proxy.NameServiceTester
+import org.uci.proxy.core.proxy.RefusalReason
+import org.uci.proxy.core.settings.IpNameServiceValidator
+import org.uci.proxy.core.settings.ServiceError
+import org.uci.proxy.core.settings.ServiceValidation
 import org.uci.proxy.fakes.FakeLocalNetworkPermission
 import org.uci.proxy.fakes.FakeProfileRepository
 import org.uci.proxy.fakes.FakeTunnel
 import org.uci.proxy.fakes.InMemoryKeyValueStore
 import org.uci.proxy.fakes.MainDispatcherTest
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.uci.proxy.core.proxy.RefusalReason
-import org.uci.proxy.core.port.NetFailure
-import org.uci.proxy.core.fakes.MutableClock
 
 class SettingsViewModelTest : MainDispatcherTest() {
     private val store = InMemoryKeyValueStore()

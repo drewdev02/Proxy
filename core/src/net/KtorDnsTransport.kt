@@ -9,10 +9,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.Buffer
 import kotlinx.io.readByteArray
-import org.uci.proxy.core.dns.dnsTransactionId
-import org.uci.proxy.core.port.DnsTransport
 import org.uci.proxy.core.common.AppDispatchers
 import org.uci.proxy.core.dns.Dns
+import org.uci.proxy.core.dns.dnsTransactionId
+import org.uci.proxy.core.port.DnsTransport
 
 /** Consultas DNS por UDP con ktor-network, igual en JVM, Android e iOS. */
 class KtorDnsTransport(

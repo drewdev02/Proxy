@@ -1,16 +1,16 @@
 package org.uci.proxy.core.data
 
-import org.uci.proxy.core.model.AppSettings
-import org.uci.proxy.core.model.IpNameService
-import org.uci.proxy.core.model.QuotaSettings
-import org.uci.proxy.core.port.SettingsRepository
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.atomicfu.locks.SynchronizedObject
-import kotlinx.atomicfu.locks.synchronized
+import org.uci.proxy.core.model.AppSettings
+import org.uci.proxy.core.model.IpNameService
+import org.uci.proxy.core.model.QuotaSettings
 import org.uci.proxy.core.port.KeyValueStore
+import org.uci.proxy.core.port.SettingsRepository
 
 /**
  * Guarda cada ajuste como una clave del [KeyValueStore]; lo que falte o no se entienda toma el valor por defecto.

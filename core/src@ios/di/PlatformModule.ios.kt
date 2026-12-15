@@ -7,8 +7,9 @@ import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.binds
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
-import org.uci.proxy.core.log.BufferedLogger
+import org.uci.proxy.core.common.AppDispatchers
 import org.uci.proxy.core.engine.UnavailableTunnel
+import org.uci.proxy.core.log.BufferedLogger
 import org.uci.proxy.core.platform.IosPlatformInfo
 import org.uci.proxy.core.platform.KeychainSecretStore
 import org.uci.proxy.core.platform.NsLogLogger
@@ -22,7 +23,6 @@ import org.uci.proxy.core.port.RandomBytes
 import org.uci.proxy.core.port.SecretStore
 import org.uci.proxy.core.port.TunnelControl
 import org.uci.proxy.core.port.TunnelMonitor
-import org.uci.proxy.core.common.AppDispatchers
 import org.uci.proxy.core.vpn.OpenVpnCrypto
 import org.uci.proxy.core.vpn.TlsSessionFactory
 import org.uci.proxy.core.vpn.UnavailableOpenVpnCrypto

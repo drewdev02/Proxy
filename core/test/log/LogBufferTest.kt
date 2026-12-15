@@ -1,13 +1,13 @@
 package org.uci.proxy.core.log
 
-import org.uci.proxy.core.model.LogEntry
+import org.uci.proxy.core.fakes.MutableClock
 import org.uci.proxy.core.fakes.RecordingLogger
+import org.uci.proxy.core.model.LogEntry
 import org.uci.proxy.core.model.LogLevel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
-import org.uci.proxy.core.fakes.MutableClock
 
 class LogBufferTest {
     @Test

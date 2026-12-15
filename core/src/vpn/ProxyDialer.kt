@@ -3,6 +3,7 @@ package org.uci.proxy.core.vpn
 import kotlinx.coroutines.withTimeoutOrNull
 import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.port.Logger
+import org.uci.proxy.core.port.NameServiceReporter
 import org.uci.proxy.core.port.TcpConnection
 import org.uci.proxy.core.proxy.IpNamer
 import org.uci.proxy.core.proxy.NameAttempt
@@ -11,7 +12,6 @@ import org.uci.proxy.core.proxy.ProxyConnectors
 import org.uci.proxy.core.proxy.ProxyFailure
 import org.uci.proxy.core.proxy.ProxyTarget
 import org.uci.proxy.core.proxy.isAuthentication
-import org.uci.proxy.core.port.NameServiceReporter
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 

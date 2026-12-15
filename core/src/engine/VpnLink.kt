@@ -1,15 +1,19 @@
 package org.uci.proxy.core.engine
 
-import org.uci.proxy.core.engine.handler.ExitRouterHandler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+import org.uci.proxy.core.common.BoundedLinkedMap
+import org.uci.proxy.core.dns.Dns
+import org.uci.proxy.core.dns.DnsIdSequence
 import org.uci.proxy.core.dns.DnsResponder
 import org.uci.proxy.core.dns.buildDnsQuery
 import org.uci.proxy.core.dns.dnsAnswerAddresses
 import org.uci.proxy.core.dns.dnsTransactionId
+import org.uci.proxy.core.engine.handler.ExitRouterHandler
+import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.packet.Ipv4Packet
 import org.uci.proxy.core.packet.PROTOCOL_TCP
@@ -20,16 +24,12 @@ import org.uci.proxy.core.packet.formatIpv4
 import org.uci.proxy.core.packet.parseIpv4
 import org.uci.proxy.core.packet.readU16
 import org.uci.proxy.core.packet.rewriteAddresses
-import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.traffic.TrafficMeter
 import org.uci.proxy.core.vpn.VpnSession
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
-import org.uci.proxy.core.dns.Dns
-import org.uci.proxy.core.common.BoundedLinkedMap
-import org.uci.proxy.core.dns.DnsIdSequence
 
 /**
  * La VPN tal como la usa el motor con reglas de salida: puede no estar, caerse y volver.

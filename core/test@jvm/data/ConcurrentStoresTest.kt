@@ -4,13 +4,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.uci.proxy.core.fakes.MutableClock
 import org.uci.proxy.core.model.IpNameService
 import org.uci.proxy.core.model.NameOutcome
 import org.uci.proxy.core.port.KeyValueStore
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import org.uci.proxy.core.fakes.MutableClock
 
 /**
  * Los almacenes reciben escrituras desde varias corrutinas a la vez (el motor informa de cada servicio de nombres en

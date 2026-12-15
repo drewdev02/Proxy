@@ -4,12 +4,13 @@ import io.ktor.network.selector.SelectorManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
+import org.uci.proxy.core.common.AppDispatchers
+import org.uci.proxy.core.fakes.ConsoleLogger
+import org.uci.proxy.core.model.ProxyProfile
+import org.uci.proxy.core.model.ProxyProtocol
 import org.uci.proxy.core.net.KtorTcpConnector
 import org.uci.proxy.core.port.RandomBytes
 import org.uci.proxy.core.port.TcpConnection
-import org.uci.proxy.core.common.AppDispatchers
-import org.uci.proxy.core.model.ProxyProfile
-import org.uci.proxy.core.model.ProxyProtocol
 import org.uci.proxy.core.proxy.BasicAuthScheme
 import org.uci.proxy.core.proxy.HttpConnectConnector
 import org.uci.proxy.core.proxy.NtlmAuthScheme
@@ -19,7 +20,6 @@ import java.io.File
 import java.security.SecureRandom
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import org.uci.proxy.core.fakes.ConsoleLogger
 
 /**
  * Prueba contra un servidor OpenVPN real. No corre sola (necesita red y credenciales): se activa con variables de entorno.

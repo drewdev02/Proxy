@@ -1,12 +1,12 @@
 package org.uci.proxy.core.engine.handler
 
+import org.uci.proxy.core.dns.Dns
 import org.uci.proxy.core.dns.DnsResponder
+import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.packet.Ipv4Packet
 import org.uci.proxy.core.packet.UdpDatagram
 import org.uci.proxy.core.packet.buildUdpReply
-import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.port.Logger
-import org.uci.proxy.core.dns.Dns
 
 /** Contesta las consultas DNS (UDP al puerto 53) con direcciones de la tabla falsa. */
 class DnsPacketHandler(

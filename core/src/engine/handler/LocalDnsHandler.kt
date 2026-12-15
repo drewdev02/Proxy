@@ -1,21 +1,21 @@
 package org.uci.proxy.core.engine.handler
 
-import org.uci.proxy.core.engine.LocalDns
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import org.uci.proxy.core.dns.Dns
 import org.uci.proxy.core.dns.DnsResponder
 import org.uci.proxy.core.dns.LocalDnsPolicy
 import org.uci.proxy.core.dns.LocalDnsResolver
+import org.uci.proxy.core.engine.LocalDns
+import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.packet.Ipv4Packet
 import org.uci.proxy.core.packet.UdpDatagram
 import org.uci.proxy.core.packet.buildUdpReply
-import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.PacketWriter
-import org.uci.proxy.core.dns.Dns
 
 /**
  * Atiende las consultas DNS de los nombres de la red local (ver [LocalDnsPolicy]): si el DNS de la red les da una

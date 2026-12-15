@@ -8,6 +8,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import org.uci.proxy.core.common.AppDispatchers
+import org.uci.proxy.core.fakes.ConsoleLogger
+import org.uci.proxy.core.fakes.TestNet
+import org.uci.proxy.core.fakes.TestProcesses
+import org.uci.proxy.core.model.AppSettings
 import org.uci.proxy.core.model.CountryExit
 import org.uci.proxy.core.model.CountryExitSecrets
 import org.uci.proxy.core.model.ProxyProfile
@@ -20,11 +25,10 @@ import org.uci.proxy.core.packet.buildTcpPacket
 import org.uci.proxy.core.packet.parseIpv4
 import org.uci.proxy.core.port.RandomBytes
 import org.uci.proxy.core.port.TunnelFailure
-import org.uci.proxy.core.common.AppDispatchers
 import org.uci.proxy.core.proxy.BasicAuthScheme
 import org.uci.proxy.core.proxy.HttpConnectConnector
 import org.uci.proxy.core.proxy.NtlmAuthScheme
-import org.uci.proxy.core.model.AppSettings
+import org.uci.proxy.core.proxy.ProxyConnectors
 import org.uci.proxy.core.vpn.CountryExitStart
 import org.uci.proxy.core.vpn.ExitContext
 import org.uci.proxy.core.vpn.ProxyDialer
@@ -44,10 +48,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlin.time.Clock
-import org.uci.proxy.core.proxy.ProxyConnectors
-import org.uci.proxy.core.fakes.ConsoleLogger
-import org.uci.proxy.core.fakes.TestProcesses
-import org.uci.proxy.core.fakes.TestNet
 
 /**
  * El motor Tailscale de punta a punta, con todo real menos Internet: la librería nativa (tools/tsbridge/build.sh), una red

@@ -1,14 +1,14 @@
 package org.uci.proxy.core.settings
 
 import org.uci.proxy.core.data.StoredNameServiceStatusRepository
+import org.uci.proxy.core.fakes.InMemoryKeyValueStore
+import org.uci.proxy.core.fakes.MutableClock
 import org.uci.proxy.core.model.NameOutcome
 import org.uci.proxy.core.model.NameServiceStatus
-import org.uci.proxy.core.fakes.InMemoryKeyValueStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
-import org.uci.proxy.core.fakes.MutableClock
 
 class NameServiceStatusTest {
     private val store = InMemoryKeyValueStore()
