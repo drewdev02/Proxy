@@ -58,13 +58,7 @@ class WindowsPackagedExeE2ETest {
                 EngineArguments.TOKEN_FILE, tokenFile.toString(), EngineArguments.ROUTES, "192.0.2.0/24",
                 "--log-file", engineLog.toString(),
             ).start()
-            object : EngineProcess {
-                override val isAlive: Boolean get() = process.isAlive
-
-                override fun destroy() {
-                    process.destroy()
-                }
-            }
+            TestEngineProcess(alive = { process.isAlive }, onDestroy = { process.destroy() })
         }
         val controller = DesktopTunnelController(
             profiles = repository,

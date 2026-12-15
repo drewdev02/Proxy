@@ -289,13 +289,7 @@ class DesktopTunnelIntegrationTest {
         val job = scope.launch {
             Socket(InetAddress.getLoopbackAddress(), port).use { engineSession(engineMaxDuration).serve(it, token) }
         }
-        return object : EngineProcess {
-            override val isAlive get() = job.isActive
-
-            override fun destroy() {
-                job.cancel()
-            }
-        }
+        return TestEngineProcess.of(job)
     }
 
     /** Plazo de parada del [controller]; cada prueba puede cambiarlo antes de usarlo. */
@@ -337,11 +331,7 @@ class DesktopTunnelIntegrationTest {
                 onStop(reader, writer)
             }
         }
-        object : EngineProcess {
-            override val isAlive get() = job.isActive
-
-            override fun destroy() = job.cancel()
-        }
+        TestEngineProcess.of(job)
     }
 
     @AfterTest
@@ -498,11 +488,7 @@ class DesktopTunnelIntegrationTest {
         repository.save(profile, "secreta")
         // Como osascript cuando se cancela la contraseña: el proceso termina sin que el motor llegue a existir.
         launchBehaviour = { _, _ ->
-            object : EngineProcess {
-                override val isAlive = false
-
-                override fun destroy() = Unit
-            }
+            TestEngineProcess.ended()
         }
 
         controller.connect(profile.id)
@@ -521,11 +507,7 @@ class DesktopTunnelIntegrationTest {
                     intruderGot = socket.getInputStream().bufferedReader().readLine()
                 }
             }
-            object : EngineProcess {
-                override val isAlive get() = job.isActive
-
-                override fun destroy() = job.cancel()
-            }
+            TestEngineProcess.of(job)
         }
 
         controller.connect(profile.id)
@@ -546,11 +528,7 @@ class DesktopTunnelIntegrationTest {
                 delay(100.milliseconds)
                 launchInProcess(port, tokenFile)
             }
-            object : EngineProcess {
-                override val isAlive get() = true
-
-                override fun destroy() = engine.cancel()
-            }
+            TestEngineProcess(alive = { true }, onDestroy = { engine.cancel() })
         }
 
         try {
@@ -572,11 +550,7 @@ class DesktopTunnelIntegrationTest {
         val silent = java.util.concurrent.CopyOnWriteArrayList<Socket>()
         launchBehaviour = { port, _ ->
             silent += Socket(InetAddress.getLoopbackAddress(), port)
-            object : EngineProcess {
-                override val isAlive = true
-
-                override fun destroy() = Unit
-            }
+            TestEngineProcess.running()
         }
         try {
             controller.connect(profile.id)
