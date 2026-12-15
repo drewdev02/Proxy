@@ -209,7 +209,7 @@ class SettingsViewModelTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `the time of the name service statuses is taken when they change, from the injected clock`() {
+    fun `the time of the name service statuses is taken when they change from the injected clock`() {
         viewModel.testService("sslip")
         clock.advance(3.minutes)
         viewModel.testService("nip")
