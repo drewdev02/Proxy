@@ -9,6 +9,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.uci.proxy.core.model.LogLevel
+import org.uci.proxy.core.packet.readU16
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.RandomBytes
 import org.uci.proxy.core.port.TcpConnection
@@ -178,7 +179,7 @@ class OpenVpnClient(
         val header = 5 + 32 + 32
         if (stream.size < header + 2) return null
         val bytes = stream.peek(header + 2)
-        val optionsLength = ((bytes[header].toInt() and 0xFF) shl 8) or (bytes[header + 1].toInt() and 0xFF)
+        val optionsLength = bytes.readU16(header)
         if (stream.size < header + 2 + optionsLength) return null
         val all = stream.take(header + 2 + optionsLength)
         if (all[4].toInt() != 2) throw OpenVpnException(VpnHandshakeIssue.UNSUPPORTED_SERVER, "El servidor VPN usa un método de claves que no se admite", subject = "key-method")

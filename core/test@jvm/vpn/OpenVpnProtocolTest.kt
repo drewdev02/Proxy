@@ -1,6 +1,7 @@
 package org.uci.proxy.core.vpn
 
 import org.uci.proxy.core.port.TcpConnection
+import org.uci.proxy.core.packet.readInt
 import java.security.SecureRandom
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -77,8 +78,8 @@ class OpenVpnProtocolTest {
         val first = client.seal(bytes(10))
         val second = client.seal(bytes(10))
 
-        assertEquals(1, first.u32(4))
-        assertEquals(2, second.u32(4))
+        assertEquals(1, first.readInt(4))
+        assertEquals(2, second.readInt(4))
     }
 
     @Test

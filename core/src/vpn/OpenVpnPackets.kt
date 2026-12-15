@@ -1,5 +1,9 @@
 package org.uci.proxy.core.vpn
 
+import org.uci.proxy.core.packet.readInt
+import org.uci.proxy.core.packet.readU16
+import org.uci.proxy.core.packet.writeInt
+import org.uci.proxy.core.packet.writeU16
 import org.uci.proxy.core.port.RandomBytes
 import org.uci.proxy.core.port.TcpConnection
 
@@ -15,13 +19,9 @@ internal object Opcode {
     fun isData(opcode: Int) = opcode == DATA_V1 || opcode == DATA_V2
 }
 
-internal fun ByteArray.u32(offset: Int): Int =
-    ((this[offset].toInt() and 0xFF) shl 24) or ((this[offset + 1].toInt() and 0xFF) shl 16) or
-        ((this[offset + 2].toInt() and 0xFF) shl 8) or (this[offset + 3].toInt() and 0xFF)
+internal fun u32Bytes(value: Int) = ByteArray(4).also { it.writeInt(0, value) }
 
-internal fun u32Bytes(value: Int) = byteArrayOf((value ushr 24).toByte(), (value ushr 16).toByte(), (value ushr 8).toByte(), value.toByte())
-
-internal fun u16Bytes(value: Int) = byteArrayOf((value ushr 8).toByte(), value.toByte())
+internal fun u16Bytes(value: Int) = ByteArray(2).also { it.writeU16(0, value) }
 
 /** OpenVPN sobre TCP antepone a cada paquete su longitud en dos bytes. */
 internal class FramedConnection(private val connection: TcpConnection) {
@@ -31,7 +31,7 @@ internal class FramedConnection(private val connection: TcpConnection) {
     suspend fun readFrame(): ByteArray? {
         while (true) {
             if (buffer.size >= 2) {
-                val length = ((buffer[0].toInt() and 0xFF) shl 8) or (buffer[1].toInt() and 0xFF)
+                val length = buffer.readU16(0)
                 if (buffer.size >= 2 + length) {
                     val frame = buffer.copyOfRange(2, 2 + length)
                     buffer = buffer.copyOfRange(2 + length, buffer.size)
@@ -139,7 +139,7 @@ internal class ControlChannel(
             var index = 1 + 4 * ackCount + if (ackCount > 0) 8 else 0
             if (opcode == Opcode.ACK_V1) return Received.Control(opcode, -1, ByteArray(0))
             if (plain.size < index + 4) continue
-            val packetId = plain.u32(index)
+            val packetId = plain.readInt(index)
             index += 4
             return Received.Control(opcode, packetId, plain.copyOfRange(index, plain.size))
         }

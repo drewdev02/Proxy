@@ -18,6 +18,7 @@ import org.uci.proxy.core.packet.UdpDatagram
 import org.uci.proxy.core.packet.buildUdpPacket
 import org.uci.proxy.core.packet.formatIpv4
 import org.uci.proxy.core.packet.parseIpv4
+import org.uci.proxy.core.packet.readU16
 import org.uci.proxy.core.packet.rewriteAddresses
 import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.port.Logger
@@ -274,9 +275,7 @@ class VpnLink(
     private fun portsOf(packet: Ipv4Packet): Pair<Int, Int>? {
         if ((packet.protocol != PROTOCOL_TCP && packet.protocol != PROTOCOL_UDP) || packet.payloadLength < 4) return null
         val offset = packet.headerLength
-        val bytes = packet.bytes
-        fun u16(at: Int) = ((bytes[at].toInt() and 0xFF) shl 8) or (bytes[at + 1].toInt() and 0xFF)
-        return u16(offset) to u16(offset + 2)
+        return packet.bytes.readU16(offset) to packet.bytes.readU16(offset + 2)
     }
 
     /** Guarda en un mapa acotado: lleno, se olvida lo más antiguo. */
