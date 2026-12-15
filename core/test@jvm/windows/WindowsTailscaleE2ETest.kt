@@ -30,6 +30,8 @@ import org.uci.proxy.core.platform.windows.ResourceWintunDllLocator
 import org.uci.proxy.core.platform.windows.WinNetwork
 import org.uci.proxy.core.platform.windows.WinPlatformTunnel
 import org.uci.proxy.core.port.Logger
+import org.uci.proxy.core.proxy.ProxyTestResult
+import org.uci.proxy.core.proxy.ProxyTester
 import org.uci.proxy.core.port.TunnelState
 import org.uci.proxy.core.common.AppDispatchers
 import org.uci.proxy.core.vpn.CountryEngines
@@ -69,10 +71,17 @@ class WindowsTailscaleE2ETest {
         assertTrue(WindowsE2E.canConnect(originPort), "el origen de pruebas no escucha en 127.0.0.1:$originPort")
 
         // Solo el rango de documentación entra en el túnel (además de la red de Tailscale): la conexión del ejecutor con
-        // GitHub no se toca.
+        // GitHub no se toca. La prueba previa del proxy se da por buena: el proxy NTLM de esta prueba sale de verdad a
+        // Internet (sin --redirect, para que el control de Tailscale llegue a la red de pruebas) y la sonda haría un
+        // CONNECT real a connectivitycheck.gstatic.com.
         val overrides = module {
             single<Logger> { WindowsE2E.PrintLogger() }
             single { PublicRoutes(listOf(Ipv4Route.parse("203.0.113.0/24"))) }
+            single<ProxyTester> {
+                object : ProxyTester {
+                    override suspend fun test(profile: ProxyProfile, password: String) = ProxyTestResult.Success
+                }
+            }
         }
         val koin = startKoin { modules(platformModule, coreModule, tunnelModule, overrides) }.koin
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
