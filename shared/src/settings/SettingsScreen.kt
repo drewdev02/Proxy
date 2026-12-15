@@ -253,7 +253,7 @@ private fun QuotaCard(quota: QuotaSettings, actions: SettingsActions) {
         UciDivider()
         UciSwitchRow(
             title = stringResource(Res.string.settings_quota_pause_title, QuotaSettings.PAUSE_THRESHOLD),
-            subtitle = stringResource(Res.string.settings_quota_pause_subtitle, QuotaSettings.PAUSE_THRESHOLD - 5),
+            subtitle = stringResource(Res.string.settings_quota_pause_subtitle, QuotaSettings.RESUME_THRESHOLD),
             checked = quota.pauseAtLimit,
             onCheckedChange = actions.onQuotaPauseChange,
         )

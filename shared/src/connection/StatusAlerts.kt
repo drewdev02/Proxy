@@ -41,7 +41,7 @@ private fun viaProxyMessage(hosts: List<String>): String {
 internal fun StatusAlerts(state: ConnectionUiState, actions: ConnectionActions, onEdit: () -> Unit) {
     if (state.quota.paused && state.tunnel !is TunnelState.Connected) {
         UciInlineAlert(
-            stringResource(Res.string.connection_quota_paused_message, QuotaSettings.PAUSE_THRESHOLD, QuotaSettings.PAUSE_THRESHOLD - 5),
+            stringResource(Res.string.connection_quota_paused_message, QuotaSettings.PAUSE_THRESHOLD, QuotaSettings.RESUME_THRESHOLD),
             title = stringResource(Res.string.connection_quota_paused_title),
             tone = UciTone.Danger,
             action = { UciButton(stringResource(Res.string.connection_connect_anyway), actions.onConnect, variant = UciButtonVariant.Text) },

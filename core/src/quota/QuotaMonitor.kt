@@ -104,7 +104,8 @@ interface QuotaTracker {
  *
  * La cuota de la UCI no se renueva en una fecha: lo consumido baja solo con el tiempo (lo descuenta el servidor cada
  * poco, y no si está caído) y puede pasar del 100 %. Por eso los avisos y la pausa no van por meses: un aviso no se repite
- * mientras el consumo siga por encima de su umbral, y vuelve a estar listo cuando baja [REARM_MARGIN] puntos por debajo.
+ * mientras el consumo siga por encima de su umbral, y vuelve a estar listo cuando baja [QuotaSettings.REARM_MARGIN] puntos
+ * por debajo.
  *
  * Vive en el proceso de la interfaz, como los recorders: en escritorio el motor es otro proceso, y la consulta va directa
  * al servicio de la intranet (`*.uci.cu` sale sin proxy).
@@ -242,11 +243,11 @@ class QuotaMonitor(
     private suspend fun react(account: String, quota: UciQuota, target: Target) {
         // Lo que bajó bastante por debajo de su umbral vuelve a estar listo para avisar; así, si oscila alrededor del
         // 75 %, no avisa una y otra vez.
-        val stillAbove = store.alerted(account).filter { quota.percent > it - REARM_MARGIN }.toSet()
+        val stillAbove = store.alerted(account).filter { quota.percent > it - QuotaSettings.REARM_MARGIN }.toSet()
         val crossed = target.settings.alerts.filter { quota.percent >= it }.toSet()
         val fresh = crossed - stillAbove
         store.saveAlerted(account, stillAbove + crossed)
-        if (quota.percent < QuotaSettings.PAUSE_THRESHOLD - REARM_MARGIN && store.overLimitAllowed(account)) {
+        if (quota.percent < QuotaSettings.RESUME_THRESHOLD && store.overLimitAllowed(account)) {
             store.setOverLimitAllowed(account, false)
         }
         if (fresh.isNotEmpty()) {
@@ -301,9 +302,6 @@ class QuotaMonitor(
 
         /** No se consulta dos veces seguidas en menos de esto (al abrir y conectar casi a la vez, por ejemplo). */
         val MIN_GAP = 1.minutes
-
-        /** Cuántos puntos por debajo de un umbral tiene que bajar el consumo para que su aviso (o la pausa) vuelva a valer. */
-        const val REARM_MARGIN = 5
     }
 }
 
