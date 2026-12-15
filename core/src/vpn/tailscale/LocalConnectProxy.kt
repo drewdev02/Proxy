@@ -3,6 +3,7 @@ package org.uci.proxy.core.vpn.tailscale
 import io.ktor.network.selector.SelectorManager
 import io.ktor.network.sockets.InetSocketAddress
 import io.ktor.network.sockets.ServerSocket
+import io.ktor.network.sockets.Socket
 import io.ktor.network.sockets.aSocket
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -86,7 +87,8 @@ class LocalConnectProxy(
                 } catch (_: Exception) {
                     break
                 }
-                launch { serve(client.asTcpConnection()) }
+                // Cada conexión cuelga del scope y no del bucle: si una falla, ni corta el bucle ni a las demás.
+                scope.launch { serve(client) }
             }
         }
     }
@@ -96,8 +98,11 @@ class LocalConnectProxy(
         scope.cancel()
     }
 
-    private suspend fun serve(client: TcpConnection) {
+    private suspend fun serve(socket: Socket) {
+        // Dentro del try: si abrir sus canales falla, el socket se cierra igual.
+        var opened: TcpConnection? = null
         try {
+            val client = socket.asTcpConnection().also { opened = it }
             val request = withTimeoutOrNull(HEADER_TIMEOUT) { readHeader(client) } ?: return
             val (head, rest) = request
             val lines = head.decodeToString().split("\r\n")
@@ -143,7 +148,7 @@ class LocalConnectProxy(
         } catch (e: Exception) {
             logger.log(LogLevel.DEBUG, TAG, "Conexión local de Tailscale terminada: ${e.message}")
         } finally {
-            client.close()
+            opened?.close() ?: socket.close()
         }
     }
 

@@ -25,6 +25,7 @@ import java.util.concurrent.Executors
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * Lo que el proxy local cuenta para explicar un fallo de Tailscale. La librería abre muchas conexiones a la vez y el
@@ -69,7 +70,8 @@ class LocalConnectProxyTest {
                                 "CONNECT example.org:443 HTTP/1.1\r\nProxy-Authorization: Basic $auth\r\n\r\n".toByteArray(),
                             )
                             // Contesta 403 y cierra; para entonces ya contó el rechazo.
-                            socket.getInputStream().readBytes()
+                            val reply = socket.getInputStream().readBytes().decodeToString()
+                            assertTrue(reply.startsWith("HTTP/1.1 403"), "cada cliente recibe el rechazo, no un cierre a secas: «$reply»")
                         }
                     }
                 }
