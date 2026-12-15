@@ -39,7 +39,7 @@ internal fun FrameWindowScope.MacWindowChrome(
     )
     val toolbar = remember { MacSidebarToolbar(onToggle = { send(AppCommand.ToggleSidebar) }) }
     LaunchedEffect(Unit) {
-        toolbar.install(window, toggleLabel) { height ->
+        toolbar.install(window.title, toggleLabel) { height ->
             // Llega desde el hilo de AppKit: el estado de Compose se cambia en el de la interfaz.
             EventQueue.invokeLater { onNativeToggle(height.toFloat().dp) }
         }
