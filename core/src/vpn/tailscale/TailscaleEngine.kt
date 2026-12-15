@@ -111,6 +111,7 @@ class TailscaleEngine(
         }
         val network = started.network
         if (network == null) {
+            withContext(io) { bridge.close(started.handle) }
             started.proxy.close()
             logger.log(LogLevel.WARN, TAG, "Tailscale no conectó: $UNREADABLE")
             return VpnConnectResult.Failed(TunnelFailure.EngineInternal)
