@@ -186,7 +186,7 @@ class TailscaleEngine(
         val call = async(io) { bridge.start(json.encodeToString(BridgeConfig.serializer(), config)) }
         val watcher = launch {
             while (isActive) {
-                delay(200)
+                delay(AUTH_WATCH_POLL_MS)
                 if (proxy.authFailures > 0) {
                     logger.log(LogLevel.WARN, TAG, "El proxy rechazó las credenciales del perfil: no se sigue intentando")
                     bridge.cancelStart()
@@ -314,6 +314,10 @@ class TailscaleEngine(
         const val MAX_PACKET = 65_535
         const val READ_POLL_MS = 500
         const val LOG_POLL_MS = 500
+
+        /** Cada cuánto mira el arranque si el proxy rechazó las credenciales. */
+        const val AUTH_WATCH_POLL_MS = 200L
+
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     }
 }

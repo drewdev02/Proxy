@@ -33,6 +33,15 @@ private const val MAX_RECEIVE_BUFFER = 262_144
 private const val MAX_OUT_OF_ORDER_SEGMENTS = 32
 private const val MAX_WINDOW = 65_535
 
+/** La ventana mínima que se supone a la app aunque anuncie menos en su SYN. */
+private const val MIN_PEER_WINDOW = 4096
+
+/** Por debajo de esta ventana libre se considera casi cerrada… */
+private const val WINDOW_NEARLY_CLOSED = 16_384
+
+/** …y al llegar a esta tras leer se avisa a la app de que puede seguir enviando. */
+private const val WINDOW_REOPENED = 32_768
+
 private const val TICK_MS = 200L
 private const val SYN_ACK_RETRY_MS = 500L
 private const val MAX_SYN_ACK_RETRIES = 6
@@ -118,7 +127,7 @@ class TunTcpStack(
                             iss = randomSequence(),
                             irs = segment.sequence,
                             sendMss = (segment.maxSegmentSize ?: MSS).coerceIn(MIN_PEER_MSS, MSS),
-                            peerWindow = maxOf(segment.window, 4096),
+                            peerWindow = maxOf(segment.window, MIN_PEER_WINDOW),
                             now = nowMs(),
                         )
                         connections[key] = connection
@@ -360,7 +369,7 @@ class TunTcpConnection internal constructor(
                         val windowBefore = advertisedWindow()
                         result = takeReceived(maxBytes)
                         // Si la ventana estaba casi cerrada, se avisa a la app de que ya puede seguir enviando.
-                        if (windowBefore < 16_384 && advertisedWindow() >= 32_768) {
+                        if (windowBefore < WINDOW_NEARLY_CLOSED && advertisedWindow() >= WINDOW_REOPENED) {
                             windowUpdate = packet(sendNext, TcpFlags.ACK)
                         }
                         false

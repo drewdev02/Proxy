@@ -40,14 +40,17 @@ class ExitRouterHandler(
 ) : PacketHandler {
     private data class Flow(val protocol: Int, val sourcePort: Int, val destination: Int, val destinationPort: Int)
 
+    /** Los puertos de un paquete TCP o UDP y, si es TCP, su segmento. */
+    private class Ports(val source: Int, val destination: Int, val segment: TcpSegment?)
+
     /** La salida de cada conexión, con el nombre de destino que tenía al decidirse. */
     private val flows = BoundedLinkedMap<Flow, Pair<String?, RouteExit>>(MAX_FLOWS)
 
     override suspend fun handle(packet: Ipv4Packet): List<ByteArray>? {
-        val segment = TcpSegment.parse(packet)
-        val datagram = if (segment == null) UdpDatagram.parse(packet) ?: return null else null
-        val sourcePort = segment?.sourcePort ?: datagram!!.sourcePort
-        val destinationPort = segment?.destinationPort ?: datagram!!.destinationPort
+        val ports = portsOf(packet) ?: return null
+        val segment = ports.segment
+        val sourcePort = ports.source
+        val destinationPort = ports.destination
 
         val destination = packet.destination
         val fake = fakeDns.contains(destination)
@@ -58,8 +61,8 @@ class ExitRouterHandler(
         val target = "${host ?: formatIpv4(destination)}:$destinationPort"
 
         return when (exit) {
-            RouteExit.VPN -> sendThroughVpn(packet, host, fake, opening, target)
-            RouteExit.BLOCK -> blocked(packet, opening, target)
+            RouteExit.VPN -> sendThroughVpn(packet, segment, host, fake, opening, target)
+            RouteExit.BLOCK -> blocked(packet, segment, opening, target)
             RouteExit.PROXY -> null
             // Lo directo de verdad (rangos, apps, y dominios con dirección interna) ni entra en la interfaz. Llega aquí un
             // dominio «Directo» que el DNS de la red no dio como interno: no hay otro camino que el proxy.
@@ -71,11 +74,18 @@ class ExitRouterHandler(
     }
 
     /** @return lo que se devuelve a la app (nada), o null si la conexión debe seguir por el proxy. */
-    private suspend fun sendThroughVpn(packet: Ipv4Packet, host: String?, fake: Boolean, opening: Boolean, target: String): List<ByteArray>? {
+    private suspend fun sendThroughVpn(
+        packet: Ipv4Packet,
+        segment: TcpSegment?,
+        host: String?,
+        fake: Boolean,
+        opening: Boolean,
+        target: String,
+    ): List<ByteArray>? {
         val link = routing.link
-        if (!link.isUp) return whileVpnDown(packet)
+        if (!link.isUp) return whileVpnDown(packet, segment)
         if (!fake) {
-            if (!link.send(packet)) return whileVpnDown(packet)
+            if (!link.send(packet)) return whileVpnDown(packet, segment)
             countSent(packet, host)
             if (opening) logger.log(LogLevel.DEBUG, TAG, "Otro País: $target")
             return emptyList()
@@ -84,29 +94,34 @@ class ExitRouterHandler(
         val name = host ?: return null
         val real = link.addressFor(name)
         if (real != null) {
-            if (!link.send(packet, destination = real)) return whileVpnDown(packet)
+            if (!link.send(packet, destination = real)) return whileVpnDown(packet, segment)
             countSent(packet, name)
             if (opening) logger.log(LogLevel.DEBUG, TAG, "Otro País: $target (${formatIpv4(real)})")
             return emptyList()
         }
         // Sin dirección por la VPN: por el proxy, o bloqueado como una regla «Bloquear» si el ajuste no deja usar el proxy.
-        if (link.isUnresolvable(name) || scope == null) return if (routing.fallbackToProxy) null else blocked(packet, opening, target)
+        if (link.isUnresolvable(name) || scope == null) return if (routing.fallbackToProxy) null else blocked(packet, segment, opening, target)
         scope.launch { link.resolve(name) }
         return emptyList()
     }
 
     /** RST en TCP e ICMP de puerto inalcanzable en UDP: la app se entera enseguida en vez de esperar. */
-    private fun blocked(packet: Ipv4Packet, opening: Boolean, target: String): List<ByteArray> {
+    private fun blocked(packet: Ipv4Packet, segment: TcpSegment?, opening: Boolean, target: String): List<ByteArray> {
         if (opening) logger.log(LogLevel.DEBUG, TAG, "Bloqueado: $target")
-        val segment = TcpSegment.parse(packet)
         return listOfNotNull(if (segment != null) reset(packet, segment) else buildIcmpPortUnreachable(packet))
     }
 
     /** Sin VPN: por el proxy (null), o bloqueado si el ajuste lo pide (RST en TCP, nada en UDP). */
-    private fun whileVpnDown(packet: Ipv4Packet): List<ByteArray>? {
+    private fun whileVpnDown(packet: Ipv4Packet, segment: TcpSegment?): List<ByteArray>? {
         if (routing.fallbackToProxy) return null
-        val segment = TcpSegment.parse(packet) ?: return emptyList()
+        if (segment == null) return emptyList()
         return listOfNotNull(reset(packet, segment))
+    }
+
+    private fun portsOf(packet: Ipv4Packet): Ports? {
+        TcpSegment.parse(packet)?.let { return Ports(it.sourcePort, it.destinationPort, it) }
+        val datagram = UdpDatagram.parse(packet) ?: return null
+        return Ports(datagram.sourcePort, datagram.destinationPort, segment = null)
     }
 
     private suspend fun countSent(packet: Ipv4Packet, host: String?) {

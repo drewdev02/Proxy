@@ -229,11 +229,7 @@ class TunnelRunner(
     /** Sin ninguna dirección que no sea de bucle local ni autoasignada, el equipo no tiene red. */
     private fun hasNetwork(): Boolean {
         val addresses = localAddresses?.ipv4() ?: return true
-        return addresses.any { address ->
-            val first = address ushr 24 and 0xFF
-            val second = address ushr 16 and 0xFF
-            first != 127 && !(first == 169 && second == 254)
-        }
+        return addresses.any { address -> !LOOPBACK.contains(address) && !LINK_LOCAL.contains(address) }
     }
 
     /**
@@ -408,6 +404,8 @@ class TunnelRunner(
 
     private companion object {
         const val TAG = "Tunnel"
+        val LOOPBACK = Ipv4Route.parse("127.0.0.0/8")
+        val LINK_LOCAL = Ipv4Route.parse("169.254.0.0/16")
         const val REQUEUE_CAPACITY = 256
         const val MTU = 1500
 
