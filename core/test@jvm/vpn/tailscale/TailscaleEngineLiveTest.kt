@@ -33,7 +33,6 @@ import org.uci.proxy.core.vpn.VpnSession
 import java.io.File
 import java.net.InetAddress
 import java.net.ServerSocket
-import java.net.Socket
 import java.nio.file.Files
 import java.security.SecureRandom
 import java.util.concurrent.atomic.AtomicInteger
@@ -47,6 +46,8 @@ import kotlin.test.fail
 import kotlin.time.Clock
 import org.uci.proxy.core.proxy.ProxyConnectors
 import org.uci.proxy.core.fakes.ConsoleLogger
+import org.uci.proxy.core.fakes.TestProcesses
+import org.uci.proxy.core.fakes.TestNet
 
 /**
  * El motor Tailscale de punta a punta, con todo real menos Internet: la librería nativa (tools/tsbridge/build.sh), una red
@@ -56,17 +57,14 @@ import org.uci.proxy.core.fakes.ConsoleLogger
  * Sin la librería o la red de pruebas no hace nada, salvo con PROXYUCI_REQUIRE_TAILSCALE=1 (el CI), que entonces falla.
  */
 class TailscaleEngineLiveTest {
-    private val processes = mutableListOf<Process>()
+    private val processes = TestProcesses()
     private val closers = mutableListOf<() -> Unit>()
     private val logger = ConsoleLogger()
     private val required = System.getenv("PROXYUCI_REQUIRE_TAILSCALE") == "1"
-    private val root = generateSequence(File(System.getProperty("user.dir")).absoluteFile) { it.parentFile }
-        .firstOrNull { File(it, "tools/tsbridge/build.sh").exists() }
 
     @AfterTest
     fun cleanUp() {
-        processes.forEach { it.destroy() }
-        processes.forEach { it.waitFor() }
+        processes.close()
         closers.forEach { runCatching(it) }
     }
 
@@ -75,38 +73,16 @@ class TailscaleEngineLiveTest {
         println("TailscaleEngineLiveTest: $reason; no se prueba")
     }
 
-    private class TestNet(val controlUrl: String, val authKey: String, val exitNode: String)
-
     private fun startTestNet(redirect: String): TestNet? {
-        val exe = System.getenv("TSBRIDGE_TESTNET")?.let(::File)
-            ?: root?.let { r -> listOf("testnet", "testnet.exe").map { File(r, "build/tsbridge/$it") }.firstOrNull { it.exists() } }
+        val exe = System.getenv("TSBRIDGE_TESTNET")?.let(::File) ?: processes.testNetExecutable()
         if (exe == null || !exe.exists()) {
             skip("no está la red de pruebas (tools/tsbridge/build.sh testnet)")
             return null
         }
-        val process = ProcessBuilder(exe.path, "-redirect", redirect).redirectError(ProcessBuilder.Redirect.INHERIT).start()
-        processes += process
-        val line = process.inputStream.bufferedReader().readLine() ?: fail("la red de pruebas no arrancó")
-        fun field(name: String) = Regex("\"$name\":\"([^\"]*)\"").find(line)?.groupValues?.get(1) ?: fail("falta $name en $line")
-        return TestNet(field("controlUrl"), field("authKey"), field("exitNode"))
+        return processes.startTestNet(exe, redirect)
     }
 
-    private fun freePort() = ServerSocket(0).use { it.localPort }
-
-    private fun startProxy(): Int {
-        val port = freePort()
-        val script = File(root, "tools/test_proxy.py")
-        val python = if (System.getProperty("os.name").startsWith("Windows")) "python" else "python3"
-        val process = ProcessBuilder(python, "-u", script.path, "--auth", "ntlm", "--port", "$port", "--upstream")
-            .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.INHERIT).start()
-        processes += process
-        val deadline = System.currentTimeMillis() + 15_000
-        while (System.currentTimeMillis() < deadline) {
-            if (runCatching { Socket("127.0.0.1", port).close() }.isSuccess) return port
-            Thread.sleep(100)
-        }
-        fail("el proxy de pruebas no escucha en $port")
-    }
+    private fun startProxy(): Int = processes.startNtlmProxy()
 
     /** Un «sitio de Internet»: a cada conexión le contesta una respuesta HTTP fija. */
     private fun startOrigin(accepted: AtomicInteger): Int {

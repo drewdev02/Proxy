@@ -18,6 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import org.uci.proxy.core.fakes.repositoryRoot
 
 /**
  * Extremo a extremo contra un servidor `openvpn` de verdad, levantado con `tools/ovpn_test_server.sh` (certificados
@@ -27,8 +28,7 @@ import kotlin.test.assertTrue
 class OpenVpnLocalServerTest {
     private val openvpn = listOf(System.getenv("OPENVPN"), "/opt/homebrew/sbin/openvpn", "/usr/sbin/openvpn", "/usr/local/sbin/openvpn")
         .filterNotNull().map(::File).firstOrNull { it.canExecute() }
-    private val script = generateSequence(File(System.getProperty("user.dir")).absoluteFile) { it.parentFile }
-        .map { File(it, "tools/ovpn_test_server.sh") }.firstOrNull { it.exists() }
+    private val script = repositoryRoot()?.let { File(it, "tools/ovpn_test_server.sh") }?.takeIf { it.exists() }
 
     private var server: Process? = null
     private val selector = SelectorManager(Dispatchers.IO)
