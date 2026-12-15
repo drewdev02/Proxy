@@ -49,6 +49,6 @@ fun desktopAppModule(platformInfo: PlatformInfo) = module {
                 stateDirectories = get(),
                 traffic = get(),
             )
-        } binds arrayOf(TunnelControl::class, TunnelMonitor::class) withOptions { onClose { it?.close() } }
+        } withOptions { onClose { it?.close() } } binds arrayOf(TunnelControl::class, TunnelMonitor::class)
     }
 }
