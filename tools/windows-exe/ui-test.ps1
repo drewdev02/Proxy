@@ -62,11 +62,12 @@ function TaskbarButton([string]$name) {
     try {
         Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
         $automation = [System.Windows.Automation.AutomationElement]
+        # Con ::new y no New-Object: New-Object desenvuelve el ControlType y el constructor lo rechaza.
         $tray = $automation::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children,
-            (New-Object System.Windows.Automation.PropertyCondition $automation::ClassNameProperty, "Shell_TrayWnd"))
+            [System.Windows.Automation.PropertyCondition]::new($automation::ClassNameProperty, "Shell_TrayWnd"))
         if (-not $tray) { return $null }
         $buttons = $tray.FindAll([System.Windows.Automation.TreeScope]::Descendants,
-            (New-Object System.Windows.Automation.PropertyCondition $automation::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button))
+            [System.Windows.Automation.PropertyCondition]::new($automation::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button))
         foreach ($button in $buttons) {
             if ($button.Current.Name -like "$name*") {
                 $r = $button.Current.BoundingRectangle
