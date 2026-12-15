@@ -31,6 +31,10 @@ class HttpConnectConnector(
             } else {
                 ProxyFailure.Unreachable(e.kind, e.message.orEmpty())
             }
+        } catch (e: Throwable) {
+            // Sobre todo la cancelación de un plazo a mitad de la negociación: sin esto el socket queda abierto.
+            session.close()
+            throw e
         }
 
         return if (failure == null) {

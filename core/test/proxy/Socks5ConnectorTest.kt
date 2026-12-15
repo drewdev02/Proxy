@@ -1,6 +1,11 @@
 package org.uci.proxy.core.proxy
 
 import kotlinx.coroutines.test.runTest
+import kotlin.test.assertTrue
+import kotlin.test.assertNull
+import org.uci.proxy.core.port.TcpConnector
+import org.uci.proxy.core.fakes.SilentConnection
+import kotlinx.coroutines.withTimeoutOrNull
 import org.uci.proxy.core.fakes.FakeConnection
 import org.uci.proxy.core.fakes.FakeTcpConnector
 import org.uci.proxy.core.fakes.unreachableConnector
@@ -123,5 +128,17 @@ class Socks5ConnectorTest {
         val result = Socks5Connector(unreachableConnector).connect(profile(), "", target)
 
         assertEquals(ProxyFailure.Unreachable(NetFailure.REFUSED, "no se pudo conectar con 10.0.0.1"), result.failure())
+    }
+
+    @Test
+    fun `a timeout during the handshake closes the connection`() = runTest {
+        val silent = SilentConnection()
+
+        val result = withTimeoutOrNull(1_000) {
+            Socks5Connector(TcpConnector { _, _ -> silent }).connect(profile(), "", target)
+        }
+
+        assertNull(result)
+        assertTrue(silent.closed)
     }
 }

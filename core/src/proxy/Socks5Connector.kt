@@ -5,7 +5,6 @@ import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
 import org.uci.proxy.core.net.BufferedTcpConnection
 import org.uci.proxy.core.port.TcpConnector
-import org.uci.proxy.core.port.NetFailure
 import org.uci.proxy.core.port.TcpException
 
 /** Túnel mediante SOCKS5 (RFC 1928) con autenticación de usuario y contraseña (RFC 1929). */
@@ -13,19 +12,26 @@ class Socks5Connector(private val tcpConnector: TcpConnector) : ProxyConnector {
     override val protocol = ProxyProtocol.SOCKS5
 
     override suspend fun connect(profile: ProxyProfile, password: String, target: ProxyTarget): ProxyConnectResult {
-        var connection: BufferedTcpConnection? = null
+        val connection = try {
+            BufferedTcpConnection(tcpConnector.connect(profile.host, profile.port))
+        } catch (e: TcpException) {
+            return ProxyConnectResult.Failed(ProxyFailure.Unreachable(e.kind, e.message.orEmpty()))
+        }
         val failure = try {
-            connection = BufferedTcpConnection(tcpConnector.connect(profile.host, profile.port))
             handshake(connection, profile.username, password, target)
         } catch (e: TcpException) {
             ProxyFailure.Unreachable(e.kind, e.message.orEmpty())
+        } catch (e: Throwable) {
+            // Sobre todo la cancelación de un plazo a mitad de la negociación: sin esto el socket queda abierto.
+            connection.close()
+            throw e
         }
 
-        return if (failure == null && connection != null) {
+        return if (failure == null) {
             ProxyConnectResult.Connected(connection)
         } else {
-            connection?.close()
-            ProxyConnectResult.Failed(failure ?: ProxyFailure.Unreachable(NetFailure.OTHER, "sin conexión"))
+            connection.close()
+            ProxyConnectResult.Failed(failure)
         }
     }
 

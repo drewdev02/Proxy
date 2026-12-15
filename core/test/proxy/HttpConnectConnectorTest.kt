@@ -2,6 +2,8 @@ package org.uci.proxy.core.proxy
 
 import org.uci.proxy.core.model.ProtocolIssue
 import kotlinx.coroutines.test.runTest
+import org.uci.proxy.core.fakes.SilentConnection
+import kotlinx.coroutines.withTimeoutOrNull
 import org.uci.proxy.core.fakes.FakeConnection
 import org.uci.proxy.core.fakes.FakeHttpProxy
 import org.uci.proxy.core.fakes.FakeTcpConnector
@@ -183,5 +185,17 @@ class HttpConnectConnectorTest {
         connect(proxy, password = "otra")
 
         assertTrue(proxy.connector.connections.all { it.closedByClient })
+    }
+
+    @Test
+    fun `a timeout during the negotiation closes the connection`() = runTest {
+        val silent = SilentConnection()
+
+        val result = withTimeoutOrNull(1_000) {
+            connector(TcpConnector { _, _ -> silent }).connect(profile(), "secreta", target)
+        }
+
+        assertNull(result)
+        assertTrue(silent.closed)
     }
 }
