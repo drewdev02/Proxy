@@ -131,4 +131,9 @@ fun interface LocalDnsSource {
 fun interface DnsTransport {
     /** @return la respuesta, o null si no llegó a tiempo o falló el envío. */
     suspend fun exchange(server: String, query: ByteArray, timeoutMs: Long): ByteArray?
+
+    companion object {
+        /** Sin forma de consultar: nunca hay respuesta. */
+        val None = DnsTransport { _, _, _ -> null }
+    }
 }

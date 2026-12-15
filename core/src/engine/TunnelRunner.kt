@@ -25,17 +25,13 @@ import org.uci.proxy.core.port.LocalAddresses
 import org.uci.proxy.core.port.LocalDnsConfig
 import org.uci.proxy.core.port.LocalDnsSource
 import org.uci.proxy.core.port.Logger
-import org.uci.proxy.core.port.NetFailure
 import org.uci.proxy.core.port.PlatformTunnel
 import org.uci.proxy.core.port.ProfileRepository
 import org.uci.proxy.core.port.TunConfig
-import org.uci.proxy.core.port.TunDevice
 import org.uci.proxy.core.port.TunnelFailure
 import org.uci.proxy.core.port.TunnelState
 import org.uci.proxy.core.port.TunnelUnavailableException
 import org.uci.proxy.core.port.code
-import org.uci.proxy.core.proxy.ProxyFailure
-import org.uci.proxy.core.proxy.ProxyTestResult
 import org.uci.proxy.core.proxy.ProxyTester
 import org.uci.proxy.core.routing.RuleSet
 import org.uci.proxy.core.traffic.TrafficMeter
@@ -43,8 +39,6 @@ import org.uci.proxy.core.traffic.TrafficStore
 import org.uci.proxy.core.vpn.CountryEngines
 import org.uci.proxy.core.vpn.CountryExitStart
 import org.uci.proxy.core.vpn.ExitContext
-import org.uci.proxy.core.vpn.VpnConnectResult
-import org.uci.proxy.core.vpn.VpnSession
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
@@ -69,18 +63,21 @@ class TunnelRunner(
     private val engines: CountryEngines = CountryEngines.None,
     /** Dónde guarda cada perfil el estado de su motor (la identidad de un nodo de Tailscale). */
     private val stateDirectories: EngineStateDirectories = EngineStateDirectories.None,
-    /** El DNS de la red real, para abrir sin proxy lo interno. Sin él (o sin [dnsTransport]), todo va como siempre. */
+    /** El DNS de la red real, para abrir sin proxy lo interno. Sin él, todo va como siempre. */
     private val localDnsSource: LocalDnsSource = LocalDnsSource.None,
-    private val dnsTransport: DnsTransport? = null,
+    private val dnsTransport: DnsTransport = DnsTransport.None,
     /** Donde se publica cada segundo el tráfico que pasó. */
     internal val traffic: TrafficStore = TrafficStore(),
     private val timeSource: TimeSource = TimeSource.Monotonic,
     /**
      * Prueba el proxy antes de levantar el túnel, para no decir «Conectado» con la contraseña mal o el proxy caído.
-     * Null: no se prueba.
+     * Null: no se prueba (un probador que dijera siempre «funciona» dejaría en el registro una prueba que no se hizo).
      */
     private val proxyProbe: ProxyTester? = null,
-    /** Las direcciones del equipo, para distinguir «sin red» de «el nombre del proxy no existe». */
+    /**
+     * Las direcciones del equipo, para distinguir «sin red» de «el nombre del proxy no existe». Null: se supone que hay red
+     * (una lista vacía querría decir lo contrario, así que no hay un valor neutro).
+     */
     private val localAddresses: LocalAddresses? = null,
 ) {
     /** Carga el perfil y su contraseña del almacén y ejecuta el túnel. */
@@ -138,8 +135,8 @@ class TunnelRunner(
         if (routing.usesVpn && vpnStart == null) {
             logger.log(LogLevel.WARN, TAG, "Las reglas mandan tráfico por Otro País, pero el perfil no tiene VPN: sale por el proxy")
         }
-        val retry = vpnStart?.let { VpnRetry(ExitContext(resolvedProfile, password, settings), it) }
-        val firstAttempt = retry?.let { openVpn(it) }
+        val vpnSupervisor = vpnStart?.let { VpnSupervisor(engines, ExitContext(resolvedProfile, password, settings), it, stateStore, logger) }
+        val firstAttempt = vpnSupervisor?.open()
         val firstSession = firstAttempt?.session
         // Sin reglas, una VPN que no puede conectar nunca (credenciales, archivo, motor) es un fallo, como siempre: con
         // todo por ella, arrancar sin ella sería sacarlo todo por el proxy o bloquearlo todo sin remedio.
@@ -182,8 +179,8 @@ class TunnelRunner(
         val split = rules?.let { SplitRouting(it, link) }
         val localDns = localDnsFor(localDnsConfig, settings, rules, reserved = listOf(plan.subnet))
         logger.log(LogLevel.INFO, TAG, "Túnel activo en ${plan.tunAddressText}, proxy $proxyAddress" + if (rules != null) ", con reglas de salida" else "")
-        val vpnDown = retry != null && firstSession == null
-        if (vpnDown) logger.log(LogLevel.WARN, TAG, "Otro País no conectó: lo que iba por él ${whileDown(settings)}")
+        val vpnDown = vpnSupervisor != null && firstSession == null
+        if (vpnDown) logger.log(LogLevel.WARN, TAG, "Otro País no conectó: lo que iba por él ${whileVpnDown(settings)}")
         traffic.reset()
         stateStore.set(TunnelState.Connected(profile.id, vpnDown = vpnDown, vpnBlocked = vpnDown && !settings.vpnFallbackToProxy))
         try {
@@ -197,8 +194,8 @@ class TunnelRunner(
                 val loop = launch(dispatchers.background) { engine.run(tun) }
                 launch { sampleTraffic(meter) }
                 launch { watchProxy(health) }
-                if (retry != null && firstAttempt != null) {
-                    launch { superviseVpn(firstAttempt, link, tun, profile.id, retry, settings) }
+                if (vpnSupervisor != null && firstAttempt != null) {
+                    launch { vpnSupervisor.supervise(firstAttempt, link, tun, profile.id) }
                 }
                 try {
                     loop.join()
@@ -232,27 +229,12 @@ class TunnelRunner(
         return addresses.any { address -> !LOOPBACK.contains(address) && !LINK_LOCAL.contains(address) }
     }
 
-    /**
-     * Abre un túnel de prueba con el proxy. Devuelve el fallo si el proxy no sirve; null si funciona o si solo rechazó el
-     * destino de prueba (su política puede bloquearlo y aun así el proxy funciona).
-     */
+    /** Prueba el proxy antes de levantar el túnel; devuelve lo que impide conectar, o null. */
     private suspend fun checkProxy(profile: ProxyProfile, password: String): TunnelFailure? {
         val probe = proxyProbe ?: return null
         val result = probe.test(profile, password)
         logger.log(LogLevel.DEBUG, TAG, "Prueba del proxy antes de conectar: $result")
-        return when (result) {
-            ProxyTestResult.Success -> null
-            ProxyTestResult.Timeout -> TunnelFailure.ProxyUnreachable(NetFailure.TIMEOUT)
-            is ProxyTestResult.Failure -> when (val failure = result.failure) {
-                ProxyFailure.AuthRequired -> TunnelFailure.ProxyAuthRequired
-                ProxyFailure.AuthRejected -> TunnelFailure.ProxyAuthFailed
-                is ProxyFailure.UnsupportedAuth -> TunnelFailure.ProxyAuthUnsupported(failure.schemes)
-                is ProxyFailure.Refused -> null
-                is ProxyFailure.Unreachable ->
-                    if (failure.kind == NetFailure.NO_NETWORK) TunnelFailure.NoNetwork else TunnelFailure.ProxyUnreachable(failure.kind)
-                is ProxyFailure.ProtocolError -> TunnelFailure.ProxyProtocolMismatch(failure.issue)
-            }
-        }
+        return result.blockingFailure()
     }
 
     /** Mientras el túnel está en pie, lleva al estado lo que le pase al proxy, para que la interfaz avise. */
@@ -277,77 +259,6 @@ class TunnelRunner(
         state.copy(viaProxy = (state.viaProxy - host + host).takeLast(MAX_VIA_PROXY))
     }
 
-    /** Lo necesario para volver a abrir la VPN. */
-    private class VpnRetry(val context: ExitContext, val start: CountryExitStart)
-
-    /** Un intento de abrir la VPN: la sesión, o por qué no y si merece la pena reintentar. */
-    private class VpnAttempt(val session: VpnSession?, val retry: Boolean, val failure: TunnelFailure? = null)
-
-    /** Qué pasa con el tráfico de Otro País mientras está caído, para el registro. */
-    private fun whileDown(settings: AppSettings) = if (settings.vpnFallbackToProxy) "sale por el proxy" else "se bloquea"
-
-    private suspend fun openVpn(retry: VpnRetry): VpnAttempt =
-        when (val result = engines.connect(retry.context, retry.start)) {
-            is VpnConnectResult.Connected -> VpnAttempt(result.session, retry = true)
-            is VpnConnectResult.Failed -> {
-                logger.log(LogLevel.WARN, TAG, "Otro País no conectó: ${result.failure}")
-                // Credenciales o configuración malas no se arreglan reintentando.
-                val retryable = !engines.isPermanent(retry.start.exit.kind, result.failure)
-                if (!retryable) logger.log(LogLevel.ERROR, TAG, "La VPN no se reintentará: revisa el archivo o las credenciales del perfil")
-                VpnAttempt(null, retryable, result.failure)
-            }
-        }
-
-    /**
-     * Mantiene la VPN de las reglas de salida: la entrega al motor mientras está, y cuando se cae (o no llegó a conectar)
-     * avisa, deja que su tráfico salga por el proxy y reintenta cada vez más espaciado.
-     */
-    private suspend fun superviseVpn(
-        firstAttempt: VpnAttempt,
-        link: VpnLink,
-        tun: TunDevice,
-        profileId: String,
-        retry: VpnRetry,
-        settings: AppSettings,
-    ) {
-        val first = firstAttempt.session
-        var session = first
-        var retryable = firstAttempt.retry
-        var wait = VPN_RETRY_FIRST
-        try {
-            while (true) {
-                if (session != null) {
-                    link.attach(session)
-                    if (session !== first) {
-                        logger.log(LogLevel.INFO, TAG, "Otro País volvió: su tráfico sale otra vez por la VPN")
-                        stateStore.set(TunnelState.Connected(profileId))
-                    }
-                    wait = VPN_RETRY_FIRST
-                    try {
-                        session.receive { packet -> link.inbound(packet)?.let { tun.writePacket(it) } }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        logger.log(LogLevel.WARN, TAG, "La VPN falló: ${e.message}")
-                    }
-                    link.detach()
-                    session.close()
-                    session = null
-                    logger.log(LogLevel.WARN, TAG, "Se cayó Otro País: su tráfico ${whileDown(settings)} mientras se reintenta")
-                    stateStore.set(TunnelState.Connected(profileId, vpnDown = true, vpnBlocked = !settings.vpnFallbackToProxy))
-                }
-                if (!retryable) return
-                delay(wait)
-                wait = minOf(wait * 2, VPN_RETRY_MAX)
-                val attempt = openVpn(retry)
-                session = attempt.session
-                retryable = attempt.retry
-            }
-        } finally {
-            session?.close()
-        }
-    }
-
     /**
      * Publica cada segundo lo que contó [meter], hasta que se cancela; entonces publica lo que quedaba, para no perder el
      * último trozo de la sesión.
@@ -367,7 +278,6 @@ class TunnelRunner(
     }
 
     private suspend fun readLocalDns(): LocalDnsConfig {
-        if (dnsTransport == null) return LocalDnsConfig.NONE
         val config = try {
             localDnsSource.read()
         } catch (e: CancellationException) {
@@ -389,8 +299,7 @@ class TunnelRunner(
 
     /** El DNS de la red local para esta sesión, o null si no hay nada que atender con él. */
     private fun localDnsFor(config: LocalDnsConfig, settings: AppSettings, rules: RuleSet?, reserved: List<Ipv4Route>): LocalDns? {
-        val transport = dnsTransport ?: return null
-        val resolver = LocalDnsResolver(config.servers, transport, reserved, logger)
+        val resolver = LocalDnsResolver(config.servers, dnsTransport, reserved, logger)
         if (resolver.servers.isEmpty()) {
             if (config.servers.isNotEmpty()) logger.log(LogLevel.DEBUG, TAG, "El DNS de la red no es interno: la red local va como siempre")
             return null
@@ -412,7 +321,5 @@ class TunnelRunner(
         const val MAX_VIA_PROXY = 20
 
         val TRAFFIC_INTERVAL = 1.seconds
-        val VPN_RETRY_FIRST = 5.seconds
-        val VPN_RETRY_MAX = 60.seconds
     }
 }
