@@ -62,8 +62,8 @@ class TrafficRecorder(
 
     /** Guarda ya lo pendiente, sin esperar a la siguiente vuelta. */
     suspend fun saveNow() = lock.withLock {
-        val days = pending.entries.toList()
-        for ((day, usage) in days) {
+        // Pares copiados y no las entradas del mapa: en Kotlin/Native una entrada deja de valer en cuanto se quita otra.
+        for ((day, usage) in pending.toList()) {
             retryLater {
                 history.add(day, usage.usage())
                 pending.remove(day)
