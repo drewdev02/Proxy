@@ -8,37 +8,44 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.SerializationException
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.serialization.json.Json
 import org.uci.proxy.core.port.KeyValueStore
 
-/** Guarda cada ajuste como una clave del [KeyValueStore]; lo que falte o no se entienda toma el valor por defecto. */
+/**
+ * Guarda cada ajuste como una clave del [KeyValueStore]; lo que falte o no se entienda toma el valor por defecto.
+ *
+ * Cada cambio calcula el valor nuevo, lo guarda y lo publica bajo un mismo cerrojo: dos cambios a la vez no se pisan.
+ */
 class StoredSettingsRepository(private val keyValueStore: KeyValueStore) : SettingsRepository {
     private val json = Json { ignoreUnknownKeys = true }
     private val state = MutableStateFlow(load())
+    private val lock = SynchronizedObject()
 
     override val settings: StateFlow<AppSettings> = state.asStateFlow()
 
-    override fun setAnswerConnectivityChecks(enabled: Boolean) {
+    override fun setAnswerConnectivityChecks(enabled: Boolean) = synchronized(lock) {
         keyValueStore.putString(ANSWER_CONNECTIVITY_CHECKS_KEY, enabled.toString())
         state.value = state.value.copy(answerConnectivityChecks = enabled)
     }
 
-    override fun setIntranetDirect(enabled: Boolean) {
+    override fun setIntranetDirect(enabled: Boolean) = synchronized(lock) {
         keyValueStore.putString(INTRANET_DIRECT_KEY, enabled.toString())
         state.value = state.value.copy(intranetDirect = enabled)
     }
 
-    override fun setVpnFallbackToProxy(enabled: Boolean) {
+    override fun setVpnFallbackToProxy(enabled: Boolean) = synchronized(lock) {
         keyValueStore.putString(VPN_FALLBACK_TO_PROXY_KEY, enabled.toString())
         state.value = state.value.copy(vpnFallbackToProxy = enabled)
     }
 
-    override fun setNameByIp(enabled: Boolean) {
+    override fun setNameByIp(enabled: Boolean) = synchronized(lock) {
         keyValueStore.putString(NAME_BY_IP_KEY, enabled.toString())
         state.value = state.value.copy(nameByIp = enabled)
     }
 
-    override fun setTryRawIp(enabled: Boolean) {
+    override fun setTryRawIp(enabled: Boolean) = synchronized(lock) {
         keyValueStore.putString(TRY_RAW_IP_KEY, enabled.toString())
         state.value = state.value.copy(tryRawIp = enabled)
     }
@@ -63,13 +70,13 @@ class StoredSettingsRepository(private val keyValueStore: KeyValueStore) : Setti
 
     override fun resetNameServices() = updateServices { IpNameService.BUILT_IN }
 
-    override fun updateQuota(change: (QuotaSettings) -> QuotaSettings) {
+    override fun updateQuota(change: (QuotaSettings) -> QuotaSettings) = synchronized(lock) {
         val updated = change(state.value.quota)
         keyValueStore.putString(QUOTA_KEY, json.encodeToString(updated))
         state.value = state.value.copy(quota = updated)
     }
 
-    private fun updateServices(transform: (List<IpNameService>) -> List<IpNameService>) {
+    private fun updateServices(transform: (List<IpNameService>) -> List<IpNameService>) = synchronized(lock) {
         val updated = transform(state.value.nameServices)
         keyValueStore.putString(NAME_SERVICES_KEY, json.encodeToString(updated))
         state.value = state.value.copy(nameServices = updated)
