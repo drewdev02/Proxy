@@ -1,0 +1,36 @@
+name: Librería de Tailscale
+description: >-
+  Go y la librería nativa del puente de Tailscale (tools/tsbridge/build.sh) para el sistema del ejecutor y, si se pide,
+  su red de pruebas (control, DERP y nodo de salida). Necesita un JDK antes (jni.h).
+inputs:
+  testnet:
+    description: Construir también la red de pruebas.
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v5
+      with:
+        go-version-file: tools/tsbridge/go.mod
+        cache-dependency-path: tools/tsbridge/go.sum
+    - name: Librería de Tailscale
+      if: runner.os != 'Windows'
+      shell: bash
+      env:
+        TESTNET: ${{ inputs.testnet }}
+      run: |
+        tools/tsbridge/build.sh
+        if [ "$TESTNET" = "true" ]; then tools/tsbridge/build.sh testnet; fi
+    # En Windows, «bash» sería el de WSL (los trabajos ponen System32 el primero del PATH): se usa el de Git.
+    - name: Librería de Tailscale (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      env:
+        TESTNET: ${{ inputs.testnet }}
+      run: |
+        & "C:\Program Files\Git\bin\bash.exe" tools/tsbridge/build.sh
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        if ($env:TESTNET -eq "true") {
+          & "C:\Program Files\Git\bin\bash.exe" tools/tsbridge/build.sh testnet
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        }
