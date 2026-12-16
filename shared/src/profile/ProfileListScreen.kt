@@ -72,7 +72,6 @@ data class TunnelUiModel(
 internal fun ProfileListScreen(
     onAdd: () -> Unit,
     onEdit: (String) -> Unit,
-    onOpenCatalog: (() -> Unit)?,
     viewModel: ProfileListViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -84,7 +83,6 @@ internal fun ProfileListScreen(
         tunnel = state.tunnel,
         onAdd = onAdd,
         onEdit = onEdit,
-        onOpenCatalog = onOpenCatalog,
         onDelete = viewModel::delete,
         onDismissDeleteError = viewModel::dismissDeleteError,
         onConnect = viewModel::connect,
@@ -109,8 +107,6 @@ fun ProfileListScreen(
     onDismissDeleteError: () -> Unit,
     onConnect: (String) -> Unit,
     onDisconnect: () -> Unit,
-    /** Si no es null, se ofrece abrir el catálogo de componentes (solo en modo desarrollo). */
-    onOpenCatalog: (() -> Unit)? = null,
 ) {
     var pendingDelete by remember { mutableStateOf<ProxyProfile?>(null) }
     val spacing = ProxyUciTheme.spacing
@@ -123,9 +119,6 @@ fun ProfileListScreen(
                 else -> pluralStringResource(Res.plurals.profile_list_saved_count, profiles.size, profiles.size)
             },
             actions = {
-                if (onOpenCatalog != null) {
-                    UciIconButton(UciIcons.Widgets, stringResource(Res.string.profile_list_open_catalog), onOpenCatalog, bordered = false)
-                }
                 UciButton(stringResource(Res.string.profile_list_new), onAdd, icon = UciIcons.Add)
             },
         )

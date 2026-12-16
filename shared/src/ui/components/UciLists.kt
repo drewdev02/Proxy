@@ -97,28 +97,6 @@ fun UciSwitchRow(
     )
 }
 
-/** Fila con casilla. [mono] escribe el título en monoespaciada, para redes como «10.0.0.0/8». */
-@Composable
-fun UciCheckboxRow(
-    title: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    subtitle: String? = null,
-    mono: Boolean = false,
-    enabled: Boolean = true,
-) {
-    RowLayout(
-        modifier = modifier.toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange),
-        title = title,
-        subtitle = subtitle,
-        icon = null,
-        enabled = enabled,
-        mono = mono,
-        trailing = { UciCheckbox(checked = checked, onCheckedChange = null, enabled = enabled) },
-    )
-}
-
 @Composable
 private fun RowLayout(
     modifier: Modifier,
@@ -126,7 +104,6 @@ private fun RowLayout(
     subtitle: String?,
     icon: ImageVector?,
     enabled: Boolean,
-    mono: Boolean = false,
     trailing: (@Composable RowScope.() -> Unit)?,
 ) {
     val c = ProxyUciTheme.colors
@@ -141,7 +118,7 @@ private fun RowLayout(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 title,
-                style = if (mono) ProxyUciTheme.mono.metricSmall else if (desktop) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+                style = if (desktop) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
                 color = if (enabled) MaterialTheme.colorScheme.onSurface else c.onSurfaceFaint,
             )
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = if (enabled) c.onSurfaceMuted else c.onSurfaceFaint)

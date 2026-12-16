@@ -117,7 +117,7 @@ grafo: `KoinVerifyTest` (dependencias sin enlazar; los parámetros `List` que lo
 ## La interfaz (`shared`)
 
 Un paquete por pantalla (`connection`, `profile`, `settings`, `usage`, `logs`) más `quota` (la tarjeta y el cliente HTTP de
-la cuota), `navigation`, `i18n`, `theme` y `ui` (componentes `Uci*`, iconos y el catálogo). Cada pantalla tiene su
+la cuota), `navigation`, `i18n`, `theme` y `ui` (componentes `Uci*` e iconos; el catálogo de componentes está en `shared/test@jvm`, fuera de la app). Cada pantalla tiene su
 `ViewModel` y recibe sus eventos como contratos `on…` (`ProfileEditorActions`), no el `ViewModel` entero. El editor de
 perfil guarda cada sección en un borrador con funciones puras (`RoutingDraft`, `VpnDraft`, `TailscaleDraft`); el
 `ViewModel` solo decide cuándo llamarlas. Ver [ADR 0006](adr/0006-borradores-con-funciones-puras.md).

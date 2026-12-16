@@ -80,29 +80,6 @@ fun UciStatusDot(tone: UciTone, modifier: Modifier = Modifier, pulsing: Boolean 
 }
 
 /**
- * Latencia medida, con el color de su tramo (verde, ámbar o rojo). [millis] null significa sin medir.
- */
-@Composable
-fun UciLatencyBadge(millis: Long?, modifier: Modifier = Modifier) {
-    val colors = ProxyUciTheme.colors
-    val color = millis?.let { colors.latency(it) } ?: colors.onSurfaceFaint
-    Row(
-        modifier = modifier.semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(Modifier.size(8.dp).background(color, CircleShape))
-        Text(
-            if (millis == null) "— ms" else "$millis ms",
-            style = ProxyUciTheme.mono.metricSmall,
-            color = color,
-            maxLines = 1,
-            softWrap = false,
-        )
-    }
-}
-
-/**
  * Filtro que se activa y desactiva, con un contador opcional («DNS 68») y un punto de color para su tipo.
  */
 @Composable

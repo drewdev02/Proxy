@@ -1,6 +1,5 @@
 package org.uci.proxy.ui
 
-import org.uci.proxy.theme.ProxyUciColors
 import org.uci.proxy.ui.components.reorderTarget
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -38,18 +37,5 @@ class ReorderTargetTest {
         // Para pasar la fila alta (200 + 10 de separación) hay que superar 105 px.
         assertEquals(0, reorderTarget(from = 0, offset = 100f, heights = mixed, spacing = spacing))
         assertEquals(1, reorderTarget(from = 0, offset = 110f, heights = mixed, spacing = spacing))
-    }
-}
-
-class LatencyColorTest {
-    private val colors = ProxyUciColors()
-
-    @Test
-    fun `latency uses the three tiers of the design`() {
-        assertEquals(colors.latencyGood, colors.latency(0))
-        assertEquals(colors.latencyGood, colors.latency(49))
-        assertEquals(colors.latencyFair, colors.latency(50))
-        assertEquals(colors.latencyFair, colors.latency(150))
-        assertEquals(colors.latencyPoor, colors.latency(151))
     }
 }

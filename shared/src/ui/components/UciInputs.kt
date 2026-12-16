@@ -272,22 +272,6 @@ private fun Modifier.scaledDown(factor: Float) = layout { measurable, constraint
     }
 }
 
-/** Casilla de verificación. Como el interruptor, suele ir dentro de una fila pulsable ([UciCheckboxRow]). */
-@Composable
-fun UciCheckbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    Checkbox(
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        modifier = modifier,
-        enabled = enabled,
-        colors = CheckboxDefaults.colors(
-            checkedColor = ProxyUciTheme.colors.switchTrackOn,
-            uncheckedColor = ProxyUciTheme.colors.controlBorder,
-            checkmarkColor = ProxyUciTheme.colors.switchThumb,
-        ),
-    )
-}
-
 /**
  * Selector de una opción entre pocas (2 a 4), como NTLMv2 / Basic / Sin Auth.
  * [label] da el texto de cada opción y [description] una segunda línea opcional, como «Modo inclusivo».

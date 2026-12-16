@@ -138,7 +138,7 @@ Los componentes en modo escritorio:
 
 ## Catálogo de componentes
 
-Todos los componentes `Uci` en todos sus estados (en la app: modo desarrollo, pestaña Perfiles → Catálogo).
+Todos los componentes `Uci` en todos sus estados. El catálogo vive en las pruebas (`shared/test@jvm/ui/catalog`) y no entra en la app: estas capturas son la forma de verlo.
 
 | Colores y tipografía | Contenedores | Botones | Botón de conexión |
 |---|---|---|---|
