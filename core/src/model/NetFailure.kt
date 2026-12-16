@@ -28,5 +28,3 @@ enum class NetFailure {
 
     OTHER,
 }
-
-/** Un fallo de red. El mensaje es para el registro; [kind] es lo que la interfaz cuenta. */

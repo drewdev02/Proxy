@@ -29,6 +29,7 @@ fun interface TcpConnector {
     suspend fun connect(host: String, port: Int): TcpConnection
 }
 
+/** Un fallo de red. El mensaje es para el registro; [kind] es lo que la interfaz cuenta. */
 class TcpException(val kind: NetFailure, message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /** Bytes aleatorios de calidad criptográfica, del generador del sistema. */
