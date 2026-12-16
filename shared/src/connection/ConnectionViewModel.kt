@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -130,9 +131,10 @@ class ConnectionViewModel(
         activeProfileStore.activeProfileId,
         monitor.state,
         combine(check, connectedSince, ::Pair),
-        combine(logBuffer.entries, traffic.live, quota.status, ::Triple),
-    ) { list, chosen, tunnel, (check, since), (log, live, quotaStatus) ->
-        buildState(list, chosen, tunnel, check, since, log, live, quotaStatus)
+        // La actividad reciente se filtra cuando cambia el registro, no con cada lectura del tráfico.
+        combine(logBuffer.entries.map(::recentActivity), traffic.live, quota.status, ::Triple),
+    ) { list, chosen, tunnel, (check, since), (recent, live, quotaStatus) ->
+        buildState(list, chosen, tunnel, check, since, recent, live, quotaStatus)
     }.stateInUi(
         viewModelScope,
         buildState(
@@ -141,7 +143,7 @@ class ConnectionViewModel(
             monitor.state.value,
             check.value,
             connectedSince.value,
-            logBuffer.entries.value,
+            recentActivity(logBuffer.entries.value),
             traffic.live.value,
             quota.status.value,
         ),
@@ -153,7 +155,7 @@ class ConnectionViewModel(
         tunnel: TunnelState,
         check: ProxyCheck,
         since: TimeMark?,
-        log: List<LogEntry>,
+        recent: List<LogEntry>,
         live: LiveTraffic,
         quotaStatus: QuotaStatus,
     ) = ConnectionUiState(
@@ -163,10 +165,13 @@ class ConnectionViewModel(
         tunnel = tunnel,
         connectedSince = since,
         check = check,
-        recentActivity = log.asReversed().asSequence().filter { it.level >= LogLevel.INFO }.take(RECENT_ACTIVITY).toList(),
+        recentActivity = recent,
         traffic = live,
         quota = quotaStatus,
     )
+
+    private fun recentActivity(log: List<LogEntry>): List<LogEntry> =
+        log.asReversed().asSequence().filter { it.level >= LogLevel.INFO }.take(RECENT_ACTIVITY).toList()
 
     private fun activeProfile(list: List<ProxyProfile>, chosen: String?, tunnel: TunnelState): ProxyProfile? {
         val activeId = TunnelShortcuts.activeProfileId(list, chosen, tunnel)

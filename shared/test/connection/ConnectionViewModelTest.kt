@@ -31,6 +31,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -230,6 +231,18 @@ class ConnectionViewModelTest : MainDispatcherTest() {
         val recent = vm.uiState.value.recentActivity
         assertEquals(listOf("más 4", "más 3", "más 2", "más 1"), recent.map { it.message })
         assertTrue(recent.none { it.level == LogLevel.DEBUG })
+    }
+
+    @Test
+    fun `the traffic readings do not filter the log again`() {
+        val vm = viewModel()
+        logs.append(1, LogLevel.INFO, "Tunnel", "uno")
+        val before = vm.uiState.value.recentActivity
+
+        traffic.record(TrafficDelta(millis = 1_000, up = 1, down = 1, connections = 1))
+
+        assertEquals(1, vm.uiState.value.traffic.upRate)
+        assertSame(before, vm.uiState.value.recentActivity)
     }
 
     @Test
