@@ -14,13 +14,13 @@ import org.uci.proxy.core.model.AppSettings
 import org.uci.proxy.core.model.NameOutcome
 import org.uci.proxy.core.model.NameServiceStatus
 import org.uci.proxy.core.model.ProxyProfile
+import org.uci.proxy.core.model.profileIdOrNull
+import org.uci.proxy.core.net.classifyNetworkError
 import org.uci.proxy.core.port.LocalNetworkPermission
 import org.uci.proxy.core.port.NameServiceStatusRepository
 import org.uci.proxy.core.port.ProfileRepository
 import org.uci.proxy.core.port.SettingsRepository
 import org.uci.proxy.core.port.TunnelMonitor
-import org.uci.proxy.core.port.classifyNetworkError
-import org.uci.proxy.core.port.profileIdOrNull
 import org.uci.proxy.core.proxy.NameServiceTestResult
 import org.uci.proxy.core.proxy.NameServiceTester
 import org.uci.proxy.core.settings.IpNameServiceValidator

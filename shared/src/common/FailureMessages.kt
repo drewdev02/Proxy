@@ -3,11 +3,11 @@ package org.uci.proxy.common
 import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.uci.proxy.core.model.NetFailure
 import org.uci.proxy.core.model.OvpnConfigError
 import org.uci.proxy.core.model.ProtocolIssue
+import org.uci.proxy.core.model.TunnelFailure
 import org.uci.proxy.core.model.VpnHandshakeIssue
-import org.uci.proxy.core.port.NetFailure
-import org.uci.proxy.core.port.TunnelFailure
 import org.uci.proxy.core.proxy.ProxyFailure
 import org.uci.proxy.core.proxy.ProxyTestResult
 import org.uci.proxy.core.proxy.RefusalReason

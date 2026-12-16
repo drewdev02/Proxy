@@ -2,8 +2,9 @@ package org.uci.proxy.core.platform.windows
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
+import org.uci.proxy.core.dns.of
+import org.uci.proxy.core.model.LocalDnsConfig
 import org.uci.proxy.core.platform.CommandRunner
-import org.uci.proxy.core.port.LocalDnsConfig
 import org.uci.proxy.core.port.LocalDnsSource
 import java.util.Base64
 

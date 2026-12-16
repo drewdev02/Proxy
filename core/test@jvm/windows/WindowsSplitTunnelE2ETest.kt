@@ -28,6 +28,7 @@ import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.model.RouteRule
 import org.uci.proxy.core.model.RoutingRules
 import org.uci.proxy.core.model.RuleKind
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.packet.Ipv4Route
 import org.uci.proxy.core.platform.ProcessCommandRunner
 import org.uci.proxy.core.platform.windows.JnaWintunOpener
@@ -35,7 +36,6 @@ import org.uci.proxy.core.platform.windows.ResourceWintunDllLocator
 import org.uci.proxy.core.platform.windows.WinNetwork
 import org.uci.proxy.core.platform.windows.WinPlatformTunnel
 import org.uci.proxy.core.port.Logger
-import org.uci.proxy.core.port.TunnelState
 import org.uci.proxy.core.vpn.CountryExitStart
 import org.uci.proxy.core.vpn.VpnConnectResult
 import java.io.IOException

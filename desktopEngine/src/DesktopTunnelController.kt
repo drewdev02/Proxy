@@ -18,6 +18,8 @@ import kotlinx.coroutines.sync.withLock
 import org.uci.proxy.core.common.AppDispatchers
 import org.uci.proxy.core.log.LogBuffer
 import org.uci.proxy.core.model.LogLevel
+import org.uci.proxy.core.model.TunnelFailure
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.port.EngineStateDirectories
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.NameServiceReporter
@@ -25,9 +27,7 @@ import org.uci.proxy.core.port.ProfileRepository
 import org.uci.proxy.core.port.RandomBytes
 import org.uci.proxy.core.port.SettingsRepository
 import org.uci.proxy.core.port.TunnelControl
-import org.uci.proxy.core.port.TunnelFailure
 import org.uci.proxy.core.port.TunnelMonitor
-import org.uci.proxy.core.port.TunnelState
 import org.uci.proxy.core.traffic.TrafficStore
 import org.uci.proxy.core.vpn.CountryExitStart
 import java.io.ByteArrayOutputStream

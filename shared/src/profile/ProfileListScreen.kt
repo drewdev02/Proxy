@@ -36,8 +36,8 @@ import org.uci.proxy.common.pick
 import org.uci.proxy.connection.address
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
-import org.uci.proxy.core.port.TunnelState
-import org.uci.proxy.core.port.profileIdOrNull
+import org.uci.proxy.core.model.TunnelState
+import org.uci.proxy.core.model.profileIdOrNull
 import org.uci.proxy.resources.*
 import org.uci.proxy.resources.Res
 import org.uci.proxy.theme.ProxyUciTheme

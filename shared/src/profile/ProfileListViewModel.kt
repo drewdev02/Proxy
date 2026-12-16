@@ -13,10 +13,10 @@ import org.uci.proxy.common.stateInUi
 import org.uci.proxy.connection.TunnelShortcuts
 import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.model.ProxyProfile
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.PlatformInfo
 import org.uci.proxy.core.port.ProfileRepository
-import org.uci.proxy.core.port.TunnelState
 
 data class ProfileListUiState(
     val profiles: List<ProxyProfile> = emptyList(),

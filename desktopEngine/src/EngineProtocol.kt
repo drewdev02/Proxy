@@ -5,10 +5,10 @@ import kotlinx.serialization.json.Json
 import org.uci.proxy.core.model.AppSettings
 import org.uci.proxy.core.model.LogEntry
 import org.uci.proxy.core.model.NameOutcome
+import org.uci.proxy.core.model.ProxyProblem
 import org.uci.proxy.core.model.ProxyProfile
-import org.uci.proxy.core.port.ProxyProblem
-import org.uci.proxy.core.port.TunnelFailure
-import org.uci.proxy.core.port.TunnelState
+import org.uci.proxy.core.model.TunnelFailure
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.traffic.TrafficDelta
 import org.uci.proxy.core.vpn.CountryExitStart
 

@@ -22,12 +22,15 @@ import org.uci.proxy.core.model.AppSettings
 import org.uci.proxy.core.model.CountryExit
 import org.uci.proxy.core.model.CountryExitSecrets
 import org.uci.proxy.core.model.LogLevel
+import org.uci.proxy.core.model.NetFailure
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
 import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.model.RouteRule
 import org.uci.proxy.core.model.RoutingRules
 import org.uci.proxy.core.model.RuleKind
+import org.uci.proxy.core.model.TunnelFailure
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.packet.Ipv4Packet
 import org.uci.proxy.core.packet.PROTOCOL_TCP
 import org.uci.proxy.core.packet.PROTOCOL_UDP
@@ -45,10 +48,7 @@ import org.uci.proxy.core.packet.sumWords
 import org.uci.proxy.core.packet.writeInt
 import org.uci.proxy.core.packet.writeU16
 import org.uci.proxy.core.port.ConnectionOwner
-import org.uci.proxy.core.port.NetFailure
 import org.uci.proxy.core.port.TcpException
-import org.uci.proxy.core.port.TunnelFailure
-import org.uci.proxy.core.port.TunnelState
 import org.uci.proxy.core.proxy.ProxyConnectors
 import org.uci.proxy.core.vpn.CountryExitStart
 import org.uci.proxy.core.vpn.VpnConnectResult

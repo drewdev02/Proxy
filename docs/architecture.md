@@ -53,7 +53,7 @@ flowchart BT
 
 | Capa | Paquetes | Qué hay | Puede importar |
 |---|---|---|---|
-| base | `model`, `common`, `packet`, `auth` | Datos (`ProxyProfile`, `AppSettings`, `LogEntry`, `UciQuota`…), `AppDispatchers`, paquetes IP y NTLM | nada del proyecto |
+| base | `model`, `common`, `packet`, `auth` | Datos (`ProxyProfile`, `AppSettings`, `LogEntry`, `UciQuota`, `TunnelState`, `TunnelFailure`…), `AppDispatchers`, paquetes IP y NTLM | nada del proyecto |
 | `port` | `port` | Las interfaces hacia fuera: almacenes, repositorios, red, túnel, avisos | base |
 | `data` | `data` | Las implementaciones que guardan en esos almacenes (`Stored*`, `EncryptedSecretStore`) | base y `port` |
 | protocolos | `routing`, `dns`, `tcp`, `net`, `proxy`, `vpn` | Lo que habla con la red | base, `port` y entre ellos |

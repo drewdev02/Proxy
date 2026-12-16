@@ -6,6 +6,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.uci.proxy.core.common.BoundedLinkedMap
+import org.uci.proxy.core.model.LocalDnsConfig
 import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.packet.Ipv4Route
@@ -167,3 +168,15 @@ class LocalDnsResolver(
         private val MISSING_TTL = 30.seconds
     }
 }
+
+/**
+ * Lo leído del sistema, limpio: solo servidores IPv4, y dominios en minúsculas, sin puntos sobrantes, sin
+ * repetir y solo con caracteres de nombre de dominio (`local`, el de mDNS, no cuenta).
+ */
+fun LocalDnsConfig.Companion.of(servers: List<String>, searchDomains: List<String>): LocalDnsConfig = LocalDnsConfig(
+    servers = servers.map { it.trim() }.filter { parseIpv4(it) != null }.distinct(),
+    searchDomains = searchDomains
+        .map { it.trim().trim('.').lowercase() }
+        .filter { it.isNotEmpty() && it != "local" && it.all { c -> c.isLetterOrDigit() && c.code < 128 || c in ".-" } }
+        .distinct(),
+)

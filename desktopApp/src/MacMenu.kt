@@ -12,7 +12,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.slf4j.LoggerFactory
 import org.uci.proxy.connection.TunnelShortcuts
-import org.uci.proxy.core.port.isIdle
+import org.uci.proxy.core.model.isIdle
 import org.uci.proxy.navigation.AppCommand
 import org.uci.proxy.navigation.SidebarMode
 import org.uci.proxy.navigation.SidebarState

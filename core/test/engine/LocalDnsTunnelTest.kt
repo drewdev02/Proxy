@@ -23,6 +23,7 @@ import org.uci.proxy.core.fakes.fakeEngines
 import org.uci.proxy.core.model.AppSettings
 import org.uci.proxy.core.model.CountryExit
 import org.uci.proxy.core.model.CountryExitSecrets
+import org.uci.proxy.core.model.LocalDnsConfig
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
 import org.uci.proxy.core.model.RouteExit
@@ -39,7 +40,6 @@ import org.uci.proxy.core.packet.formatIpv4
 import org.uci.proxy.core.packet.parseIpv4
 import org.uci.proxy.core.packet.readInt
 import org.uci.proxy.core.packet.readU16
-import org.uci.proxy.core.port.LocalDnsConfig
 import org.uci.proxy.core.port.LocalDnsSource
 import org.uci.proxy.core.proxy.ProxyConnectors
 import org.uci.proxy.core.vpn.CountryExitStart

@@ -9,14 +9,14 @@ import org.uci.proxy.core.model.AppSettings
 import org.uci.proxy.core.model.CountryExit
 import org.uci.proxy.core.model.CountryExitSecrets
 import org.uci.proxy.core.model.IpNameService
+import org.uci.proxy.core.model.NetFailure
 import org.uci.proxy.core.model.OvpnConfigError
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
+import org.uci.proxy.core.model.TunnelFailure
 import org.uci.proxy.core.model.VpnHandshakeIssue
-import org.uci.proxy.core.port.NetFailure
 import org.uci.proxy.core.port.RandomBytes
 import org.uci.proxy.core.port.TcpException
-import org.uci.proxy.core.port.TunnelFailure
 import org.uci.proxy.core.proxy.ProxyConnectResult
 import org.uci.proxy.core.proxy.ProxyConnectors
 import org.uci.proxy.core.proxy.ProxyFailure

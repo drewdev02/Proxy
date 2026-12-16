@@ -10,9 +10,9 @@ import org.uci.proxy.core.fakes.InMemoryKeyValueStore
 import org.uci.proxy.core.fakes.MutableClock
 import org.uci.proxy.core.model.IpNameService
 import org.uci.proxy.core.model.NameOutcome
+import org.uci.proxy.core.model.NetFailure
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
-import org.uci.proxy.core.port.NetFailure
 import org.uci.proxy.core.proxy.NameServiceTestResult
 import org.uci.proxy.core.proxy.NameServiceTester
 import org.uci.proxy.core.proxy.RefusalReason

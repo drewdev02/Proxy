@@ -26,6 +26,7 @@ import org.uci.proxy.core.model.CountryExit
 import org.uci.proxy.core.model.CountryExitSecrets
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.packet.Ipv4Route
 import org.uci.proxy.core.platform.ProcessCommandRunner
 import org.uci.proxy.core.platform.windows.JnaWintunOpener
@@ -33,7 +34,6 @@ import org.uci.proxy.core.platform.windows.ResourceWintunDllLocator
 import org.uci.proxy.core.platform.windows.WinNetwork
 import org.uci.proxy.core.platform.windows.WinPlatformTunnel
 import org.uci.proxy.core.port.Logger
-import org.uci.proxy.core.port.TunnelState
 import org.uci.proxy.core.proxy.ProxyTestResult
 import org.uci.proxy.core.proxy.ProxyTester
 import org.uci.proxy.core.vpn.CountryEngines

@@ -1,8 +1,8 @@
 package org.uci.proxy.core.proxy
 
+import org.uci.proxy.core.model.NetFailure
 import org.uci.proxy.core.net.BufferedTcpConnection
 import org.uci.proxy.core.port.TcpConnector
-import org.uci.proxy.core.port.NetFailure
 import org.uci.proxy.core.port.TcpException
 
 /** Cabecera de una respuesta HTTP: línea de estado y cabeceras. */

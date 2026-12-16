@@ -1,5 +1,7 @@
-package org.uci.proxy.core.port
+package org.uci.proxy.core.net
 
+import org.uci.proxy.core.model.NetFailure
+import org.uci.proxy.core.port.TcpException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

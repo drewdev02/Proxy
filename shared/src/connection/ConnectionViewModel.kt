@@ -16,11 +16,11 @@ import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.model.RuleKind
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.port.ActiveProfileStore
 import org.uci.proxy.core.port.LocalNetworkPermission
 import org.uci.proxy.core.port.ProfileRepository
 import org.uci.proxy.core.port.TunnelMonitor
-import org.uci.proxy.core.port.TunnelState
 import org.uci.proxy.core.proxy.ProxyTestResult
 import org.uci.proxy.core.proxy.ProxyTester
 import org.uci.proxy.core.quota.QuotaStatus

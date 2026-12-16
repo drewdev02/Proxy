@@ -4,10 +4,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import org.uci.proxy.core.model.AppSettings
 import org.uci.proxy.core.model.LogLevel
+import org.uci.proxy.core.model.TunnelFailure
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.TunDevice
-import org.uci.proxy.core.port.TunnelFailure
-import org.uci.proxy.core.port.TunnelState
 import org.uci.proxy.core.vpn.CountryEngines
 import org.uci.proxy.core.vpn.CountryExitStart
 import org.uci.proxy.core.vpn.ExitContext

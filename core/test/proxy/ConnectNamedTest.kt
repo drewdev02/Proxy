@@ -6,10 +6,10 @@ import org.uci.proxy.core.fakes.FakeProxyConnector
 import org.uci.proxy.core.fakes.FakeTunnelConnection
 import org.uci.proxy.core.model.AppSettings
 import org.uci.proxy.core.model.NameOutcome
+import org.uci.proxy.core.model.NetFailure
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
 import org.uci.proxy.core.port.NameServiceReporter
-import org.uci.proxy.core.port.NetFailure
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs

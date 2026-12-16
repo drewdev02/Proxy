@@ -1,5 +1,7 @@
 package org.uci.proxy.core.port
 
+import org.uci.proxy.core.model.NetFailure
+
 /** El resultado de una consulta. */
 sealed interface QuotaFetch {
     data class Success(val assignedMb: Long, val usedMb: Double, val level: String) : QuotaFetch

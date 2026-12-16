@@ -20,8 +20,8 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.uci.proxy.common.reasonForNotification
 import org.uci.proxy.connection.TunnelShortcuts
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.port.PlatformKind
-import org.uci.proxy.core.port.TunnelState
 import org.uci.proxy.resources.*
 import org.uci.proxy.resources.Res
 import kotlin.time.Duration.Companion.milliseconds

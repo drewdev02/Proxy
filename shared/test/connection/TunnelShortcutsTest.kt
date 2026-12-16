@@ -6,7 +6,7 @@ import org.uci.proxy.core.data.StoredActiveProfileStore
 import org.uci.proxy.core.fakes.InMemoryKeyValueStore
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
-import org.uci.proxy.core.port.TunnelState
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.quota.QuotaStatus
 import org.uci.proxy.core.quota.QuotaTracker
 import org.uci.proxy.fakes.FakeProfileRepository
@@ -89,7 +89,7 @@ class TunnelShortcutsTest {
     @Test
     fun `after a failure the profile can be changed again`() {
         assertTrue(TunnelShortcuts.canChangeProfile(TunnelState.Disconnected))
-        assertTrue(TunnelShortcuts.canChangeProfile(TunnelState.Failed(org.uci.proxy.core.port.TunnelFailure.EngineStopped)))
+        assertTrue(TunnelShortcuts.canChangeProfile(TunnelState.Failed(org.uci.proxy.core.model.TunnelFailure.EngineStopped)))
         assertFalse(TunnelShortcuts.canChangeProfile(TunnelState.Connecting("p1")))
         assertFalse(TunnelShortcuts.canChangeProfile(TunnelState.Connected("p1")))
     }

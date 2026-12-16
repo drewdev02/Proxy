@@ -8,9 +8,9 @@ import org.uci.proxy.core.fakes.RecordingLogger
 import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.port.PlatformInfo
 import org.uci.proxy.core.port.PlatformKind
-import org.uci.proxy.core.port.TunnelState
 import org.uci.proxy.core.quota.QuotaStatus
 import org.uci.proxy.core.quota.QuotaTracker
 import org.uci.proxy.di.logStartup

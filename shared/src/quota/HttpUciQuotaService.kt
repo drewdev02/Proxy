@@ -9,9 +9,9 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.coroutines.CancellationException
+import org.uci.proxy.core.net.classifyNetworkError
 import org.uci.proxy.core.port.QuotaFetch
 import org.uci.proxy.core.port.UciQuotaService
-import org.uci.proxy.core.port.classifyNetworkError
 import org.uci.proxy.core.quota.QuotaSoap
 
 /**

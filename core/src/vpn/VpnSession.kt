@@ -1,10 +1,10 @@
 package org.uci.proxy.core.vpn
 
+import org.uci.proxy.core.model.TunnelFailure
 import org.uci.proxy.core.packet.Ipv4Route
 import org.uci.proxy.core.packet.formatIpv4
 import org.uci.proxy.core.packet.parseIpv4
 import org.uci.proxy.core.packet.prefixMask
-import org.uci.proxy.core.port.TunnelFailure
 
 /**
  * La red que un motor de «Otro País» le da al túnel, sin detalles del protocolo: la dirección de la interfaz con su

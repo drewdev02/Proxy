@@ -12,14 +12,14 @@ import org.uci.proxy.core.data.StoredQuotaStore
 import org.uci.proxy.core.data.StoredSettingsRepository
 import org.uci.proxy.core.fakes.InMemoryKeyValueStore
 import org.uci.proxy.core.fakes.RecordingLogger
+import org.uci.proxy.core.model.NetFailure
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
 import org.uci.proxy.core.model.QuotaAlert
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.model.UciQuota
-import org.uci.proxy.core.port.NetFailure
 import org.uci.proxy.core.port.QuotaFetch
 import org.uci.proxy.core.port.QuotaNotifier
-import org.uci.proxy.core.port.TunnelState
 import org.uci.proxy.core.port.UciQuotaService
 import org.uci.proxy.core.quota.QuotaMonitor
 import org.uci.proxy.core.quota.QuotaProblem

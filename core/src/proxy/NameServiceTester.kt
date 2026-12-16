@@ -2,8 +2,8 @@ package org.uci.proxy.core.proxy
 
 import kotlinx.coroutines.withTimeoutOrNull
 import org.uci.proxy.core.model.IpNameService
+import org.uci.proxy.core.model.NetFailure
 import org.uci.proxy.core.model.ProxyProfile
-import org.uci.proxy.core.port.NetFailure
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 

@@ -2,10 +2,10 @@ package org.uci.proxy.core.macos
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import org.uci.proxy.core.model.LocalDnsConfig
 import org.uci.proxy.core.platform.CommandResult
 import org.uci.proxy.core.platform.CommandRunner
 import org.uci.proxy.core.platform.macos.MacLocalDnsSource
-import org.uci.proxy.core.port.LocalDnsConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

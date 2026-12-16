@@ -1,8 +1,8 @@
 package org.uci.proxy.core.engine
 
+import org.uci.proxy.core.model.NetFailure
 import org.uci.proxy.core.model.ProtocolIssue
-import org.uci.proxy.core.port.NetFailure
-import org.uci.proxy.core.port.TunnelFailure
+import org.uci.proxy.core.model.TunnelFailure
 import org.uci.proxy.core.proxy.ProxyFailure
 import org.uci.proxy.core.proxy.ProxyTestResult
 import org.uci.proxy.core.proxy.RefusalReason

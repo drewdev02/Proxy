@@ -17,6 +17,7 @@ import org.uci.proxy.core.model.CountryExit
 import org.uci.proxy.core.model.CountryExitSecrets
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
+import org.uci.proxy.core.model.TunnelFailure
 import org.uci.proxy.core.net.KtorTcpConnector
 import org.uci.proxy.core.packet.Ipv4Packet
 import org.uci.proxy.core.packet.TcpFlags
@@ -24,7 +25,6 @@ import org.uci.proxy.core.packet.TcpSegment
 import org.uci.proxy.core.packet.buildTcpPacket
 import org.uci.proxy.core.packet.parseIpv4
 import org.uci.proxy.core.port.RandomBytes
-import org.uci.proxy.core.port.TunnelFailure
 import org.uci.proxy.core.proxy.BasicAuthScheme
 import org.uci.proxy.core.proxy.HttpConnectConnector
 import org.uci.proxy.core.proxy.NtlmAuthScheme

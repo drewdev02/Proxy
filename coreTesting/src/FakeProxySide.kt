@@ -3,9 +3,9 @@ package org.uci.proxy.core.fakes
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.channels.Channel
+import org.uci.proxy.core.model.NetFailure
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
-import org.uci.proxy.core.port.NetFailure
 import org.uci.proxy.core.port.TcpConnection
 import org.uci.proxy.core.port.TcpException
 import org.uci.proxy.core.proxy.ProxyConnectResult

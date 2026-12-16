@@ -4,10 +4,10 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import org.uci.proxy.core.engine.TunnelStateStore
+import org.uci.proxy.core.model.TunnelFailure
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.port.LocalNetworkPermission
 import org.uci.proxy.core.port.TunnelControl
-import org.uci.proxy.core.port.TunnelFailure
-import org.uci.proxy.core.port.TunnelState
 
 /** Órdenes que entiende el servicio de VPN. */
 object TunnelServiceContract {

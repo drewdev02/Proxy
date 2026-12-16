@@ -29,6 +29,7 @@ import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.model.RouteRule
 import org.uci.proxy.core.model.RoutingRules
 import org.uci.proxy.core.model.RuleKind
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.net.KtorTcpConnector
 import org.uci.proxy.core.packet.Ipv4Packet
 import org.uci.proxy.core.packet.TcpFlags
@@ -39,7 +40,6 @@ import org.uci.proxy.core.packet.buildUdpPacket
 import org.uci.proxy.core.packet.formatIpv4
 import org.uci.proxy.core.packet.parseIpv4
 import org.uci.proxy.core.port.RandomBytes
-import org.uci.proxy.core.port.TunnelState
 import org.uci.proxy.core.proxy.BasicAuthScheme
 import org.uci.proxy.core.proxy.HttpConnectConnector
 import org.uci.proxy.core.proxy.NtlmAuthScheme

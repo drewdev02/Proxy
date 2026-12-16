@@ -2,9 +2,9 @@ package org.uci.proxy.core.windows
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import org.uci.proxy.core.model.LocalDnsConfig
 import org.uci.proxy.core.platform.CommandResult
 import org.uci.proxy.core.platform.windows.WinLocalDnsSource
-import org.uci.proxy.core.port.LocalDnsConfig
 import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals

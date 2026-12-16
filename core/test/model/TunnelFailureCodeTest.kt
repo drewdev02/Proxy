@@ -1,8 +1,5 @@
-package org.uci.proxy.core.port
+package org.uci.proxy.core.model
 
-import org.uci.proxy.core.model.OvpnConfigError
-import org.uci.proxy.core.model.ProtocolIssue
-import org.uci.proxy.core.model.VpnHandshakeIssue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
