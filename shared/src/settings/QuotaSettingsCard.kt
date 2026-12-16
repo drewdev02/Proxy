@@ -38,7 +38,7 @@ internal fun QuotaSettingsCard(quota: QuotaSettings, actions: SettingsActions) {
             color = c.onSurfaceMuted,
         )
         Text(stringResource(Res.string.settings_quota_alert_label), style = MaterialTheme.typography.labelLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.tight)) {
             QuotaSettings.ALERT_THRESHOLDS.forEach { threshold ->
                 val on = threshold in quota.alerts
                 UciFilterChip(
@@ -49,7 +49,7 @@ internal fun QuotaSettingsCard(quota: QuotaSettings, actions: SettingsActions) {
             }
         }
         Text(stringResource(Res.string.settings_quota_check_label), style = MaterialTheme.typography.labelLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.tight)) {
             QuotaSettings.CHECK_INTERVALS.forEach { minutes ->
                 UciFilterChip(
                     pluralStringResource(Res.plurals.settings_quota_check_minutes, minutes, minutes),

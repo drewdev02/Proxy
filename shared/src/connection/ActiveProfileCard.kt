@@ -66,7 +66,7 @@ internal fun ActiveProfileCard(
             }
         }
         // Las etiquetas saltan de línea si no caben (perfil con Otro País, reglas y cuota en un móvil estrecho).
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.tight), verticalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.tight)) {
             ProfileTags(profile)
             quota?.let { quota ->
                 UciStatusPill(stringResource(Res.string.connection_pill_quota, percentText(quota.wholePercent)), tone = quota.tone)

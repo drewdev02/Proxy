@@ -90,7 +90,7 @@ fun UciTextField(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.tight)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = ProxyUciTheme.colors.onSurfaceMuted)
         if (ProxyUciTheme.desktop) {
             DesktopFieldBox(
@@ -316,7 +316,7 @@ fun <T> UciSegmentedControl(
                     .padding(horizontal = 8.dp, vertical = if (desktop) 5.dp else 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.tight)) {
                     icon?.invoke(option)?.let { Icon(it, contentDescription = null, tint = content, modifier = Modifier.size(16.dp)) }
                     Text(label(option), style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

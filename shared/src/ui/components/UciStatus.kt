@@ -33,10 +33,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
-import org.uci.proxy.resources.Res
 import org.uci.proxy.resources.*
+import org.uci.proxy.resources.Res
 import org.uci.proxy.theme.ProxyUciTheme
 import org.uci.proxy.ui.icons.UciIcons
 
@@ -68,7 +69,7 @@ fun UciStatusPill(
 
 /** Punto de color que indica un estado. Con [pulsing] late suavemente, para lo que está en marcha. */
 @Composable
-fun UciStatusDot(tone: UciTone, modifier: Modifier = Modifier, pulsing: Boolean = false, size: Int = 8) {
+fun UciStatusDot(tone: UciTone, modifier: Modifier = Modifier, pulsing: Boolean = false, size: Dp = 8.dp) {
     val alpha = if (pulsing) {
         val transition = rememberInfiniteTransition()
         val value by transition.animateFloat(0.35f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse))
@@ -76,7 +77,7 @@ fun UciStatusDot(tone: UciTone, modifier: Modifier = Modifier, pulsing: Boolean 
     } else {
         1f
     }
-    Box(modifier.size(size.dp).alpha(alpha).background(tone.colors().content, CircleShape))
+    Box(modifier.size(size).alpha(alpha).background(tone.colors().content, CircleShape))
 }
 
 /**
@@ -97,9 +98,9 @@ fun UciFilterChip(
         onClick = onClick,
         modifier = modifier,
         shape = CircleShape,
-        leadingIcon = dot?.let { { UciStatusDot(it, size = 6) } },
+        leadingIcon = dot?.let { { UciStatusDot(it, size = 6.dp) } },
         label = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.tight)) {
                 Text(label, style = MaterialTheme.typography.labelLarge)
                 if (count != null) {
                     Text(

@@ -143,7 +143,7 @@ private fun TailscaleFields(state: ProfileEditorUiState, actions: CountryExitAct
         modifier = Modifier.fillMaxWidth(),
     )
     when (val search = tailscale.search) {
-        is ExitNodeSearch.Found -> FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        is ExitNodeSearch.Found -> FlowRow(horizontalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.tight), verticalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.tight)) {
             search.nodes.forEach { node ->
                 UciFilterChip(
                     label = listOfNotNull(node.name, node.place.ifEmpty { null }).joinToString(" · "),

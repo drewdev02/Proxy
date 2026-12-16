@@ -22,6 +22,7 @@ import org.uci.proxy.core.model.QuotaSettings
 import org.uci.proxy.core.model.UciQuota
 import org.uci.proxy.core.quota.QuotaProblem
 import org.uci.proxy.core.quota.QuotaStatus
+import org.uci.proxy.core.quota.mbNumber
 import org.uci.proxy.core.quota.mbText
 import org.uci.proxy.core.quota.wholePercent
 import org.uci.proxy.resources.*
@@ -50,11 +51,14 @@ data class QuotaCardUi(
     val checkedAgo: Duration? = null,
 )
 
-/** Verde hasta el 75 %, ámbar hasta el 90 %, rojo después: el mismo criterio en todas partes. */
+/** Desde qué porcentaje la cuota se pinta en ámbar. */
+private const val QUOTA_WARNING_PERCENT = 75
+
+/** Verde hasta el 75 %, ámbar hasta el 90 % (la pausa), rojo después: el mismo criterio en todas partes. */
 val UciQuota.tone: UciTone
     get() = when {
         percent >= QuotaSettings.PAUSE_THRESHOLD -> UciTone.Danger
-        percent >= 75 -> UciTone.Warning
+        percent >= QUOTA_WARNING_PERCENT -> UciTone.Warning
         else -> UciTone.Success
     }
 
@@ -101,7 +105,7 @@ fun QuotaCard(ui: QuotaCardUi, onRefresh: () -> Unit, onEditProfile: () -> Unit,
                     }
                 }
                 Text(
-                    stringResource(Res.string.quota_used_of, mb(quota.usedMb).removeSuffix(" MB"), quota.assignedMb, percent),
+                    stringResource(Res.string.quota_used_of, mbNumber(quota.usedMb, separator), quota.assignedMb, percent),
                     style = ProxyUciTheme.mono.metricSmall,
                     color = color,
                 )

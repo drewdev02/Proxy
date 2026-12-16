@@ -298,7 +298,10 @@ class QuotaMonitor(
 val UciQuota.wholePercent: Int get() = floor(percent).toInt()
 
 /** «1420,5 MB», con el separador decimal del idioma. */
-fun mbText(mb: Double, decimalSeparator: Char): String {
+fun mbText(mb: Double, decimalSeparator: Char): String = "${mbNumber(mb, decimalSeparator)} MB"
+
+/** «1420,5»: los MB con una cifra decimal como mucho, sin la unidad. */
+fun mbNumber(mb: Double, decimalSeparator: Char): String {
     val tenths = kotlin.math.round(mb * 10).toLong()
-    return if (tenths % 10 == 0L) "${tenths / 10} MB" else "${tenths / 10}$decimalSeparator${tenths % 10} MB"
+    return if (tenths % 10 == 0L) "${tenths / 10}" else "${tenths / 10}$decimalSeparator${tenths % 10}"
 }

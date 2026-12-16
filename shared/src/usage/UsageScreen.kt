@@ -158,7 +158,7 @@ private fun SummaryCard(state: UsageUiState) {
             color = c.onSurfaceFaint,
         )
         val (value, unit) = formatBytes(state.total, separator)
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.tight)) {
             Text(value, style = ProxyUciTheme.mono.metricLarge)
             Text(unit, style = ProxyUciTheme.mono.badge, color = c.onSurfaceMuted, modifier = Modifier.padding(bottom = 6.dp))
         }
@@ -172,7 +172,7 @@ private fun SummaryCard(state: UsageUiState) {
 @Composable
 private fun ExitShare(exit: RouteExit, bytes: Long, total: Long) {
     val color = exit.tone.colors().content
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.tight)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             UciStatusDot(exit.tone)
             Text(exit.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
@@ -219,7 +219,7 @@ private fun DailyCard(state: UsageUiState) {
 
 @Composable
 private fun Legend(exit: RouteExit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.tight)) {
         UciStatusDot(exit.tone)
         Text(exit.label, style = MaterialTheme.typography.labelMedium, color = ProxyUciTheme.colors.onSurfaceMuted)
     }
@@ -245,7 +245,7 @@ private fun RankingCard(title: String, subtitle: String, items: List<NamedTraffi
         val top = items.firstOrNull()?.total ?: 0
         items.forEachIndexed { index, item ->
             if (index > 0) UciDivider()
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.tight)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(nameOf(item.name), style = ProxyUciTheme.mono.code, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     Text(bytesText(item.total, separator), style = ProxyUciTheme.mono.metricSmall)

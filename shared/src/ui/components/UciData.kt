@@ -57,7 +57,7 @@ fun UciMetricTile(
                 Icon(icon, contentDescription = null, tint = if (accent == UciTone.Neutral) c.onSurfaceMuted else accent.colors().content, modifier = Modifier.size(18.dp))
             }
         }
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.tight)) {
             Text(value, style = ProxyUciTheme.mono.metricLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
             if (unit != null) Text(unit, style = ProxyUciTheme.mono.badge, color = c.onSurfaceMuted, modifier = Modifier.padding(bottom = 6.dp))
         }

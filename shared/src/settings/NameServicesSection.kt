@@ -132,7 +132,7 @@ private fun RowScope.ServiceContent(
     nowMillis: Long,
     actions: SettingsActions,
 ) {
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.tight)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("$position", style = ProxyUciTheme.mono.badge, color = ProxyUciTheme.colors.onSurfaceFaint)
             Column(Modifier.weight(1f)) {

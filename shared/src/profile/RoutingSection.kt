@@ -180,7 +180,7 @@ private fun RuleRow(
     // Dos líneas: arriba qué es la regla, a lo ancho para que no se corte en móvil; abajo su salida y los controles.
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (app?.icon != null) AppIcon(app.icon) else UciIconBox(rule.kind.icon, size = 36)
+            if (app?.icon != null) AppIcon(app.icon) else UciIconBox(rule.kind.icon, size = 36.dp)
             Column(Modifier.weight(1f)) {
                 Text(
                     app?.label ?: rule.value,

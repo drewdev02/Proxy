@@ -96,7 +96,7 @@ fun UciFilterChipRow(content: @Composable RowScope.() -> Unit) {
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = spacing.screenMargin, vertical = spacing.xs),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.tight),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )

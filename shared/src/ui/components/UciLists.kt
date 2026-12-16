@@ -146,7 +146,7 @@ fun UciProfileRow(
 ) {
     UciCard(modifier = modifier.fillMaxWidth(), tone = tone, onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.gutterSmall)) {
-            UciStatusDot(status, pulsing = statusPulsing, size = 10)
+            UciStatusDot(status, pulsing = statusPulsing, size = 10.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(address, style = ProxyUciTheme.mono.code, color = ProxyUciTheme.colors.onSurfaceMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -155,7 +155,7 @@ fun UciProfileRow(
         }
         if (tags != null) {
             // Si no caben en una línea, pasan a la siguiente en vez de cortarse.
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = tags)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.tight), verticalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.tight), content = tags)
         }
     }
 }
@@ -290,7 +290,7 @@ fun UciEmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.gutterSmall),
     ) {
-        if (icon != null) UciIconBox(icon, size = 56)
+        if (icon != null) UciIconBox(icon, size = 56.dp)
         Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         if (message != null) {
             Text(message, style = MaterialTheme.typography.bodyMedium, color = ProxyUciTheme.colors.onSurfaceMuted, textAlign = TextAlign.Center)

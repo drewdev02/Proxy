@@ -179,7 +179,7 @@ private fun LanguageCard(language: AppLanguage, onChange: (AppLanguage) -> Unit)
         subtitle = stringResource(Res.string.settings_language_subtitle),
         icon = UciIcons.Globe,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.tight)) {
             AppLanguage.entries.forEach { option ->
                 val label = when (option) {
                     AppLanguage.SYSTEM -> stringResource(Res.string.settings_language_system)
