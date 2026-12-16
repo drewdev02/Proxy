@@ -340,9 +340,7 @@ parseo de paquetes y el cliente OpenVPN son código propio en común.
 | `org.slf4j:slf4j-api` | 2.0.19 | `core`, solo `jvm` | API de registro; es la que trae `ktor-network` |
 | `net.java.dev.jna:jna`, `jna-platform` | 5.19.1 | `core`, solo `jvm` | `wintun.dll`, `utun` y DPAPI |
 | `io.ktor:ktor-client-core`, `-java`, `-okhttp`, `-darwin` | 3.6.1 | `shared`: Java en escritorio, OkHttp en Android, Darwin en iOS | Consulta de la cuota de la UCI, sin proxy (`ktor-client-mock` en las pruebas) |
-| `androidx.core:core-ktx` | 1.19.1 | `androidApp` | Notificación del servicio en primer plano |
 | `org.jetbrains.kotlinx:kotlinx-coroutines-test` | 1.11.0 | pruebas | Pruebas del motor con tiempo virtual |
-| `io.ktor:ktor-network-tls` | 3.6.1 | declarada, sin usar | Proxies HTTPS y SOCKS5 sobre TLS, más adelante |
 | Compose, lifecycle, activity-compose, logback | ver `libs.versions.toml` | `shared`, apps | Interfaz y registro en escritorio |
 
 Sin dependencia, con API del sistema: Android Keystore y `VpnService`, Keychain en iOS, JCA y `SSLEngine` para

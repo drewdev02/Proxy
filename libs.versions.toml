@@ -8,7 +8,6 @@ kotlinx-coroutines = "1.11.0"
 atomicfu = "0.33.0"
 ktor = "3.6.1"
 jna = "5.19.1"
-androidx-core = "1.19.1"
 koin = "4.2.2"
 slf4j = "2.0.19"
 kotlinx-datetime = "0.7.1"
@@ -44,8 +43,6 @@ kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-t
 # Cerrojos síncronos en código común (los almacenes, con API que no suspende)
 atomicfu = { module = "org.jetbrains.kotlinx:atomicfu", version.ref = "atomicfu" }
 ktor-network = { module = "io.ktor:ktor-network", version.ref = "ktor" }
-# Versión 2: proxies HTTPS y SOCKS5 sobre TLS
-ktor-network-tls = { module = "io.ktor:ktor-network-tls", version.ref = "ktor" }
 # shared: la consulta de la cuota de la UCI (SOAP sobre HTTPS), con el TLS de cada sistema: el cliente de Java en
 # escritorio (java.net.http, ya está en el JDK y no añade librerías al .exe), OkHttp en Android y Darwin en iOS. No CIO:
 # su TLS propio es limitado.
@@ -60,6 +57,3 @@ jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
 # API de registro; la implementación (Logback) la aporta desktopApp. 2.0.19 es la que trae ktor-network
 slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
-
-# androidApp: notificación del servicio en primer plano
-androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx-core" }
