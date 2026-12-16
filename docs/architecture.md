@@ -102,7 +102,7 @@ propio Koin:
 | Proceso `--engine` de escritorio | `platformModule`, `coreModule`, `tunnelModule`, `engineProcessModule` (la interfaz utun o Wintun según `PlatformInfo`, el reenvío de nombres a la ventana, `--routes`) |
 
 Los `single` de Koin son perezosos: un proceso solo crea lo que usa, aunque el módulo declare más. Dos pruebas vigilan el
-grafo: `KoinVerifyTest` (dependencias sin enlazar; los parámetros `List` que los módulos pasan a mano se declaran en la prueba) y `CoreGraphTest` (que el catálogo y el túnel compartan el mismo `TailscaleEngine` y `ProxyDialer`).
+grafo: `KoinVerifyTest` (dependencias sin enlazar en los módulos de la interfaz y en los de los procesos del túnel; los parámetros que los módulos pasan a mano, como las `List`, se declaran en la prueba) y `CoreGraphTest` (que el catálogo y el túnel compartan el mismo `TailscaleEngine` y `ProxyDialer`).
 
 ### Cómo se aplica SOLID
 
