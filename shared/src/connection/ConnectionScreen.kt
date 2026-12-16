@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import org.uci.proxy.ui.components.verticalScrollWithIndicator
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,35 +27,36 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.uci.proxy.common.SystemSettings
 import org.uci.proxy.common.action
 import org.uci.proxy.common.message
-import org.uci.proxy.core.model.LogEntry
+import org.uci.proxy.common.tone
 import org.uci.proxy.core.model.CountryExit
+import org.uci.proxy.core.model.LogEntry
+import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
 import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.model.RouteRule
 import org.uci.proxy.core.model.RoutingRules
 import org.uci.proxy.core.model.RuleKind
-import org.uci.proxy.core.model.LogLevel
-import org.uci.proxy.core.port.TunnelFailure
-import org.uci.proxy.core.port.TunnelState
+import org.uci.proxy.core.model.TunnelFailure
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.proxy.ProxyTestResult
 import org.uci.proxy.logs.tone
-import org.uci.proxy.profile.tone
 import org.uci.proxy.quota.tone
-import org.uci.proxy.resources.Res
 import org.uci.proxy.resources.*
+import org.uci.proxy.resources.Res
 import org.uci.proxy.theme.ProxyUciTheme
+import org.uci.proxy.ui.components.UciAdaptiveColumns
 import org.uci.proxy.ui.components.UciButton
 import org.uci.proxy.ui.components.UciEmptyState
 import org.uci.proxy.ui.components.UciIconButton
 import org.uci.proxy.ui.components.UciStatusPill
 import org.uci.proxy.ui.components.UciTone
 import org.uci.proxy.ui.icons.UciIcons
-import org.koin.compose.koinInject
 
 /** Lo que la pantalla puede pedir a quien la contiene (navegar a otras pantallas). */
 class ConnectionNavigation(
@@ -78,18 +78,17 @@ internal fun ConnectionScreen(
     systemSettings: SystemSettings = koinInject(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ConnectionScreen(
-        state = state,
-        wide = wide,
-        actions = ConnectionActions(
+    // Una vez, no en cada emisión del estado (el tráfico en vivo emite cada segundo).
+    val actions = remember(viewModel, systemSettings) {
+        ConnectionActions(
             onConnect = viewModel::connect,
             onDisconnect = viewModel::disconnect,
             onSelectProfile = viewModel::selectProfile,
             onTestProxy = viewModel::testProxy,
             systemSettings = systemSettings,
-        ),
-        navigation = navigation,
-    )
+        )
+    }
+    ConnectionScreen(state = state, wide = wide, actions = actions, navigation = navigation)
 }
 
 /** Las acciones sobre el túnel y el perfil. */
@@ -124,7 +123,7 @@ internal fun ConnectionScreen(
             // La barra inferior o lateral ya se ocupa de su borde: aquí solo arriba y a los lados.
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
     ) {
-        Header(state, navigation.onOpenUsage, Modifier.padding(horizontal = margin, vertical = spacing.md))
+        Header(state.tunnelAvailable, state.tunnel, navigation.onOpenUsage, Modifier.padding(horizontal = margin, vertical = spacing.md))
 
         val profile = state.activeProfile
         if (profile == null) {
@@ -139,31 +138,26 @@ internal fun ConnectionScreen(
         }
 
         val main: @Composable ColumnScope.() -> Unit = {
-            ActiveProfileCard(state, profile, onChange = { choosingProfile = true }, onEdit = { navigation.onEditProfile(profile.id) })
-            PowerArea(state, actions)
-            StatusAlerts(state, actions, onEdit = { navigation.onEditProfile(profile.id) })
+            ActiveProfileCard(
+                profile = profile,
+                connected = state.tunnel is TunnelState.Connected,
+                canSwitch = state.profiles.size > 1,
+                canChangeProfile = state.canChangeProfile,
+                quota = state.quota.quota?.takeIf { state.quota.enabled && state.quota.profileId == profile.id },
+                onChange = { choosingProfile = true },
+                onEdit = { navigation.onEditProfile(profile.id) },
+            )
+            PowerArea(state.tunnelAvailable, state.tunnel, profile.host, state.connectedSince, actions)
+            StatusAlerts(state.quota.paused, state.tunnel, actions, onEdit = { navigation.onEditProfile(profile.id) })
             if (state.tunnel is TunnelState.Connected) LiveTrafficSection(state.traffic, navigation.onOpenUsage)
         }
         val details: @Composable ColumnScope.() -> Unit = {
-            ProxyCheckCard(state, actions.onTestProxy)
+            ProxyCheckCard(state.check, actions.onTestProxy)
             RoutingCard(state.routing, onEdit = { navigation.onEditProfile(profile.id) })
             RecentActivity(state.recentActivity, navigation.onOpenLogs)
         }
 
-        if (wide) {
-            Row(
-                Modifier.fillMaxSize().padding(horizontal = margin),
-                horizontalArrangement = Arrangement.spacedBy(spacing.lg),
-            ) {
-                ScrollColumn(Modifier.weight(1f), content = main)
-                ScrollColumn(Modifier.weight(1f), content = details)
-            }
-        } else {
-            ScrollColumn(Modifier.fillMaxSize().padding(horizontal = margin)) {
-                main()
-                details()
-            }
-        }
+        UciAdaptiveColumns(twoColumns = wide, horizontalPadding = margin, first = main, second = details)
     }
 
     if (choosingProfile) {
@@ -183,22 +177,13 @@ internal fun ConnectionScreen(
 }
 
 @Composable
-private fun ScrollColumn(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier.verticalScrollWithIndicator().padding(bottom = ProxyUciTheme.spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.md),
-        content = content,
-    )
-}
-
-@Composable
-private fun Header(state: ConnectionUiState, onOpenUsage: () -> Unit, modifier: Modifier) {
+private fun Header(tunnelAvailable: Boolean, tunnelState: TunnelState, onOpenUsage: () -> Unit, modifier: Modifier) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("ProxyUCI", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f).semantics { heading() })
         // El consumo guardado se puede ver también sin conexión.
-        if (state.tunnelAvailable) UciIconButton(UciIcons.BarChart, stringResource(Res.string.connection_open_usage), onOpenUsage, bordered = false)
-        if (state.tunnelAvailable) {
-            val (text, tone) = when (val tunnel = state.tunnel) {
+        if (tunnelAvailable) UciIconButton(UciIcons.BarChart, stringResource(Res.string.connection_open_usage), onOpenUsage, bordered = false)
+        if (tunnelAvailable) {
+            val (text, tone) = when (val tunnel = tunnelState) {
                 TunnelState.Disconnected -> Res.string.connection_pill_disconnected to UciTone.Neutral
                 is TunnelState.Connecting -> Res.string.connection_pill_connecting to UciTone.Active
                 is TunnelState.Connected -> when {

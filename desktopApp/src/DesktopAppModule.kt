@@ -1,22 +1,23 @@
 package org.uci.proxy
 
-import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.getString
+import org.koin.core.module.dsl.onClose
+import org.koin.core.module.dsl.withOptions
 import org.koin.dsl.bind
 import org.koin.dsl.binds
-import org.uci.proxy.core.port.QuotaNotifier
-import org.uci.proxy.resources.Res
-import org.uci.proxy.resources.connection_admin_prompt
 import org.koin.dsl.module
+import org.uci.proxy.core.port.NameServiceStatusRepository
+import org.uci.proxy.core.port.PlatformInfo
+import org.uci.proxy.core.port.PlatformKind
+import org.uci.proxy.core.port.QuotaNotifier
+import org.uci.proxy.core.port.TunnelControl
+import org.uci.proxy.core.port.TunnelMonitor
 import org.uci.proxy.desktop.DesktopTunnelController
 import org.uci.proxy.desktop.EngineLauncher
 import org.uci.proxy.desktop.MacElevatedEngineLauncher
 import org.uci.proxy.desktop.WindowsElevatedEngineLauncher
-import org.uci.proxy.core.port.PlatformInfo
-import org.uci.proxy.core.port.PlatformKind
-import org.uci.proxy.core.port.TunnelControl
-import org.uci.proxy.core.port.TunnelMonitor
-import org.uci.proxy.core.port.NameServiceStatusRepository
+import org.uci.proxy.resources.Res
+import org.uci.proxy.resources.connection_admin_prompt
 
 /** Clase principal del programa: el motor es este mismo programa relanzado con privilegios. */
 internal const val MAIN_CLASS = "org.uci.proxy.MainKt"
@@ -30,9 +31,7 @@ fun desktopAppModule(platformInfo: PlatformInfo) = module {
     single { DesktopNotices() } bind QuotaNotifier::class
     val launcher: EngineLauncher? = when (platformInfo.kind) {
         // Los recursos leen el idioma de Locale.getDefault(), que la app cambia al elegir otro en Ajustes.
-        PlatformKind.MACOS -> MacElevatedEngineLauncher.forCurrentProcess(MAIN_CLASS) {
-            runBlocking { getString(Res.string.connection_admin_prompt) }
-        }
+        PlatformKind.MACOS -> MacElevatedEngineLauncher.forCurrentProcess(MAIN_CLASS) { getString(Res.string.connection_admin_prompt) }
         PlatformKind.WINDOWS -> WindowsElevatedEngineLauncher.forCurrentProcess(MAIN_CLASS)
         else -> null
     }
@@ -50,6 +49,6 @@ fun desktopAppModule(platformInfo: PlatformInfo) = module {
                 stateDirectories = get(),
                 traffic = get(),
             )
-        } binds arrayOf(TunnelControl::class, TunnelMonitor::class)
+        } withOptions { onClose { it?.close() } } binds arrayOf(TunnelControl::class, TunnelMonitor::class)
     }
 }

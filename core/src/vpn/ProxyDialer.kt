@@ -1,16 +1,16 @@
 package org.uci.proxy.core.vpn
 
-import kotlinx.coroutines.withTimeoutOrNull
 import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.port.Logger
+import org.uci.proxy.core.port.NameServiceReporter
 import org.uci.proxy.core.port.TcpConnection
 import org.uci.proxy.core.proxy.IpNamer
-import org.uci.proxy.core.proxy.NameAttempt
 import org.uci.proxy.core.proxy.ProxyConnectResult
-import org.uci.proxy.core.proxy.ProxyConnector
+import org.uci.proxy.core.proxy.ProxyConnectors
 import org.uci.proxy.core.proxy.ProxyFailure
 import org.uci.proxy.core.proxy.ProxyTarget
-import org.uci.proxy.core.port.NameServiceReporter
+import org.uci.proxy.core.proxy.connectNamed
+import org.uci.proxy.core.proxy.isAuthentication
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -41,7 +41,7 @@ sealed interface ProxyDialResult {
  * Lo usan todos los motores de «Otro País» para llegar a sus servidores: así todos pasan el proxy de la misma forma.
  */
 class ProxyDialer(
-    private val connectors: List<ProxyConnector>,
+    private val connectors: ProxyConnectors,
     private val logger: Logger,
     /** A quién se avisa de qué servicio de nombres funcionó o fue rechazado, para mostrarlo en Ajustes. */
     internal val reporter: NameServiceReporter = NameServiceReporter.None,
@@ -52,32 +52,21 @@ class ProxyDialer(
 
     inner class Session internal constructor(private val context: ExitContext, private val namer: IpNamer) {
         suspend fun dial(host: String, port: Int): ProxyDialResult {
-            val connector = connectors.firstOrNull { it.protocol == context.proxy.protocol }
+            val connector = connectors.forProtocol(context.proxy.protocol)
                 ?: return ProxyDialResult.Failed(ProxyDialResult.Reason.UNREACHABLE, "sin conector para ${context.proxy.protocol}")
-            var result: ProxyConnectResult? = null
-            var used: NameAttempt? = null
-            for (attempt in namer.attempts(host)) {
+            val target = ProxyTarget(host, port)
+            val result = connectNamed(connector, context.proxy, context.proxyPassword, target, namer, connectTimeout) { attempt ->
                 logger.log(
                     LogLevel.DEBUG, TAG,
                     "Conectando con $host:$port a través del proxy" + if (attempt.host != host) " (vía ${attempt.host})" else "",
                 )
-                result = withTimeoutOrNull(connectTimeout) {
-                    connector.connect(context.proxy, context.proxyPassword, ProxyTarget(attempt.host, port))
-                }
-                used = attempt
-                if (result is ProxyConnectResult.Connected) break
-                if ((result as? ProxyConnectResult.Failed)?.failure !is ProxyFailure.Refused) break
-                namer.refused(attempt)
             }
             return when (result) {
-                is ProxyConnectResult.Connected -> {
-                    used?.let(namer::succeeded)
-                    ProxyDialResult.Connected(result.connection)
-                }
+                is ProxyConnectResult.Connected -> ProxyDialResult.Connected(result.connection)
                 is ProxyConnectResult.Failed -> {
                     val failure = result.failure
                     val reason = when {
-                        failure.isAuthentication() -> ProxyDialResult.Reason.PROXY_AUTH
+                        failure.isAuthentication -> ProxyDialResult.Reason.PROXY_AUTH
                         failure is ProxyFailure.Refused -> ProxyDialResult.Reason.REFUSED
                         else -> ProxyDialResult.Reason.UNREACHABLE
                     }
@@ -87,9 +76,6 @@ class ProxyDialer(
             }
         }
     }
-
-    private fun ProxyFailure.isAuthentication() =
-        this is ProxyFailure.AuthRejected || this is ProxyFailure.AuthRequired || this is ProxyFailure.UnsupportedAuth
 
     private companion object {
         const val TAG = "Vpn"

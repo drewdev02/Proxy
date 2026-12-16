@@ -62,7 +62,7 @@ iOS no puede cargar Compose (límite de memoria, ver sección 7); por lo mismo, 
 extensión no enlaza.
 
 `jvm` es un único target para Windows y macOS. `expect`/`actual` se resuelve en compilación por target, así que la elección
-entre Wintun y utun se hace **en tiempo de ejecución** según `PlatformInfo.kind`, en `EngineMain`.
+entre Wintun y utun se hace **en tiempo de ejecución** según `PlatformInfo.kind`, en `engineProcessModule` (`desktopApp/src/EngineProcessModule.kt`).
 
 ---
 
@@ -140,7 +140,7 @@ En `jvm` el `platformModule` enlaza un túnel «no disponible»; la ventana de e
 | Puerto | Android | iOS | JVM en Windows | JVM en macOS |
 |---|---|---|---|---|
 | `PlatformTunnel` | `AndroidPlatformTunnel` (`VpnService.Builder`) | Pendiente (capa 7) | `WinPlatformTunnel`: `wintun.dll` por JNA, `netsh`/`route` | `MacPlatformTunnel`: `utun` por JNA, `ifconfig`/`route`, DNS con `scutil` |
-| `LocalAddresses` | `AndroidLocalAddresses` | — | `JvmLocalAddresses` | `JvmLocalAddresses` |
+| `LocalAddresses` | `JavaLocalAddresses` | — | `JavaLocalAddresses` | `JavaLocalAddresses` |
 | `TunnelControl` y `TunnelMonitor` | `AndroidTunnelController` → `ProxyVpnService`, permiso `VpnService.prepare()` | `UnavailableTunnel` | `DesktopTunnelController`: IPC con el proceso `--engine` elevado (UAC) | Igual, con elevación por `osascript` |
 | `SecretStore` | `EncryptedSecretStore` + clave AES-GCM en Android Keystore | Keychain | `EncryptedSecretStore` + DPAPI | Llavero mediante `/usr/bin/security` (valores largos por trozos) |
 | `KeyValueStore` | `SharedPreferences` | `NSUserDefaults` | `settings.properties` en `%LOCALAPPDATA%\ProxyUCI` | `settings.properties` en `~/Library/Application Support/ProxyUCI` |
@@ -336,13 +336,12 @@ parseo de paquetes y el cliente OpenVPN son código propio en común.
 | `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3` | 2.11.0 | `shared`, común | Un `ViewModel` por pantalla, que se descarta al salir de ella |
 | `org.jetbrains.kotlinx:kotlinx-datetime` | 0.7.1 | `shared`, común | Horas del registro |
 | `androidx.room:room-runtime` y `room-compiler` (KSP) | 2.8.5 | `database` | Registro guardado |
+| `androidx.room:room-testing` | 2.8.5 | `database`, pruebas de la JVM | Abrir una base con el esquema exportado (`SchemaTest`) |
 | `androidx.sqlite:sqlite-bundled` | 2.6.2 | `database` | SQLite incluido, igual en todas las plataformas |
 | `org.slf4j:slf4j-api` | 2.0.19 | `core`, solo `jvm` | API de registro; es la que trae `ktor-network` |
 | `net.java.dev.jna:jna`, `jna-platform` | 5.19.1 | `core`, solo `jvm` | `wintun.dll`, `utun` y DPAPI |
 | `io.ktor:ktor-client-core`, `-java`, `-okhttp`, `-darwin` | 3.6.1 | `shared`: Java en escritorio, OkHttp en Android, Darwin en iOS | Consulta de la cuota de la UCI, sin proxy (`ktor-client-mock` en las pruebas) |
-| `androidx.core:core-ktx` | 1.19.1 | `androidApp` | Notificación del servicio en primer plano |
 | `org.jetbrains.kotlinx:kotlinx-coroutines-test` | 1.11.0 | pruebas | Pruebas del motor con tiempo virtual |
-| `io.ktor:ktor-network-tls` | 3.6.1 | declarada, sin usar | Proxies HTTPS y SOCKS5 sobre TLS, más adelante |
 | Compose, lifecycle, activity-compose, logback | ver `libs.versions.toml` | `shared`, apps | Interfaz y registro en escritorio |
 
 Sin dependencia, con API del sistema: Android Keystore y `VpnService`, Keychain en iOS, JCA y `SSLEngine` para

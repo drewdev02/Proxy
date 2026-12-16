@@ -10,9 +10,9 @@ package org.uci.proxy.core.port
 fun interface LocalNetworkPermission {
     /** Pide el permiso si hace falta. Devuelve true si la app puede usar la red local. */
     suspend fun request(): Boolean
-}
 
-/** Para las plataformas donde la app no tiene que pedir nada. */
-class GrantedLocalNetworkPermission : LocalNetworkPermission {
-    override suspend fun request(): Boolean = true
+    companion object {
+        /** Para las plataformas donde la app no tiene que pedir nada. */
+        val Granted = LocalNetworkPermission { true }
+    }
 }

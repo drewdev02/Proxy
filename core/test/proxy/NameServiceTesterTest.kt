@@ -3,18 +3,19 @@ package org.uci.proxy.core.proxy
 import kotlinx.coroutines.test.runTest
 import org.uci.proxy.core.fakes.FakeProxyConnector
 import org.uci.proxy.core.fakes.FakeTunnelConnection
+import org.uci.proxy.core.model.IpNameService
+import org.uci.proxy.core.model.NetFailure
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
-import org.uci.proxy.core.model.IpNameService
+import org.uci.proxy.core.proxy.ProxyConnectors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.uci.proxy.core.port.NetFailure
 
 class NameServiceTesterTest {
     private val profile = ProxyProfile("p", "UCI", "10.0.0.1", 3128, ProxyProtocol.HTTP, "andrey")
 
-    private fun tester(connector: FakeProxyConnector) = ConnectingNameServiceTester(listOf(connector))
+    private fun tester(connector: FakeProxyConnector) = ConnectingNameServiceTester(ProxyConnectors(listOf(connector)))
 
     @Test
     fun `a proxy that opens the tunnel by the service name means the service works`() = runTest {

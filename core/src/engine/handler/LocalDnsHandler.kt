@@ -1,18 +1,19 @@
 package org.uci.proxy.core.engine.handler
 
-import org.uci.proxy.core.engine.LocalDns
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import org.uci.proxy.core.dns.Dns
 import org.uci.proxy.core.dns.DnsResponder
 import org.uci.proxy.core.dns.LocalDnsPolicy
 import org.uci.proxy.core.dns.LocalDnsResolver
+import org.uci.proxy.core.engine.LocalDns
+import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.packet.Ipv4Packet
 import org.uci.proxy.core.packet.UdpDatagram
-import org.uci.proxy.core.packet.buildUdpPacket
-import org.uci.proxy.core.model.LogLevel
+import org.uci.proxy.core.packet.buildUdpReply
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.PacketWriter
 
@@ -37,7 +38,7 @@ class LocalDnsHandler(
 
     override suspend fun handle(packet: Ipv4Packet): List<ByteArray>? {
         val datagram = UdpDatagram.parse(packet) ?: return null
-        if (datagram.destinationPort != DNS_PORT) return null
+        if (datagram.destinationPort != Dns.PORT) return null
         val query = datagram.payload
         val question = DnsResponder.parseQuestionOf(query) ?: return null
 
@@ -46,14 +47,14 @@ class LocalDnsHandler(
                 wpadLogged = true
                 logger.log(LogLevel.DEBUG, TAG, "WPAD (${question.name}): no existe mientras dure el túnel")
             }
-            return listOfNotNull(DnsResponder.nameError(query)?.let { reply(packet, datagram, it) })
+            return listOfNotNull(DnsResponder.nameError(query)?.let { buildUdpReply(packet, datagram, it) })
         }
 
         val local = localDns ?: return null
         if (!local.policy.claims(question.name)) return null
         // Solo hay direcciones IPv4: las demás preguntas de estos nombres (AAAA, HTTPS) se contestan vacías.
         if (question.type != DnsResponder.TYPE_A) {
-            return listOfNotNull(DnsResponder.reply(query, address = null)?.let { reply(packet, datagram, it) })
+            return listOfNotNull(DnsResponder.reply(query, address = null)?.let { buildUdpReply(packet, datagram, it) })
         }
 
         val known = local.resolver.known(question.name)
@@ -91,20 +92,10 @@ class LocalDnsHandler(
     }
 
     private fun answer(packet: Ipv4Packet, datagram: UdpDatagram, address: Int): ByteArray? =
-        DnsResponder.reply(datagram.payload, address, LocalDnsResolver.ANSWER_TTL_SECONDS)?.let { reply(packet, datagram, it) }
-
-    /** La respuesta vuelve desde el servidor al que se preguntó, hacia quien preguntó. */
-    private fun reply(packet: Ipv4Packet, datagram: UdpDatagram, payload: ByteArray): ByteArray = buildUdpPacket(
-        source = packet.destination,
-        destination = packet.source,
-        sourcePort = DNS_PORT,
-        destinationPort = datagram.sourcePort,
-        payload = payload,
-    )
+        DnsResponder.reply(datagram.payload, address, LocalDnsResolver.ANSWER_TTL_SECONDS)?.let { buildUdpReply(packet, datagram, it) }
 
     private companion object {
         const val TAG = "Dns"
-        const val DNS_PORT = 53
         const val INLINE_WAIT_MS = 50L
     }
 }

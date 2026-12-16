@@ -1,9 +1,10 @@
 package org.uci.proxy.core.vpn
 
+import org.uci.proxy.core.model.TunnelFailure
 import org.uci.proxy.core.packet.Ipv4Route
 import org.uci.proxy.core.packet.formatIpv4
 import org.uci.proxy.core.packet.parseIpv4
-import org.uci.proxy.core.port.TunnelFailure
+import org.uci.proxy.core.packet.prefixMask
 
 /**
  * La red que un motor de «Otro País» le da al túnel, sin detalles del protocolo: la dirección de la interfaz con su
@@ -16,18 +17,16 @@ data class VpnNetwork(
     val mtu: Int,
 ) {
     /** La máscara en notación de puntos, como la piden las interfaces. */
-    val netmask: String get() = formatIpv4(maskOf(prefixLength))
+    val netmask: String get() = formatIpv4(prefixMask(prefixLength))
 
     /** La red del motor (por ejemplo 10.98.0.0/16): debe alcanzarse por la interfaz, porque ahí vive su DNS. */
     val subnet: Ipv4Route?
         get() {
             val ip = parseIpv4(address) ?: return null
-            return Ipv4Route(ip and maskOf(prefixLength), prefixLength)
+            return Ipv4Route(ip and prefixMask(prefixLength), prefixLength)
         }
 
     companion object {
-        fun maskOf(prefix: Int): Int = if (prefix <= 0) 0 else (-1 shl (32 - prefix.coerceAtMost(32)))
-
         /** El prefijo de una máscara en notación de puntos (255.255.255.0 → 24). */
         fun prefixOf(netmask: String): Int = parseIpv4(netmask)?.countOneBits() ?: 24
     }

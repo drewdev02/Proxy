@@ -2,30 +2,30 @@ package org.uci.proxy.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.uci.proxy.core.model.ProxyProfile
-import org.uci.proxy.core.port.LocalNetworkPermission
-import org.uci.proxy.core.port.TunnelMonitor
-import org.uci.proxy.core.port.TunnelState
+import org.uci.proxy.common.catchingFailures
+import org.uci.proxy.common.stateInUi
 import org.uci.proxy.core.common.IdGenerator
-import org.uci.proxy.core.port.ProfileRepository
-import org.uci.proxy.core.proxy.NameServiceTestResult
-import org.uci.proxy.core.proxy.NameServiceTester
 import org.uci.proxy.core.model.AppSettings
-import org.uci.proxy.core.settings.IpNameServiceValidator
 import org.uci.proxy.core.model.NameOutcome
 import org.uci.proxy.core.model.NameServiceStatus
+import org.uci.proxy.core.model.ProxyProfile
+import org.uci.proxy.core.model.profileIdOrNull
+import org.uci.proxy.core.net.classifyNetworkError
+import org.uci.proxy.core.port.LocalNetworkPermission
 import org.uci.proxy.core.port.NameServiceStatusRepository
-import org.uci.proxy.core.settings.ServiceValidation
+import org.uci.proxy.core.port.ProfileRepository
 import org.uci.proxy.core.port.SettingsRepository
-import org.uci.proxy.core.port.classifyNetworkError
+import org.uci.proxy.core.port.TunnelMonitor
+import org.uci.proxy.core.proxy.NameServiceTestResult
+import org.uci.proxy.core.proxy.NameServiceTester
+import org.uci.proxy.core.settings.IpNameServiceValidator
+import org.uci.proxy.core.settings.ServiceValidation
+import kotlin.time.Clock
 
 /** Lo que muestra la fila de un servicio tras pulsar «Probar». */
 sealed interface ServiceTestUi {
@@ -47,6 +47,8 @@ data class SettingsUiState(
     val statuses: Map<String, NameServiceStatus> = emptyMap(),
     /** El resultado de la última prueba de cada servicio, por id. */
     val tests: Map<String, ServiceTestUi> = emptyMap(),
+    /** La hora con la que se miden los «hace N min» de [statuses]; se toma al cambiar el estado, no al dibujar. */
+    val nowMillis: Long = 0,
 )
 
 class SettingsViewModel(
@@ -58,17 +60,16 @@ class SettingsViewModel(
     private val validator: IpNameServiceValidator,
     private val idGenerator: IdGenerator,
     private val localNetworkPermission: LocalNetworkPermission,
+    private val clock: Clock = Clock.System,
 ) : ViewModel() {
     private val mutableTests = MutableStateFlow<Map<String, ServiceTestUi>>(emptyMap())
 
     val uiState: StateFlow<SettingsUiState> =
-        combine(repository.settings, statusRepository.statuses, mutableTests, ::SettingsUiState)
-            .stateIn(
-                viewModelScope,
-                // Solo mientras alguien lo mira, y 5 s más para no reiniciar al girar la pantalla (recomendación de Google).
-                SharingStarted.WhileSubscribed(5_000),
-                SettingsUiState(repository.settings.value, statusRepository.statuses.value, mutableTests.value),
-            )
+        combine(repository.settings, statusRepository.statuses, mutableTests) { settings, statuses, tests ->
+            SettingsUiState(settings, statuses, tests, now())
+        }.stateInUi(viewModelScope, SettingsUiState(repository.settings.value, statusRepository.statuses.value, mutableTests.value, now()))
+
+    private fun now() = clock.now().toEpochMilliseconds()
 
     /** Los ajustes tal como están guardados: la fuente de verdad para validar y probar. */
     private val settings: AppSettings get() = repository.settings.value
@@ -136,7 +137,9 @@ class SettingsViewModel(
         }
         setTest(id, ServiceTestUi.Running)
         viewModelScope.launch {
-            val outcome = try {
+            val outcome = catchingFailures(
+                onFailure = { e -> ServiceTestUi.Done(NameServiceTestResult.Unreachable(classifyNetworkError(e), e.message.orEmpty())) },
+            ) {
                 if (!localNetworkPermission.request()) {
                     ServiceTestUi.LocalNetworkDenied
                 } else {
@@ -149,18 +152,13 @@ class SettingsViewModel(
                     }
                     ServiceTestUi.Done(result)
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                ServiceTestUi.Done(NameServiceTestResult.Unreachable(classifyNetworkError(e), e.message.orEmpty()))
             }
             setTest(id, outcome)
         }
     }
 
     private fun profileForTest(): ProxyProfile? {
-        val state = tunnel.state.value
-        val activeId = (state as? TunnelState.Connected)?.profileId ?: (state as? TunnelState.Connecting)?.profileId
+        val activeId = tunnel.state.value.profileIdOrNull()
         val all = profiles.profiles.value
         return all.firstOrNull { it.id == activeId } ?: all.firstOrNull()
     }

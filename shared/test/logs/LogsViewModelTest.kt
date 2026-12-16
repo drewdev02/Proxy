@@ -1,12 +1,11 @@
 package org.uci.proxy.logs
 
-import kotlinx.datetime.TimeZone
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import org.uci.proxy.core.log.InMemoryLogHistory
+import kotlinx.datetime.TimeZone
+import org.uci.proxy.core.common.AppDispatchers
+import org.uci.proxy.core.fakes.InMemoryLogHistory
 import org.uci.proxy.core.log.LogBuffer
 import org.uci.proxy.core.log.LogRecorder
-import org.uci.proxy.core.common.AppDispatchers
-import kotlin.time.Clock
 import org.uci.proxy.core.model.LogEntry
 import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.fakes.MainDispatcherTest
@@ -14,6 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 
 class LogsViewModelTest : MainDispatcherTest() {
     private val buffer = LogBuffer()

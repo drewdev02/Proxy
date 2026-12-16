@@ -18,6 +18,8 @@ flowchart TD
     desktopEngine --> core
     core -.->|solo pruebas| coreTesting
     desktopEngine -.->|solo pruebas| coreTesting
+    shared -.->|solo pruebas| coreTesting
+    desktopApp -.->|solo pruebas| coreTesting
     coreTesting --> core
 ```
 
@@ -51,7 +53,7 @@ flowchart BT
 
 | Capa | Paquetes | Qué hay | Puede importar |
 |---|---|---|---|
-| base | `model`, `common`, `packet`, `auth` | Datos (`ProxyProfile`, `AppSettings`, `LogEntry`, `UciQuota`…), `AppDispatchers`, paquetes IP y NTLM | nada del proyecto |
+| base | `model`, `common`, `packet`, `auth` | Datos (`ProxyProfile`, `AppSettings`, `LogEntry`, `UciQuota`, `TunnelState`, `TunnelFailure`…), `AppDispatchers`, paquetes IP y NTLM | nada del proyecto |
 | `port` | `port` | Las interfaces hacia fuera: almacenes, repositorios, red, túnel, avisos | base |
 | `data` | `data` | Las implementaciones que guardan en esos almacenes (`Stored*`, `EncryptedSecretStore`) | base y `port` |
 | protocolos | `routing`, `dns`, `tcp`, `net`, `proxy`, `vpn` | Lo que habla con la red | base, `port` y entre ellos |
@@ -64,7 +66,7 @@ de arriba, o si aparece un paquete sin capa asignada. **Un paquete nuevo hay que
 más módulos: [ADR 0004](adr/0004-capas-de-core.md).
 
 Las implementaciones de cada plataforma están junto a `src/`: `src@android`, `src@jvm` (macOS y Windows),
-`src@jvmAndAndroid` (criptografía y TLS que comparten) y `src@ios`. Cada una aporta su `actual val platformModule`.
+`src@jvmAndAndroid` (criptografía, TLS, aleatoriedad, resolución de nombres y direcciones locales, que comparten) y `src@ios`. Cada una aporta su `actual val platformModule`.
 
 ## Inyección de dependencias
 
@@ -82,8 +84,8 @@ Con Koin, siempre por constructor. Los adaptadores son interfaces (puertos) y el
 | Módulo de Koin | Dónde | Qué enlaza |
 |---|---|---|
 | `platformModule` (`expect`) | `core/src@<plataforma>/di` | Dispatchers, `PlatformInfo`, `Logger`, almacenes, aleatoriedad, criptografía de OpenVPN, direcciones locales |
-| `coreModule` | `core/src/di` | Reloj, `LogBuffer`, `TrafficStore`, repositorios, conectores de proxy (con nombre `ProxyConnectors`), `ProxyDialer`, `TailscaleEngine`, `CountryEngineCatalog`, `ProxyTester` |
-| `tunnelModule` | `core/src/di` | Solo procesos que ejecutan el túnel: `TunnelRunner`, `TunnelEngineFactory`, `OpenVpnEngine`, `CountryEngines`, `DnsTransport` |
+| `coreModule` | `core/src/di` | Reloj, `LogBuffer`, `TrafficStore`, repositorios, conectores de proxy (`ProxyConnectors`), `ProxyDialer`, `TailscaleEngine`, `CountryEngineCatalog`, `ProxyTester` |
+| `tunnelModule` | `core/src/di` | Solo procesos que ejecutan el túnel: `TunnelRunner`, `TunnelEngineFactory`, `OpenVpnEngine`, `CountryEngines`, `DnsTransport` y `PublicRoutes` (todo el IPv4 público; el motor de escritorio lo sobrescribe con `--routes`) |
 | `databaseModule` | `database/src/di` | Room, `LogHistory`, `TrafficHistory` y sus grabadores |
 | `uiModule` | `shared/src/di` | View models, `QuotaMonitor`, el servicio de la cuota, `TunnelShortcuts` y `SidebarSettings` |
 | `androidAppModule`, `desktopAppModule` | las apps | El `TunnelControl` real de cada sistema; en escritorio, también `DesktopNotices` como `QuotaNotifier` |
@@ -97,11 +99,10 @@ propio Koin:
 | App iOS | `platformModule`, `coreModule`, `databaseModule`, `uiModule` |
 | Extensión `PacketTunnel` de iOS (pendiente) | `platformModule`, `coreModule`, `tunnelModule`, sin Compose ni Room |
 | Ventana de escritorio | `platformModule`, `coreModule`, `databaseModule`, `uiModule`, `desktopAppModule` |
-| Proceso `--engine` de escritorio | `platformModule`, `coreModule`, `tunnelModule` |
+| Proceso `--engine` de escritorio | `platformModule`, `coreModule`, `tunnelModule`, `engineProcessModule` (la interfaz utun o Wintun según `PlatformInfo`, el reenvío de nombres a la ventana, `--routes`) |
 
 Los `single` de Koin son perezosos: un proceso solo crea lo que usa, aunque el módulo declare más. Dos pruebas vigilan el
-grafo: `KoinVerifyTest` (dependencias sin enlazar; no ve los registros con nombre, por eso declara a mano los parámetros
-`List`) y `CoreGraphTest` (que el catálogo y el túnel compartan el mismo `TailscaleEngine` y `ProxyDialer`).
+grafo: `KoinVerifyTest` (dependencias sin enlazar en los módulos de la interfaz y en los de los procesos del túnel; los parámetros que los módulos pasan a mano, como las `List`, se declaran en la prueba) y `CoreGraphTest` (que el catálogo y el túnel compartan el mismo `TailscaleEngine` y `ProxyDialer`).
 
 ### Cómo se aplica SOLID
 
@@ -116,7 +117,7 @@ grafo: `KoinVerifyTest` (dependencias sin enlazar; no ve los registros con nombr
 ## La interfaz (`shared`)
 
 Un paquete por pantalla (`connection`, `profile`, `settings`, `usage`, `logs`) más `quota` (la tarjeta y el cliente HTTP de
-la cuota), `navigation`, `i18n`, `theme` y `ui` (componentes `Uci*`, iconos y el catálogo). Cada pantalla tiene su
+la cuota), `navigation`, `i18n`, `theme` y `ui` (componentes `Uci*` e iconos; el catálogo de componentes está en `shared/test@jvm`, fuera de la app). Cada pantalla tiene su
 `ViewModel` y recibe sus eventos como contratos `on…` (`ProfileEditorActions`), no el `ViewModel` entero. El editor de
 perfil guarda cada sección en un borrador con funciones puras (`RoutingDraft`, `VpnDraft`, `TailscaleDraft`); el
 `ViewModel` solo decide cuándo llamarlas. Ver [ADR 0006](adr/0006-borradores-con-funciones-puras.md).
@@ -133,6 +134,8 @@ Lo que es solo del escritorio vive en `desktopApp/src`:
 | Archivo | Qué hace |
 |---|---|
 | `main.kt` | La ventana, que al cerrarla no cierra la app (el túnel sigue y se vuelve a abrir desde el Dock o el icono), y recuerda su posición y tamaño (`SavedWindowBounds.kt`) |
+| `WindowChrome.kt` | Lo propio de la ventana en cada sistema: en macOS, el botón nativo de la barra lateral y el menú (`MacWindowChrome`); en Windows, la insignia del botón de la barra de tareas (`WindowsWindowChrome`). El sistema llega una vez desde `main` (`PlatformInfo.kind`) |
+| `EngineMain.kt`, `EngineProcessModule.kt` | El proceso `--engine`: lee los argumentos y arranca Koin con `engineProcessModule`, que elige la interfaz de red de cada sistema |
 | `MacMenu.kt` | El menú de la app en macOS (Archivo, Conexión, Visualización, Ventana, Ayuda) con sus atajos, y «Ajustes…» y la reapertura desde el Dock |
 | `TrayIcon.kt`, `TrayIcons.kt`, `TrayMenuModel.kt` | El icono de la barra de menús o de la bandeja: estado del túnel, conectar, elegir perfil, abrir y salir |
 | `DesktopNotices.kt` | Qué cambios del túnel merecen notificación (`TunnelNotice`) y la cola de avisos, que también recibe los de la cuota |
@@ -157,8 +160,8 @@ Los iconos de todas las plataformas salen de `assets/icon/proxyuci.svg` (y `prox
 | `shared/test` | View models y borradores |
 | `shared/test@jvm` | Capturas de cada pantalla (`snapshots/`), que sirven de referencia visual; `DesktopSnapshotTest`, las del modo escritorio |
 | `desktopApp/test` | Las reglas del escritorio: ventana, menú del icono, notificaciones |
-| `database/test@jvm`, `database/test@ios` | Room (el CI aún no las ejecuta) |
+| `database/test@jvm`, `database/test@ios` | Room, y en la JVM que el esquema exportado (`database/schemas`, lo escribe KSP al compilar) coincide con el código y que la migración desde la versión 1 llega a él (el CI aún no las ejecuta) |
 
-El CI (`.github/workflows/ci.yml`) corre las pruebas de `core`, `desktopEngine` y `shared` en Linux, macOS y Windows, más un
+El CI (`.github/workflows/ci.yml`, con los pasos que se repiten en acciones de `.github/actions`: la caché del toolchain y la librería de Tailscale) corre las pruebas de `core`, `desktopEngine` y `shared` en Linux, macOS y Windows, más un
 trabajo de Windows con el túnel real. `tools/check_docs.py` comprueba que los documentos no apunten a rutas que ya no
 existen.

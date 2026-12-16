@@ -6,6 +6,8 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.uci.proxy.core.common.AppDispatchers
+import org.uci.proxy.core.data.StoredProfileRepository
 import org.uci.proxy.core.dns.dnsQuery
 import org.uci.proxy.core.fakes.FakePlatformTunnel
 import org.uci.proxy.core.fakes.FakeProxyConnector
@@ -14,8 +16,13 @@ import org.uci.proxy.core.fakes.FakeTunnelConnection
 import org.uci.proxy.core.fakes.InMemoryKeyValueStore
 import org.uci.proxy.core.fakes.InMemorySecretStore
 import org.uci.proxy.core.fakes.RecordingLogger
+import org.uci.proxy.core.model.NetFailure
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
+import org.uci.proxy.core.model.RouteExit
+import org.uci.proxy.core.model.TrafficUsage
+import org.uci.proxy.core.model.TunnelFailure
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.packet.Ipv4Packet
 import org.uci.proxy.core.packet.Ipv4Route
 import org.uci.proxy.core.packet.TcpFlags
@@ -28,20 +35,14 @@ import org.uci.proxy.core.packet.parseIpv4
 import org.uci.proxy.core.packet.readInt
 import org.uci.proxy.core.packet.readU16
 import org.uci.proxy.core.port.LocalAddresses
-import org.uci.proxy.core.port.NetFailure
-import org.uci.proxy.core.port.TunnelFailure
+import org.uci.proxy.core.proxy.ProxyConnectors
 import org.uci.proxy.core.proxy.ProxyFailure
+import org.uci.proxy.core.proxy.ProxyTarget
 import org.uci.proxy.core.proxy.ProxyTestResult
 import org.uci.proxy.core.proxy.ProxyTester
 import org.uci.proxy.core.proxy.RefusalReason
-import org.uci.proxy.core.port.TunnelState
-import org.uci.proxy.core.common.AppDispatchers
-import org.uci.proxy.core.data.StoredProfileRepository
-import org.uci.proxy.core.proxy.ProxyTarget
-import kotlin.test.Test
-import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.traffic.TrafficMeter
-import org.uci.proxy.core.model.TrafficUsage
+import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -60,7 +61,7 @@ class TunnelEngineTest {
 
     /** Arranca el motor sobre la TUN falsa; a partir de ahí la prueba inyecta paquetes con [send]. */
     private fun TestScope.startEngine(meter: TrafficMeter? = null) {
-        val engine = TunnelEngineFactory(listOf(connector), { ByteArray(it) { 1 } }, testScheduler.timeSource, RecordingLogger())
+        val engine = TunnelEngineFactory(ProxyConnectors(listOf(connector)), { ByteArray(it) { 1 } }, testScheduler.timeSource, RecordingLogger())
             .create(plan, output = tun, scope = backgroundScope, profile = PROFILE, password = "secreta", meter = meter)
         backgroundScope.launch { engine.run(tun) }
     }
@@ -241,7 +242,7 @@ class TunnelRunnerTest {
         val runner = TunnelRunner(
             profiles = repository,
             addressPlanner = TunAddressPlanner(localAddresses = { emptyList() }, randomBytes = { ByteArray(it) { 56 } }),
-            engineFactory = TunnelEngineFactory(listOf(connector), { ByteArray(it) { 1 } }, testScheduler.timeSource, logger),
+            engineFactory = TunnelEngineFactory(ProxyConnectors(listOf(connector)), { ByteArray(it) { 1 } }, testScheduler.timeSource, logger),
             hostResolver = { host -> resolvedHosts[host] },
             stateStore = stateStore,
             dispatchers = dispatchers,

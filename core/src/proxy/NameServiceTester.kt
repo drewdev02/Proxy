@@ -1,9 +1,9 @@
 package org.uci.proxy.core.proxy
 
 import kotlinx.coroutines.withTimeoutOrNull
-import org.uci.proxy.core.model.ProxyProfile
-import org.uci.proxy.core.port.NetFailure
 import org.uci.proxy.core.model.IpNameService
+import org.uci.proxy.core.model.NetFailure
+import org.uci.proxy.core.model.ProxyProfile
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -33,12 +33,12 @@ fun interface NameServiceTester {
  * No hace falta que el destino hable nada; basta con que el proxy lo deje abrir.
  */
 class ConnectingNameServiceTester(
-    private val connectors: List<ProxyConnector>,
+    private val connectors: ProxyConnectors,
     private val timeout: Duration = 15.seconds,
     private val testIp: String = "1.1.1.1",
 ) : NameServiceTester {
     override suspend fun test(service: IpNameService, profile: ProxyProfile, password: String): NameServiceTestResult {
-        val connector = connectors.firstOrNull { it.protocol == profile.protocol }
+        val connector = connectors.forProtocol(profile.protocol)
             ?: return NameServiceTestResult.Unreachable(NetFailure.PROTOCOL, "El perfil usa un protocolo sin conector")
         val target = ProxyTarget(service.nameFor(testIp), TEST_PORT)
         return when (val result = withTimeoutOrNull(timeout) { connector.connect(profile, password, target) }) {

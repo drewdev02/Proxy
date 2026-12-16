@@ -57,7 +57,7 @@ fun UciMetricTile(
                 Icon(icon, contentDescription = null, tint = if (accent == UciTone.Neutral) c.onSurfaceMuted else accent.colors().content, modifier = Modifier.size(18.dp))
             }
         }
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.tight)) {
             Text(value, style = ProxyUciTheme.mono.metricLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
             if (unit != null) Text(unit, style = ProxyUciTheme.mono.badge, color = c.onSurfaceMuted, modifier = Modifier.padding(bottom = 6.dp))
         }
@@ -116,61 +116,6 @@ fun UciSparkline(
         drawPath(area, Brush.verticalGradient(listOf(color.copy(alpha = 0.25f), Color.Transparent)))
         drawPath(line, color, style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
         drawCircle(color, stroke * 1.4f, Offset(size.width, y(values.last())))
-    }
-}
-
-/** Una etiqueta de un evento del registro: texto y tono. */
-@Immutable
-data class UciLogTag(val text: String, val tone: UciTone = UciTone.Neutral)
-
-/**
- * Tarjeta de un evento del registro en vivo: hora, etiquetas, título (destino), explicación y pares de detalle
- * («Ruta» → «tun0 → proxy.uci.cu:8080»). [trailing] es un valor corto a la derecha de la hora (latencia, TTL).
- */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@Composable
-fun UciLogEntryCard(
-    time: String,
-    title: String,
-    modifier: Modifier = Modifier,
-    tags: List<UciLogTag> = emptyList(),
-    message: String? = null,
-    details: List<Pair<String, String>> = emptyList(),
-    trailing: String? = null,
-    trailingTone: UciTone = UciTone.Neutral,
-    icon: ImageVector? = null,
-) {
-    val c = ProxyUciTheme.colors
-    UciCard(modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(time, style = ProxyUciTheme.mono.metricSmall, color = c.onSurfaceMuted)
-            FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                tags.forEach { UciStatusPill(it.text, tone = it.tone, pill = false) }
-            }
-            if (trailing != null) {
-                Text(trailing, style = ProxyUciTheme.mono.badge, color = if (trailingTone == UciTone.Neutral) c.onSurfaceFaint else trailingTone.colors().content)
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (icon != null) Icon(icon, contentDescription = null, tint = c.onSurfaceMuted, modifier = Modifier.size(20.dp).padding(top = 2.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = ProxyUciTheme.mono.metricSmall.copy(fontSize = MaterialTheme.typography.bodyLarge.fontSize), color = MaterialTheme.colorScheme.onSurface)
-                if (message != null) Text(message, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceMuted)
-            }
-        }
-        if (details.isNotEmpty()) {
-            Column(
-                Modifier.fillMaxWidth().background(c.canvas, MaterialTheme.shapes.small).padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                details.forEach { (key, value) ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(key, style = ProxyUciTheme.mono.code, color = c.onSurfaceMuted)
-                        Text(value, style = ProxyUciTheme.mono.code, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-        }
     }
 }
 

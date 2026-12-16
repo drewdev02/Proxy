@@ -3,6 +3,7 @@ package org.uci.proxy.core.platform.macos
 import org.uci.proxy.core.packet.Ipv4Route
 import org.uci.proxy.core.packet.parseIpv4
 import org.uci.proxy.core.platform.CommandRunner
+import org.uci.proxy.core.platform.mustRun
 
 class MacNetworkException(message: String) : Exception(message)
 
@@ -11,9 +12,12 @@ class MacNetworkException(message: String) : Exception(message)
  * Modificarla exige ejecutar como root.
  */
 class MacNetwork(private val runner: CommandRunner) {
-    /** Puerta de enlace por la que hoy sale el tráfico, o null si el equipo no tiene red. */
+    /**
+     * Puerta de enlace por la que hoy sale el tráfico, o null si el equipo no tiene red. Una orden que falló o agotó el
+     * plazo no se lee: lo que llegó a escribir puede estar cortado a mitad de una dirección.
+     */
     fun defaultGateway(): String? =
-        runner.run(listOf(ROUTE, "-n", "get", "default"), null).output.lineSequence()
+        runner.run(listOf(ROUTE, "-n", "get", "default"), null).takeIf { it.exitCode == 0 }?.output.orEmpty().lineSequence()
             .map { it.trim() }
             .firstOrNull { it.startsWith("gateway:") }
             ?.substringAfter(':')?.trim()
@@ -69,12 +73,7 @@ class MacNetwork(private val runner: CommandRunner) {
     // Los dominios se intercalan en un guion de scutil: solo letras, dígitos, puntos y guiones.
     private fun isSafeDomain(domain: String): Boolean = domain.all { it.isLetterOrDigit() && it.code < 128 || it in ".-" }
 
-    private fun must(command: List<String>, input: String? = null) {
-        val result = runner.run(command, input)
-        if (result.exitCode != 0) {
-            throw MacNetworkException("${command.joinToString(" ")} falló (${result.exitCode}): ${result.output.trim()}")
-        }
-    }
+    private fun must(command: List<String>, input: String? = null) = runner.mustRun(command, input, ::MacNetworkException)
 
     companion object {
         const val DNS_RESOLVER_KEY = "State:/Network/Service/ProxyUCI/DNS"

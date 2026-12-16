@@ -1,9 +1,9 @@
 package org.uci.proxy.core.proxy
 
+import org.uci.proxy.core.model.NetFailure
 import org.uci.proxy.core.model.ProtocolIssue
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
-import org.uci.proxy.core.port.NetFailure
 import org.uci.proxy.core.port.TcpConnector
 import org.uci.proxy.core.port.TcpException
 
@@ -31,6 +31,10 @@ class HttpConnectConnector(
             } else {
                 ProxyFailure.Unreachable(e.kind, e.message.orEmpty())
             }
+        } catch (e: Throwable) {
+            // Sobre todo la cancelación de un plazo a mitad de la negociación: sin esto el socket queda abierto.
+            session.close()
+            throw e
         }
 
         return if (failure == null) {

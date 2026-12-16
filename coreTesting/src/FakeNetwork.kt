@@ -1,8 +1,9 @@
 package org.uci.proxy.core.fakes
 
+import kotlinx.coroutines.awaitCancellation
+import org.uci.proxy.core.model.NetFailure
 import org.uci.proxy.core.port.TcpConnection
 import org.uci.proxy.core.port.TcpConnector
-import org.uci.proxy.core.port.NetFailure
 import org.uci.proxy.core.port.TcpException
 
 /**
@@ -55,3 +56,22 @@ class FakeTcpConnector(private val newConnection: (index: Int) -> FakeConnection
 
 /** Un conector que nunca logra conectar. */
 val unreachableConnector = TcpConnector { host, _ -> throw TcpException(NetFailure.REFUSED, "no se pudo conectar con $host") }
+
+/**
+ * Conexión con un servidor que acepta y nunca responde: `read` espera hasta que la cancelen. Sirve para comprobar
+ * qué pasa cuando un plazo vence a mitad de una negociación.
+ */
+class SilentConnection : TcpConnection {
+    var closed = false
+        private set
+
+    override suspend fun read(maxBytes: Int): ByteArray? = awaitCancellation()
+
+    override suspend fun write(bytes: ByteArray) = Unit
+
+    override suspend fun shutdownOutput() = Unit
+
+    override fun close() {
+        closed = true
+    }
+}

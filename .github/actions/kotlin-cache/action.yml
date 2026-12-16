@@ -1,0 +1,21 @@
+name: Caché del toolchain de Kotlin
+description: >-
+  Todo lo que descarga ./kotlin (su distribución, los JDK, los SDK y Maven) vive en JetBrains/Kotlin, en la carpeta de
+  cachés de cada sistema; ~/.gradle es del APK, que Amper construye con Gradle. Una clave por sistema y trabajo. Las rutas
+  son las de release.yml, que lee estas cachés: si no coinciden, no casa.
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v6
+      with:
+        path: |
+          ~/.cache/JetBrains/Kotlin
+          ~/Library/Caches/JetBrains/Kotlin
+          ~/AppData/Local/JetBrains/Kotlin
+          !~/.cache/JetBrains/Kotlin/telemetry
+          !~/Library/Caches/JetBrains/Kotlin/telemetry
+          !~/AppData/Local/JetBrains/Kotlin/telemetry
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+        key: kotlin-${{ runner.os }}-${{ github.job }}-${{ hashFiles('kotlin', 'kotlin.bat', 'project.yaml', 'libs.versions.toml', '*/module.yaml') }}
+        restore-keys: kotlin-${{ runner.os }}-${{ github.job }}-

@@ -1,11 +1,5 @@
 package org.uci.proxy.core.quota
 
-import org.uci.proxy.core.model.QuotaAlert
-import org.uci.proxy.core.model.UciQuota
-import org.uci.proxy.core.port.QuotaFetch
-import org.uci.proxy.core.port.QuotaNotifier
-import org.uci.proxy.core.port.QuotaStore
-import org.uci.proxy.core.port.UciQuotaService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -22,23 +16,29 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import org.uci.proxy.core.model.ProxyProfile
+import org.uci.proxy.core.common.AppDispatchers
 import org.uci.proxy.core.model.LogLevel
+import org.uci.proxy.core.model.NetFailure
+import org.uci.proxy.core.model.ProxyProfile
+import org.uci.proxy.core.model.QuotaAlert
+import org.uci.proxy.core.model.QuotaSettings
+import org.uci.proxy.core.model.TunnelState
+import org.uci.proxy.core.model.UciQuota
+import org.uci.proxy.core.port.ActiveProfileStore
 import org.uci.proxy.core.port.Logger
+import org.uci.proxy.core.port.ProfileRepository
+import org.uci.proxy.core.port.QuotaFetch
+import org.uci.proxy.core.port.QuotaNotifier
+import org.uci.proxy.core.port.QuotaStore
+import org.uci.proxy.core.port.SettingsRepository
 import org.uci.proxy.core.port.TunnelControl
 import org.uci.proxy.core.port.TunnelMonitor
-import org.uci.proxy.core.port.TunnelState
-import org.uci.proxy.core.port.ActiveProfileStore
-import org.uci.proxy.core.common.AppDispatchers
-import org.uci.proxy.core.port.ProfileRepository
+import org.uci.proxy.core.port.UciQuotaService
 import org.uci.proxy.core.profile.resolveActiveProfileId
-import org.uci.proxy.core.model.QuotaSettings
-import org.uci.proxy.core.port.SettingsRepository
 import kotlin.math.floor
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
-import org.uci.proxy.core.port.NetFailure
 
 /** Por qué no se pudo consultar la cuota la última vez. */
 enum class QuotaProblem {
@@ -104,7 +104,8 @@ interface QuotaTracker {
  *
  * La cuota de la UCI no se renueva en una fecha: lo consumido baja solo con el tiempo (lo descuenta el servidor cada
  * poco, y no si está caído) y puede pasar del 100 %. Por eso los avisos y la pausa no van por meses: un aviso no se repite
- * mientras el consumo siga por encima de su umbral, y vuelve a estar listo cuando baja [REARM_MARGIN] puntos por debajo.
+ * mientras el consumo siga por encima de su umbral, y vuelve a estar listo cuando baja [QuotaSettings.REARM_MARGIN] puntos
+ * por debajo.
  *
  * Vive en el proceso de la interfaz, como los recorders: en escritorio el motor es otro proceso, y la consulta va directa
  * al servicio de la intranet (`*.uci.cu` sale sin proxy).
@@ -131,7 +132,8 @@ class QuotaMonitor(
     private val mutableStatus = MutableStateFlow(QuotaStatus())
     override val status: StateFlow<QuotaStatus> = mutableStatus.asStateFlow()
 
-    private var current = Target(null, connected = false, settings = QuotaSettings())
+    /** Lo último que llegó a [follow]; lo leen también [refresh] y [allowOverLimit] desde la interfaz. */
+    private val current = MutableStateFlow(Target(null, connected = false, settings = QuotaSettings()))
     private var job: Job? = null
 
     /** Empieza a seguir la cuota. Llamarlo otra vez no hace nada. */
@@ -150,18 +152,18 @@ class QuotaMonitor(
 
     /** Consulta ya, sin esperar a la siguiente vuelta (el botón de actualizar). */
     override fun refresh() {
-        scope.launch { check(current) }
+        scope.launch { check(current.value) }
     }
 
     /** Seguir conectado aunque se haya llegado al límite de la pausa («Conectar igual»), hasta que el consumo baje. */
     override fun allowOverLimit() {
-        val account = current.profile?.takeIf { it.checksUciQuota }?.uciAccount ?: return
+        val account = current.value.profile?.takeIf { it.checksUciQuota }?.uciAccount ?: return
         store.setOverLimitAllowed(account, true)
         mutableStatus.update { it.copy(paused = false) }
     }
 
     private suspend fun follow(target: Target) {
-        current = target
+        current.value = target
         val profile = target.profile?.takeIf { it.checksUciQuota }
         if (profile == null) {
             mutableStatus.value = QuotaStatus(profileId = target.profile?.id)
@@ -177,7 +179,7 @@ class QuotaMonitor(
                 account = account,
                 quota = last,
                 problem = if (same) now.problem else null,
-                paused = last != null && isPaused(account, last, target.settings),
+                paused = last != null && QuotaAlertPolicy.isPaused(last.percent, target.settings, store.overLimitAllowed(account)),
             )
         }
         // Recién consultada (al abrir y conectar casi a la vez): sin conexión no hace falta más; conectado, se espera.
@@ -195,7 +197,7 @@ class QuotaMonitor(
             failures = if (problem == null) 0 else failures + 1
             val interval = target.settings.checkMinutes.coerceAtLeast(1).minutes
             // Si no se llega al servicio, se reintenta antes (1, 2, 4… minutos), sin pasar del intervalo normal.
-            delay(if (failures == 0) interval else minOf(interval, (1 shl (failures - 1).coerceAtMost(5)).minutes))
+            delay(if (failures == 0) interval else minOf(interval, (1 shl (failures - 1).coerceAtMost(MAX_BACKOFF_DOUBLINGS)).minutes))
         }
     }
 
@@ -218,21 +220,12 @@ class QuotaMonitor(
                 react(account, quota, target)
                 null
             }
-            is QuotaFetch.WrongCredentials -> QuotaProblem.WRONG_CREDENTIALS
-            is QuotaFetch.Unreachable -> when (result.kind) {
-                NetFailure.NAME_NOT_FOUND -> QuotaProblem.NOT_ON_UCI_NETWORK
-                NetFailure.NO_NETWORK -> QuotaProblem.NO_NETWORK
-                NetFailure.TIMEOUT -> QuotaProblem.TIMEOUT
-                else -> QuotaProblem.UNREACHABLE
+            is QuotaFetch.Failure -> problemOf(result).also { problem ->
+                val previous = mutableStatus.value.problem
+                mutableStatus.update { if (it.account == account) it.copy(problem = problem) else it }
+                // Una vez por problema, no en cada reintento.
+                if (previous != problem) logger.log(LogLevel.WARN, TAG, "No se pudo consultar la cuota de $account: ${describe(problem)} (${result.message})")
             }
-            is QuotaFetch.UntrustedCertificate -> QuotaProblem.UNTRUSTED_CERTIFICATE
-            is QuotaFetch.ServiceChanged -> QuotaProblem.SERVICE_CHANGED
-        }
-        if (problem != null) {
-            val previous = mutableStatus.value.problem
-            mutableStatus.update { if (it.account == account) it.copy(problem = problem) else it }
-            // Una vez por problema, no en cada reintento.
-            if (previous != problem) logger.log(LogLevel.WARN, TAG, "No se pudo consultar la cuota de $account: ${describe(problem)} (${detail(result)})")
         }
         mutableStatus.update { if (it.account == account) it.copy(checking = false) else it }
         problem
@@ -240,18 +233,12 @@ class QuotaMonitor(
 
     /** Avisa de los umbrales que se pasaron y, si toca, pausa. */
     private suspend fun react(account: String, quota: UciQuota, target: Target) {
-        // Lo que bajó bastante por debajo de su umbral vuelve a estar listo para avisar; así, si oscila alrededor del
-        // 75 %, no avisa una y otra vez.
-        val stillAbove = store.alerted(account).filter { quota.percent > it - REARM_MARGIN }.toSet()
-        val crossed = target.settings.alerts.filter { quota.percent >= it }.toSet()
-        val fresh = crossed - stillAbove
-        store.saveAlerted(account, stillAbove + crossed)
-        if (quota.percent < QuotaSettings.PAUSE_THRESHOLD - REARM_MARGIN && store.overLimitAllowed(account)) {
-            store.setOverLimitAllowed(account, false)
-        }
-        if (fresh.isNotEmpty()) {
-            // Solo el más alto: si la primera consulta ya da un 92 %, un aviso, no tres.
-            val top = fresh.max()
+        val overLimitAllowed = store.overLimitAllowed(account)
+        val decision = QuotaAlertPolicy.evaluate(quota.percent, store.alerted(account), target.settings, overLimitAllowed)
+        store.saveAlerted(account, decision.alerted)
+        if (overLimitAllowed && !decision.overLimitAllowed) store.setOverLimitAllowed(account, false)
+        val top = decision.alert
+        if (top != null) {
             // El registro va en español, como todo el diagnóstico; la notificación, en el idioma del sistema.
             val message = "Llevas el ${quota.wholePercent} % de tu cuota: ${mbText(quota.usedMb, ',')} de ${quota.assignedMb} MB." +
                 when {
@@ -262,9 +249,8 @@ class QuotaMonitor(
             logger.log(if (top >= QuotaSettings.PAUSE_THRESHOLD) LogLevel.WARN else LogLevel.INFO, TAG, message)
             notifier.notify(QuotaAlert.Threshold(top, quota))
         }
-        val pause = isPaused(account, quota, target.settings)
-        mutableStatus.update { if (it.account == account) it.copy(paused = pause) else it }
-        if (pause && tunnel.state.value is TunnelState.Connected) {
+        mutableStatus.update { if (it.account == account) it.copy(paused = decision.paused) else it }
+        if (decision.paused && tunnel.state.value is TunnelState.Connected) {
             logger.log(
                 LogLevel.WARN,
                 TAG,
@@ -275,8 +261,17 @@ class QuotaMonitor(
         }
     }
 
-    private fun isPaused(account: String, quota: UciQuota, settings: QuotaSettings): Boolean =
-        settings.pauseAtLimit && quota.percent >= QuotaSettings.PAUSE_THRESHOLD && !store.overLimitAllowed(account)
+    private fun problemOf(failure: QuotaFetch.Failure) = when (failure) {
+        is QuotaFetch.WrongCredentials -> QuotaProblem.WRONG_CREDENTIALS
+        is QuotaFetch.Unreachable -> when (failure.kind) {
+            NetFailure.NAME_NOT_FOUND -> QuotaProblem.NOT_ON_UCI_NETWORK
+            NetFailure.NO_NETWORK -> QuotaProblem.NO_NETWORK
+            NetFailure.TIMEOUT -> QuotaProblem.TIMEOUT
+            else -> QuotaProblem.UNREACHABLE
+        }
+        is QuotaFetch.UntrustedCertificate -> QuotaProblem.UNTRUSTED_CERTIFICATE
+        is QuotaFetch.ServiceChanged -> QuotaProblem.SERVICE_CHANGED
+    }
 
     private fun describe(problem: QuotaProblem) = when (problem) {
         QuotaProblem.WRONG_CREDENTIALS -> "el servicio no aceptó el usuario o la contraseña"
@@ -288,22 +283,14 @@ class QuotaMonitor(
         QuotaProblem.SERVICE_CHANGED -> "contestó algo que no se entiende"
     }
 
-    private fun detail(result: QuotaFetch) = when (result) {
-        is QuotaFetch.WrongCredentials -> result.message
-        is QuotaFetch.Unreachable -> result.message
-        is QuotaFetch.UntrustedCertificate -> result.message
-        is QuotaFetch.ServiceChanged -> result.message
-        is QuotaFetch.Success -> ""
-    }
-
     private companion object {
         const val TAG = "Cuota"
 
         /** No se consulta dos veces seguidas en menos de esto (al abrir y conectar casi a la vez, por ejemplo). */
         val MIN_GAP = 1.minutes
 
-        /** Cuántos puntos por debajo de un umbral tiene que bajar el consumo para que su aviso (o la pausa) vuelva a valer. */
-        const val REARM_MARGIN = 5
+        /** El reintento tras fallos se dobla hasta 2⁵ = 32 minutos (y nunca pasa del intervalo normal). */
+        const val MAX_BACKOFF_DOUBLINGS = 5
     }
 }
 
@@ -311,7 +298,10 @@ class QuotaMonitor(
 val UciQuota.wholePercent: Int get() = floor(percent).toInt()
 
 /** «1420,5 MB», con el separador decimal del idioma. */
-fun mbText(mb: Double, decimalSeparator: Char): String {
+fun mbText(mb: Double, decimalSeparator: Char): String = "${mbNumber(mb, decimalSeparator)} MB"
+
+/** «1420,5»: los MB con una cifra decimal como mucho, sin la unidad. */
+fun mbNumber(mb: Double, decimalSeparator: Char): String {
     val tenths = kotlin.math.round(mb * 10).toLong()
-    return if (tenths % 10 == 0L) "${tenths / 10} MB" else "${tenths / 10}$decimalSeparator${tenths % 10} MB"
+    return if (tenths % 10 == 0L) "${tenths / 10}" else "${tenths / 10}$decimalSeparator${tenths % 10}"
 }

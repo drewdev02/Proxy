@@ -15,8 +15,6 @@
     <string name="connection_profile_label">PROFILE</string>
     <string name="connection_change_profile">Change profile</string>
     <string name="connection_change_profile_disconnect">Disconnect to change profile</string>
-    <string name="connection_pill_country">Other Country · %1$s</string>
-    <string name="connection_pill_rules">Rules</string>
     <string name="connection_pill_quota">Quota %1$s</string>
 
     <string name="connection_unavailable_title">Tunnel not available</string>

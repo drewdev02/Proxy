@@ -9,10 +9,10 @@ import org.uci.proxy.core.packet.readU16
  * @return vacío si [message] no es una respuesta o no trae registros A.
  */
 fun dnsAnswerAddresses(message: ByteArray): List<Int> {
-    if (message.size < HEADER_SIZE || message.readU16(2) and FLAG_RESPONSE == 0) return emptyList()
+    if (message.size < Dns.HEADER_SIZE || message.readU16(2) and Dns.FLAG_RESPONSE == 0) return emptyList()
     val questions = message.readU16(4)
     val answers = message.readU16(6)
-    var position = HEADER_SIZE
+    var position = Dns.HEADER_SIZE
     repeat(questions) {
         position = skipName(message, position) ?: return emptyList()
         position += 4 // tipo y clase
@@ -32,7 +32,7 @@ fun dnsAnswerAddresses(message: ByteArray): List<Int> {
 }
 
 /** El identificador de la transacción de un mensaje DNS, o null si es demasiado corto. */
-fun dnsTransactionId(message: ByteArray): Int? = if (message.size < HEADER_SIZE) null else message.readU16(0)
+fun dnsTransactionId(message: ByteArray): Int? = if (message.size < Dns.HEADER_SIZE) null else message.readU16(0)
 
 /** La posición que sigue a un nombre, con o sin compresión. */
 private fun skipName(message: ByteArray, start: Int): Int? {
@@ -49,18 +49,15 @@ private fun skipName(message: ByteArray, start: Int): Int? {
     return null
 }
 
-private const val HEADER_SIZE = 12
-private const val FLAG_RESPONSE = 0x8000
-
 /** Una consulta DNS de tipo A por [name], con recursión, para preguntar a un servidor real. */
 fun buildDnsQuery(name: String, id: Int): ByteArray {
     val labels = name.trimEnd('.').split('.').filter { it.isNotEmpty() }.map { it.encodeToByteArray() }
-    val message = ByteArray(HEADER_SIZE + labels.sumOf { it.size + 1 } + 1 + 4)
+    val message = ByteArray(Dns.HEADER_SIZE + labels.sumOf { it.size + 1 } + 1 + 4)
     message[0] = (id ushr 8).toByte()
     message[1] = id.toByte()
     message[2] = 0x01 // recursión deseada
     message[5] = 1 // una pregunta
-    var position = HEADER_SIZE
+    var position = Dns.HEADER_SIZE
     for (label in labels) {
         message[position++] = label.size.toByte()
         label.copyInto(message, position)

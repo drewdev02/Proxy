@@ -2,7 +2,7 @@ package org.uci.proxy
 
 import org.uci.proxy.connection.TunnelShortcuts
 import org.uci.proxy.core.model.ProxyProfile
-import org.uci.proxy.core.port.TunnelState
+import org.uci.proxy.core.model.TunnelState
 
 /** Lo que el icono de la barra de menús (o de la bandeja de Windows) dice del túnel. */
 internal enum class TrayStatus {

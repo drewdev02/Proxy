@@ -1,10 +1,10 @@
 package org.uci.proxy.core.engine
 
-import org.uci.proxy.core.port.ProxyProblem
+import org.uci.proxy.core.model.ProxyProblem
 import kotlin.concurrent.Volatile
-import kotlin.time.TimeMark
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
 /** Si el proxy ha abierto alguna conexión hace poco. Sin eso no se puede asegurar que haya internet. */

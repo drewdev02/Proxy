@@ -1,12 +1,13 @@
 package org.uci.proxy.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.clickable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,8 +43,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import org.jetbrains.compose.resources.stringResource
-import org.uci.proxy.resources.Res
 import org.uci.proxy.resources.*
+import org.uci.proxy.resources.Res
 import org.uci.proxy.theme.ProxyUciTheme
 import org.uci.proxy.ui.icons.UciIcons
 
@@ -96,28 +97,6 @@ fun UciSwitchRow(
     )
 }
 
-/** Fila con casilla. [mono] escribe el título en monoespaciada, para redes como «10.0.0.0/8». */
-@Composable
-fun UciCheckboxRow(
-    title: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    subtitle: String? = null,
-    mono: Boolean = false,
-    enabled: Boolean = true,
-) {
-    RowLayout(
-        modifier = modifier.toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange),
-        title = title,
-        subtitle = subtitle,
-        icon = null,
-        enabled = enabled,
-        mono = mono,
-        trailing = { UciCheckbox(checked = checked, onCheckedChange = null, enabled = enabled) },
-    )
-}
-
 @Composable
 private fun RowLayout(
     modifier: Modifier,
@@ -125,7 +104,6 @@ private fun RowLayout(
     subtitle: String?,
     icon: ImageVector?,
     enabled: Boolean,
-    mono: Boolean = false,
     trailing: (@Composable RowScope.() -> Unit)?,
 ) {
     val c = ProxyUciTheme.colors
@@ -140,7 +118,7 @@ private fun RowLayout(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 title,
-                style = if (mono) ProxyUciTheme.mono.metricSmall else if (desktop) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+                style = if (desktop) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
                 color = if (enabled) MaterialTheme.colorScheme.onSurface else c.onSurfaceFaint,
             )
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = if (enabled) c.onSurfaceMuted else c.onSurfaceFaint)
@@ -168,7 +146,7 @@ fun UciProfileRow(
 ) {
     UciCard(modifier = modifier.fillMaxWidth(), tone = tone, onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.gutterSmall)) {
-            UciStatusDot(status, pulsing = statusPulsing, size = 10)
+            UciStatusDot(status, pulsing = statusPulsing, size = 10.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(address, style = ProxyUciTheme.mono.code, color = ProxyUciTheme.colors.onSurfaceMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -177,7 +155,7 @@ fun UciProfileRow(
         }
         if (tags != null) {
             // Si no caben en una línea, pasan a la siguiente en vez de cortarse.
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = tags)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.tight), verticalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.tight), content = tags)
         }
     }
 }
@@ -197,6 +175,9 @@ fun <T> UciReorderableList(
     itemContent: @Composable RowScope.(item: T) -> Unit,
 ) {
     val spacingPx = with(LocalDensity.current) { spacing.toPx() }
+    // El gesto de arrastre vive mientras no cambien sus claves, y reordenar no las cambia: tiene que llamar al onMove de
+    // la última composición, que conoce la lista de ahora, y no al que había cuando empezó.
+    val currentOnMove by rememberUpdatedState(onMove)
     val heights = remember(items.size) { mutableStateListOf<Int>().apply { repeat(items.size) { add(0) } } }
     var dragging by remember { mutableStateOf<Int?>(null) }
     var offset by remember { mutableStateOf(0f) }
@@ -250,7 +231,7 @@ fun <T> UciReorderableList(
                                         val to = reorderTarget(index, offset, heights, spacingPx)
                                         dragging = null
                                         offset = 0f
-                                        if (to != index) onMove(index, to)
+                                        if (to != index) currentOnMove(index, to)
                                     },
                                     onDragCancel = { dragging = null; offset = 0f },
                                     onDrag = { change, amount -> change.consume(); offset += amount.y },
@@ -309,7 +290,7 @@ fun UciEmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.gutterSmall),
     ) {
-        if (icon != null) UciIconBox(icon, size = 56)
+        if (icon != null) UciIconBox(icon, size = 56.dp)
         Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         if (message != null) {
             Text(message, style = MaterialTheme.typography.bodyMedium, color = ProxyUciTheme.colors.onSurfaceMuted, textAlign = TextAlign.Center)

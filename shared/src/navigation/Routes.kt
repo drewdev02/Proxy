@@ -36,10 +36,6 @@ internal sealed interface Route : NavKey {
     /** El consumo guardado: por día, por salida, por destino y por app. */
     @Serializable
     data object Usage : Route
-
-    /** El catálogo de componentes; solo en modo desarrollo. */
-    @Serializable
-    data object Catalog : Route
 }
 
 /**

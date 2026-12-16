@@ -4,9 +4,10 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
-import java.net.Inet4Address
-import org.uci.proxy.core.port.LocalDnsConfig
+import org.uci.proxy.core.dns.of
+import org.uci.proxy.core.model.LocalDnsConfig
 import org.uci.proxy.core.port.LocalDnsSource
+import java.net.Inet4Address
 
 /**
  * El DNS de la red real (Wi-Fi, datos), sin contar ninguna VPN: la activa si no es una VPN; si lo es (al reconectar),

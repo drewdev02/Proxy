@@ -9,6 +9,8 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.uci.proxy.core.common.AppDispatchers
+import org.uci.proxy.core.data.StoredProfileRepository
 import org.uci.proxy.core.dns.dnsQuery
 import org.uci.proxy.core.fakes.FakeDnsTransport
 import org.uci.proxy.core.fakes.FakePlatformTunnel
@@ -18,8 +20,10 @@ import org.uci.proxy.core.fakes.InMemoryKeyValueStore
 import org.uci.proxy.core.fakes.InMemorySecretStore
 import org.uci.proxy.core.fakes.RecordingLogger
 import org.uci.proxy.core.fakes.fakeEngines
+import org.uci.proxy.core.model.AppSettings
 import org.uci.proxy.core.model.CountryExit
 import org.uci.proxy.core.model.CountryExitSecrets
+import org.uci.proxy.core.model.LocalDnsConfig
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
 import org.uci.proxy.core.model.RouteExit
@@ -36,11 +40,8 @@ import org.uci.proxy.core.packet.formatIpv4
 import org.uci.proxy.core.packet.parseIpv4
 import org.uci.proxy.core.packet.readInt
 import org.uci.proxy.core.packet.readU16
-import org.uci.proxy.core.port.LocalDnsConfig
 import org.uci.proxy.core.port.LocalDnsSource
-import org.uci.proxy.core.common.AppDispatchers
-import org.uci.proxy.core.data.StoredProfileRepository
-import org.uci.proxy.core.model.AppSettings
+import org.uci.proxy.core.proxy.ProxyConnectors
 import org.uci.proxy.core.vpn.CountryExitStart
 import org.uci.proxy.core.vpn.VpnConnectResult
 import org.uci.proxy.core.vpn.VpnNetwork
@@ -101,7 +102,7 @@ class LocalDnsTunnelTest {
         val runner = TunnelRunner(
             profiles = StoredProfileRepository(InMemoryKeyValueStore(), InMemorySecretStore(), dispatchers, logger),
             addressPlanner = TunAddressPlanner(localAddresses = { emptyList() }, randomBytes = { ByteArray(it) { 56 } }),
-            engineFactory = TunnelEngineFactory(listOf(connector), { ByteArray(it) { 1 } }, testScheduler.timeSource, logger),
+            engineFactory = TunnelEngineFactory(ProxyConnectors(listOf(connector)), { ByteArray(it) { 1 } }, testScheduler.timeSource, logger),
             hostResolver = { "10.8.0.20" },
             stateStore = TunnelStateStore(),
             dispatchers = dispatchers,

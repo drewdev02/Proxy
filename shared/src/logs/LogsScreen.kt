@@ -1,6 +1,5 @@
 package org.uci.proxy.logs
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,9 +15,10 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,10 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.foundation.text.selection.SelectionContainer
-import org.uci.proxy.ui.components.UciContextMenuArea
-import org.uci.proxy.ui.components.UciMenuAction
-import org.uci.proxy.ui.components.scrollIndicator
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
@@ -44,19 +40,23 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.uci.proxy.core.model.LogEntry
 import org.uci.proxy.core.model.LogLevel
-import org.uci.proxy.resources.Res
 import org.uci.proxy.resources.*
+import org.uci.proxy.resources.Res
 import org.uci.proxy.theme.ProxyUciTheme
 import org.uci.proxy.ui.components.UciCard
 import org.uci.proxy.ui.components.UciConfirmDialog
+import org.uci.proxy.ui.components.UciContextMenuArea
 import org.uci.proxy.ui.components.UciDivider
 import org.uci.proxy.ui.components.UciEmptyState
 import org.uci.proxy.ui.components.UciFilterChip
+import org.uci.proxy.ui.components.UciFilterChipRow
 import org.uci.proxy.ui.components.UciIconButton
+import org.uci.proxy.ui.components.UciMenuAction
 import org.uci.proxy.ui.components.UciStatusDot
 import org.uci.proxy.ui.components.UciTone
 import org.uci.proxy.ui.components.UciTopBar
 import org.uci.proxy.ui.components.colors
+import org.uci.proxy.ui.components.scrollIndicator
 import org.uci.proxy.ui.icons.UciIcons
 
 /** Los niveles que se pueden elegir como filtro, con el nombre que se muestra. */
@@ -98,13 +98,22 @@ fun LogsScreen(
     onTogglePause: () -> Unit,
     onClear: () -> Unit,
     onCopy: () -> Unit,
+    /** La posición de la lista; se recibe para que las pruebas puedan ver hasta dónde se desplazó. */
+    listState: LazyListState = rememberLazyListState(),
 ) {
-    val listState = rememberLazyListState()
     var confirmingClear by remember { mutableStateOf(false) }
     val spacing = ProxyUciTheme.spacing
+    // Una vez para toda la lista, no por fila. LocalClipboard (con ClipEntry) no tiene un constructor común a todas las
+    // plataformas; el gestor clásico sí.
+    @Suppress("DEPRECATION")
+    val clipboard = LocalClipboardManager.current
+    val copyLineLabel = stringResource(Res.string.ui_menu_copy_line)
+    val copyLine: (LogEntry) -> Unit = remember(clipboard) { { entry -> clipboard.setText(AnnotatedString(entry.toLine())) } }
 
-    // Mientras no esté en pausa, cada mensaje nuevo desplaza la lista hasta el final.
-    LaunchedEffect(state.entries.size, state.paused) {
+    // Mientras no esté en pausa, cada mensaje nuevo desplaza la lista hasta el final. No basta con cuántos hay: con el
+    // búfer lleno, cada mensaje nuevo saca al más viejo y el tamaño no cambia, así que cuenta también el último. El tamaño
+    // sigue en la clave para que cambiar el filtro, que puede dejar el mismo último, también vuelva al final.
+    LaunchedEffect(state.entries.size, state.entries.lastOrNull()?.id, state.paused) {
         if (!state.paused && state.entries.isNotEmpty()) listState.scrollToItem(state.entries.lastIndex)
     }
 
@@ -128,14 +137,7 @@ fun LogsScreen(
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 960.dp).fillMaxSize()) {
                 // Una sola línea que se desliza si no cabe: así los filtros no se parten en dos filas en móvil.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = spacing.screenMargin, vertical = spacing.xs),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                UciFilterChipRow {
                     levelFilters.forEach { (level, name) ->
                         UciFilterChip(stringResource(name), state.minLevel == level, { onLevelChange(level) }, dot = level.tone.takeIf { level != LogLevel.DEBUG })
                     }
@@ -166,7 +168,7 @@ fun LogsScreen(
                             ) {
                                 itemsIndexed(state.entries, key = { _, entry -> entry.id }) { index, entry ->
                                     if (index > 0) UciDivider(Modifier.padding(horizontal = spacing.md))
-                                    LogRow(entry)
+                                    LogRow(entry, copyLineLabel, copyLine)
                                 }
                             }
                         }
@@ -206,12 +208,8 @@ private fun summary(state: LogsUiState): String {
 
 /** Una línea del registro: nivel, hora, origen y mensaje. */
 @Composable
-private fun LogRow(entry: LogEntry) {
-    // LocalClipboard (con ClipEntry) no tiene un constructor común a todas las plataformas; el gestor clásico sí.
-    @Suppress("DEPRECATION")
-    val clipboard = LocalClipboardManager.current
-    val copy = UciMenuAction(stringResource(Res.string.ui_menu_copy_line), { clipboard.setText(AnnotatedString(entry.toLine())) })
-    UciContextMenuArea(listOf(copy)) { LogRowContent(entry) }
+private fun LogRow(entry: LogEntry, copyLabel: String, onCopy: (LogEntry) -> Unit) {
+    UciContextMenuArea(listOf(UciMenuAction(copyLabel, { onCopy(entry) }))) { LogRowContent(entry) }
 }
 
 @Composable

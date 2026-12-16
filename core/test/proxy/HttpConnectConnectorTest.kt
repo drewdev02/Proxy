@@ -1,11 +1,15 @@
 package org.uci.proxy.core.proxy
 
-import org.uci.proxy.core.model.ProtocolIssue
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import org.uci.proxy.core.fakes.FakeConnection
 import org.uci.proxy.core.fakes.FakeHttpProxy
 import org.uci.proxy.core.fakes.FakeTcpConnector
+import org.uci.proxy.core.fakes.MutableClock
+import org.uci.proxy.core.fakes.SilentConnection
 import org.uci.proxy.core.fakes.unreachableConnector
+import org.uci.proxy.core.model.NetFailure
+import org.uci.proxy.core.model.ProtocolIssue
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
 import org.uci.proxy.core.port.TcpConnector
@@ -14,9 +18,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Clock
-import kotlin.time.Instant
-import org.uci.proxy.core.port.NetFailure
 
 class HttpConnectConnectorTest {
     private val target = ProxyTarget("example.org", 443)
@@ -24,9 +25,7 @@ class HttpConnectConnectorTest {
     private fun profile(username: String = "andrey") =
         ProxyProfile("id", "UCI", "proxy.uci.cu", 3128, ProxyProtocol.HTTP, username)
 
-    private val fixedClock = object : Clock {
-        override fun now(): Instant = Instant.fromEpochMilliseconds(1_700_000_000_000)
-    }
+    private val fixedClock = MutableClock(1_700_000_000_000L)
 
     private fun connector(tcp: TcpConnector) = HttpConnectConnector(
         tcpConnector = tcp,
@@ -183,5 +182,17 @@ class HttpConnectConnectorTest {
         connect(proxy, password = "otra")
 
         assertTrue(proxy.connector.connections.all { it.closedByClient })
+    }
+
+    @Test
+    fun `a timeout during the negotiation closes the connection`() = runTest {
+        val silent = SilentConnection()
+
+        val result = withTimeoutOrNull(1_000) {
+            connector(TcpConnector { _, _ -> silent }).connect(profile(), "secreta", target)
+        }
+
+        assertNull(result)
+        assertTrue(silent.closed)
     }
 }

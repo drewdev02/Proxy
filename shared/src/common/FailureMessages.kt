@@ -3,16 +3,17 @@ package org.uci.proxy.common
 import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import org.uci.proxy.core.port.TunnelFailure
-import org.uci.proxy.core.port.NetFailure
-import org.uci.proxy.core.model.ProtocolIssue
-import org.uci.proxy.core.proxy.ProxyFailure
-import org.uci.proxy.core.proxy.RefusalReason
-import org.uci.proxy.core.proxy.ProxyTestResult
+import org.uci.proxy.core.model.NetFailure
 import org.uci.proxy.core.model.OvpnConfigError
+import org.uci.proxy.core.model.ProtocolIssue
+import org.uci.proxy.core.model.TunnelFailure
 import org.uci.proxy.core.model.VpnHandshakeIssue
-import org.uci.proxy.resources.Res
+import org.uci.proxy.core.proxy.ProxyFailure
+import org.uci.proxy.core.proxy.ProxyTestResult
+import org.uci.proxy.core.proxy.RefusalReason
 import org.uci.proxy.resources.*
+import org.uci.proxy.resources.Res
+import org.uci.proxy.ui.components.UciTone
 
 /*
  * Los textos de los fallos, en un solo sitio para que todas las pantallas digan lo mismo. Están en
@@ -202,6 +203,14 @@ internal fun ProxyTestResult.message(): String = when (this) {
         is ProxyFailure.ProtocolError -> stringResource(Res.string.error_proxy_protocol_mismatch, stringResource(failure.issue.text))
     }
 }
+
+/** El tono del aviso con el resultado de la prueba del proxy. */
+internal val ProxyTestResult.tone: UciTone
+    get() = when (this) {
+        ProxyTestResult.Success -> UciTone.Success
+        ProxyTestResult.Timeout -> UciTone.Warning
+        is ProxyTestResult.Failure -> UciTone.Danger
+    }
 
 /** El texto de la app cuando le falta el permiso de red local para la prueba. */
 internal val LocalNetworkDeniedForTest: StringResource get() = Res.string.error_local_network_denied_for_test

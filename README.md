@@ -63,7 +63,8 @@ Para Android e iOS: `./kotlin run -m androidApp` y
 
 Los iconos de la app de todas las plataformas salen de `assets/icon/proxyuci.svg`. Si cambia, se regeneran en un Mac con
 `tools/icons/build-icons.sh` (los vectores del icono de Android se ajustan a mano). Con `PROXYUCI_DEV=1` la app de
-escritorio muestra herramientas de desarrollo: el catálogo de componentes y «Probar notificación» en el menú del icono.
+escritorio muestra herramientas de desarrollo, como «Probar notificación» en el menú del icono. El catálogo de componentes
+se ve en las capturas de [`docs/pantallas`](docs/pantallas/README.md).
 
 ## Código
 

@@ -1,11 +1,11 @@
-package org.uci.proxy.core.log
+package org.uci.proxy.core.fakes
 
-import org.uci.proxy.core.model.LogEntry
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.uci.proxy.core.model.LogEntry
 import org.uci.proxy.core.port.LogHistory
 
-/** Un [LogHistory] que no sale de la memoria: para pruebas y para donde no haya base de datos. */
+/** Un [LogHistory] que no sale de la memoria, para las pruebas. */
 class InMemoryLogHistory : LogHistory {
     private val lock = Mutex()
     private val stored = mutableListOf<LogEntry>()

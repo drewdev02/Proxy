@@ -1,19 +1,26 @@
 package org.uci.proxy.profile
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.uci.proxy.connection.TunnelShortcuts
+import org.uci.proxy.core.data.StoredActiveProfileStore
+import org.uci.proxy.core.fakes.InMemoryKeyValueStore
+import org.uci.proxy.core.fakes.RecordingLogger
+import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
-import org.uci.proxy.core.model.LogLevel
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.port.PlatformInfo
 import org.uci.proxy.core.port.PlatformKind
-import org.uci.proxy.core.port.TunnelState
+import org.uci.proxy.core.quota.QuotaStatus
+import org.uci.proxy.core.quota.QuotaTracker
 import org.uci.proxy.di.logStartup
 import org.uci.proxy.fakes.FakeProfileRepository
 import org.uci.proxy.fakes.FakeTunnel
 import org.uci.proxy.fakes.MainDispatcherTest
-import org.uci.proxy.fakes.RecordingLogger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -27,9 +34,13 @@ class ProfileListViewModelTest : MainDispatcherTest() {
     private val home = ProxyProfile("b2", "Casa", "10.0.0.1", 1080, ProxyProtocol.SOCKS5, "")
     private val repository = FakeProfileRepository(listOf(uci, home))
     private val tunnel = FakeTunnel()
+    private val activeStore = StoredActiveProfileStore(InMemoryKeyValueStore())
+    private val quota = PausedQuota()
     private val logger = RecordingLogger()
+    private fun shortcuts(tunnel: FakeTunnel = this.tunnel) = TunnelShortcuts(repository, activeStore, tunnel, tunnel, quota)
+
     // Perezoso: su uiState arranca en viewModelScope, que necesita el Main de pruebas que se instala antes de cada prueba.
-    private val viewModel by lazy { ProfileListViewModel(repository, tunnel, tunnel, FakePlatformInfo(), logger).also { it.uiState.keepSubscribed() } }
+    private val viewModel by lazy { ProfileListViewModel(repository, shortcuts(), FakePlatformInfo(), logger).also { it.uiState.keepSubscribed() } }
 
     private val state get() = viewModel.uiState.value
 
@@ -45,7 +56,7 @@ class ProfileListViewModelTest : MainDispatcherTest() {
         viewModel.delete(uci.id)
 
         assertEquals(listOf(home), state.profiles)
-        assertFalse(state.deleteFailed)
+        assertNull(state.deleteFailure)
     }
 
     @Test
@@ -54,7 +65,7 @@ class ProfileListViewModelTest : MainDispatcherTest() {
 
         viewModel.delete(uci.id)
 
-        assertTrue(state.deleteFailed)
+        assertNotNull(state.deleteFailure)
         assertEquals(listOf(uci, home), state.profiles)
         assertEquals(listOf(LogLevel.ERROR), logger.entries.map { it.first })
     }
@@ -66,7 +77,7 @@ class ProfileListViewModelTest : MainDispatcherTest() {
 
         viewModel.dismissDeleteError()
 
-        assertFalse(state.deleteFailed)
+        assertNull(state.deleteFailure)
     }
 
     @Test
@@ -82,9 +93,30 @@ class ProfileListViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun `connecting from the list chooses the profile and lifts the quota pause like the connection screen`() {
+        quota.status.value = QuotaStatus(enabled = true, profileId = home.id, paused = true)
+
+        viewModel.connect(home.id)
+
+        assertEquals(home.id, activeStore.activeProfileId.value)
+        assertTrue(quota.allowed, "conectar con la pausa por cuota activa es decidir seguir")
+        assertEquals(listOf(home.id), tunnel.connectRequests)
+    }
+
+    @Test
+    fun `with another profile in use connecting from the list does nothing`() {
+        viewModel.connect(uci.id)
+
+        viewModel.connect(home.id)
+
+        assertEquals(listOf(uci.id), tunnel.connectRequests)
+        assertEquals(uci.id, activeStore.activeProfileId.value)
+    }
+
+    @Test
     fun `without a tunnel on this platform connecting is not offered`() {
         val noTunnel = FakeTunnel(isAvailable = false)
-        val vm = ProfileListViewModel(repository, noTunnel, noTunnel, FakePlatformInfo(), logger).also { it.uiState.keepSubscribed() }
+        val vm = ProfileListViewModel(repository, shortcuts(noTunnel), FakePlatformInfo(), logger).also { it.uiState.keepSubscribed() }
 
         assertFalse(vm.uiState.value.tunnel.isAvailable)
     }
@@ -93,6 +125,15 @@ class ProfileListViewModelTest : MainDispatcherTest() {
     fun `the view model does not log on its own`() {
         // La línea de arranque la escribe initKoin una vez por proceso, no cada vez que se abre la pestaña.
         assertTrue(logger.entries.isEmpty())
+    }
+}
+
+private class PausedQuota : QuotaTracker {
+    var allowed = false
+    override val status = MutableStateFlow(QuotaStatus())
+    override fun refresh() = Unit
+    override fun allowOverLimit() {
+        allowed = true
     }
 }
 

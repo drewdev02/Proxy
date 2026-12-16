@@ -8,6 +8,10 @@ import kotlinx.coroutines.test.runTest
 import org.uci.proxy.core.fakes.FakeProxyConnector
 import org.uci.proxy.core.fakes.FakeTunnelConnection
 import org.uci.proxy.core.fakes.RecordingLogger
+import org.uci.proxy.core.model.AppSettings
+import org.uci.proxy.core.model.IpNameService
+import org.uci.proxy.core.model.NameOutcome
+import org.uci.proxy.core.model.NetFailure
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
 import org.uci.proxy.core.packet.TcpFlags
@@ -16,17 +20,13 @@ import org.uci.proxy.core.proxy.IpNamer
 import org.uci.proxy.core.proxy.ProxyConnectResult
 import org.uci.proxy.core.proxy.ProxyFailure
 import org.uci.proxy.core.proxy.ProxyTarget
-import org.uci.proxy.core.model.AppSettings
-import org.uci.proxy.core.model.IpNameService
-import org.uci.proxy.core.model.NameOutcome
+import org.uci.proxy.core.proxy.RefusalReason
 import org.uci.proxy.core.tcp.TcpTestClient
 import org.uci.proxy.core.tcp.text
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.uci.proxy.core.proxy.RefusalReason
-import org.uci.proxy.core.port.NetFailure
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TunnelRelayTest {

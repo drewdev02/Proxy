@@ -1,11 +1,12 @@
 package org.uci.proxy.core.proxy
 
-import org.uci.proxy.core.model.ProtocolIssue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import org.uci.proxy.core.fakes.FakeConnection
+import org.uci.proxy.core.model.ProtocolIssue
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
+import org.uci.proxy.core.proxy.ProxyConnectors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -29,7 +30,7 @@ class ConnectingProxyTesterTest {
         }
     }
 
-    private fun tester(vararg connectors: ProxyConnector) = ConnectingProxyTester(connectors.toList(), target, 15.seconds)
+    private fun tester(vararg connectors: ProxyConnector) = ConnectingProxyTester(ProxyConnectors(connectors.toList()), target, 15.seconds)
 
     @Test
     fun `a tunnel that opens is a success and is closed right away`() = runTest {

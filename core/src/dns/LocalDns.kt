@@ -2,15 +2,17 @@ package org.uci.proxy.core.dns
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.uci.proxy.core.common.BoundedLinkedMap
+import org.uci.proxy.core.model.LocalDnsConfig
+import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.packet.Ipv4Route
 import org.uci.proxy.core.packet.formatIpv4
 import org.uci.proxy.core.packet.parseIpv4
 import org.uci.proxy.core.port.DnsTransport
-import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.routing.RuleSet
 import kotlin.time.Duration
@@ -86,9 +88,9 @@ class LocalDnsResolver(
     val servers: List<String> = servers.filter { server -> parseIpv4(server)?.let(::isIntranetAddress) == true }.distinct()
 
     private val lock = Mutex()
-    private val cache = LinkedHashMap<String, Cached>()
+    private val cache = BoundedLinkedMap<String, Cached>(MAX_CACHED)
     private val inflight = HashMap<String, CompletableDeferred<Int?>>()
-    private var nextId = 1
+    private val ids = DnsIdSequence()
 
     private class Cached(val address: Int?, val expires: TimeMark)
 
@@ -131,7 +133,7 @@ class LocalDnsResolver(
     }
 
     private suspend fun ask(host: String): Int? {
-        val id = lock.withLock { nextId.also { nextId = if (it == 0xFFFF) 1 else it + 1 } }
+        val id = lock.withLock { ids.next() }
         val query = buildDnsQuery(host, id)
         for (server in servers) {
             val reply = transport.exchange(server, query, timeoutMs) ?: continue
@@ -152,8 +154,6 @@ class LocalDnsResolver(
     }
 
     private suspend fun remember(host: String, address: Int?, ttl: Duration) = lock.withLock {
-        cache.remove(host)
-        if (cache.size >= MAX_CACHED) cache.keys.firstOrNull()?.let(cache::remove)
         cache[host] = Cached(address, timeSource.markNow() + ttl)
     }
 
@@ -168,3 +168,15 @@ class LocalDnsResolver(
         private val MISSING_TTL = 30.seconds
     }
 }
+
+/**
+ * Lo leído del sistema, limpio: solo servidores IPv4, y dominios en minúsculas, sin puntos sobrantes, sin
+ * repetir y solo con caracteres de nombre de dominio (`local`, el de mDNS, no cuenta).
+ */
+fun LocalDnsConfig.Companion.of(servers: List<String>, searchDomains: List<String>): LocalDnsConfig = LocalDnsConfig(
+    servers = servers.map { it.trim() }.filter { parseIpv4(it) != null }.distinct(),
+    searchDomains = searchDomains
+        .map { it.trim().trim('.').lowercase() }
+        .filter { it.isNotEmpty() && it != "local" && it.all { c -> c.isLetterOrDigit() && c.code < 128 || c in ".-" } }
+        .distinct(),
+)

@@ -1,9 +1,10 @@
 package org.uci.proxy.core.platform.windows
 
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
+import org.uci.proxy.core.dns.of
+import org.uci.proxy.core.model.LocalDnsConfig
 import org.uci.proxy.core.platform.CommandRunner
-import org.uci.proxy.core.port.LocalDnsConfig
 import org.uci.proxy.core.port.LocalDnsSource
 import java.util.Base64
 
@@ -12,8 +13,12 @@ import java.util.Base64
  * túnel), leído con PowerShell, más la lista de sufijos de búsqueda del equipo. Si esa ruta no se encuentra, vale el
  * primer adaptador con servidores DNS.
  */
-class WinLocalDnsSource(private val runner: CommandRunner) : LocalDnsSource {
-    override suspend fun read(): LocalDnsConfig = withContext(Dispatchers.IO) {
+class WinLocalDnsSource(
+    private val runner: CommandRunner,
+    /** Donde corre PowerShell, que bloquea el hilo. */
+    private val ioDispatcher: CoroutineDispatcher,
+) : LocalDnsSource {
+    override suspend fun read(): LocalDnsConfig = withContext(ioDispatcher) {
         val result = runner.run(COMMAND, null)
         if (result.exitCode != 0) LocalDnsConfig.NONE else parse(result.output)
     }

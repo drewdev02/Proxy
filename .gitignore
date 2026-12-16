@@ -24,3 +24,9 @@ Pasted *.png
 # Librerías nativas del puente de Tailscale: las construye tools/tsbridge/build.sh (y el CI).
 core/resources@jvm/native/tsbridge/
 androidApp/jniLibs/
+
+# Herramientas y entornos locales: no son del proyecto.
+rea/
+superproxy/
+.idea/
+.claude/

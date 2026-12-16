@@ -1,32 +1,30 @@
 package org.uci.proxy.usage
 
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
-import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.common.AppDispatchers
+import org.uci.proxy.core.fakes.MutableClock
 import org.uci.proxy.core.model.NamedTraffic
-import org.uci.proxy.core.traffic.TrafficRecorder
-import org.uci.proxy.core.traffic.TrafficStore
+import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.model.TrafficUsage
-import org.uci.proxy.fakes.FakeTrafficHistory
-import kotlinx.coroutines.flow.MutableStateFlow
+import org.uci.proxy.core.model.UciQuota
 import org.uci.proxy.core.quota.QuotaStatus
 import org.uci.proxy.core.quota.QuotaTracker
-import org.uci.proxy.core.model.UciQuota
+import org.uci.proxy.core.traffic.TrafficRecorder
+import org.uci.proxy.core.traffic.TrafficStore
+import org.uci.proxy.fakes.FakeTrafficHistory
 import org.uci.proxy.fakes.MainDispatcherTest
 import kotlin.test.Test
-import kotlin.time.Duration.Companion.minutes
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 class UsageViewModelTest : MainDispatcherTest() {
-    private val clock = object : Clock {
-        override fun now() = Instant.parse("2026-11-21T15:00:00Z")
-    }
+    private val clock = MutableClock(Instant.parse("2026-11-21T15:00:00Z"))
     private val history = FakeTrafficHistory()
     private val recorder = TrafficRecorder(TrafficStore(), history, clock, AppDispatchers(UnconfinedTestDispatcher()), timeZone = { TimeZone.UTC })
     private val today = recorder.today()

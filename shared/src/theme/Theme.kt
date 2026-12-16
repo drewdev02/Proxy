@@ -37,6 +37,8 @@ internal val ProxyUciShapes = Shapes(
 @Immutable
 data class ProxyUciSpacing(
     val xs: Dp = 4.dp,
+    /** Hueco entre piezas pequeñas seguidas: etiquetas, chips, una cifra y su unidad. */
+    val tight: Dp = 6.dp,
     val sm: Dp = 8.dp,
     val gutterSmall: Dp = 12.dp,
     val md: Dp = 16.dp,

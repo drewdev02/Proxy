@@ -1,15 +1,15 @@
 package org.uci.proxy.core.vpn
 
-import org.uci.proxy.core.model.OvpnConfigError
-import org.uci.proxy.core.model.VpnHandshakeIssue
 import kotlinx.coroutines.CancellationException
 import org.uci.proxy.core.model.CountryEngineKind
-import org.uci.proxy.core.model.CountryExitSecrets
 import org.uci.proxy.core.model.CountryExit
+import org.uci.proxy.core.model.CountryExitSecrets
 import org.uci.proxy.core.model.LogLevel
+import org.uci.proxy.core.model.OvpnConfigError
+import org.uci.proxy.core.model.TunnelFailure
+import org.uci.proxy.core.model.VpnHandshakeIssue
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.RandomBytes
-import org.uci.proxy.core.port.TunnelFailure
 
 /**
  * Motor OpenVPN: prueba los servidores del `.ovpn` por orden (o al azar, si el perfil lo pide) hasta que uno responde.

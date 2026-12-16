@@ -12,16 +12,21 @@ import kotlinx.coroutines.withTimeout
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
+import org.uci.proxy.core.common.AppDispatchers
 import org.uci.proxy.core.di.coreModule
 import org.uci.proxy.core.di.platformModule
 import org.uci.proxy.core.di.tunnelModule
+import org.uci.proxy.core.engine.PublicRoutes
 import org.uci.proxy.core.engine.TunnelRunner
 import org.uci.proxy.core.engine.TunnelStateStore
+import org.uci.proxy.core.fakes.TestNet
+import org.uci.proxy.core.fakes.TestProcesses
 import org.uci.proxy.core.model.CountryEngineKind
 import org.uci.proxy.core.model.CountryExit
 import org.uci.proxy.core.model.CountryExitSecrets
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.packet.Ipv4Route
 import org.uci.proxy.core.platform.ProcessCommandRunner
 import org.uci.proxy.core.platform.windows.JnaWintunOpener
@@ -29,13 +34,10 @@ import org.uci.proxy.core.platform.windows.ResourceWintunDllLocator
 import org.uci.proxy.core.platform.windows.WinNetwork
 import org.uci.proxy.core.platform.windows.WinPlatformTunnel
 import org.uci.proxy.core.port.Logger
-import org.uci.proxy.core.port.TunnelState
-import org.uci.proxy.core.common.AppDispatchers
+import org.uci.proxy.core.proxy.ProxyTestResult
+import org.uci.proxy.core.proxy.ProxyTester
 import org.uci.proxy.core.vpn.CountryEngines
 import org.uci.proxy.core.vpn.CountryExitStart
-import java.io.File
-import java.net.ServerSocket
-import java.net.Socket
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
@@ -56,9 +58,7 @@ import kotlin.time.Duration.Companion.seconds
  * Solo corre con PROXYUCI_E2E_WINDOWS=1.
  */
 class WindowsTailscaleE2ETest {
-    private val processes = mutableListOf<Process>()
-    private val root = generateSequence(File(System.getProperty("user.dir")).absoluteFile) { it.parentFile }
-        .firstOrNull { File(it, "tools/tsbridge/build.sh").exists() }
+    private val processes = TestProcesses()
 
     @Test
     fun `a real Wintun tunnel goes out through a Tailscale exit node reached only through an NTLM proxy`() {
@@ -70,8 +70,20 @@ class WindowsTailscaleE2ETest {
         val expectedSha = WindowsE2E.expectedSha
         assertTrue(WindowsE2E.canConnect(originPort), "el origen de pruebas no escucha en 127.0.0.1:$originPort")
 
-        val printLogger = module { single<Logger> { WindowsE2E.PrintLogger() } }
-        val koin = startKoin { modules(platformModule, coreModule, tunnelModule, printLogger) }.koin
+        // Solo el rango de documentación entra en el túnel (además de la red de Tailscale): la conexión del ejecutor con
+        // GitHub no se toca. La prueba previa del proxy se da por buena: el proxy NTLM de esta prueba sale de verdad a
+        // Internet (sin --redirect, para que el control de Tailscale llegue a la red de pruebas) y la sonda haría un
+        // CONNECT real a connectivitycheck.gstatic.com.
+        val overrides = module {
+            single<Logger> { WindowsE2E.PrintLogger() }
+            single { PublicRoutes(listOf(Ipv4Route.parse("203.0.113.0/24"))) }
+            single<ProxyTester> {
+                object : ProxyTester {
+                    override suspend fun test(profile: ProxyProfile, password: String) = ProxyTestResult.Success
+                }
+            }
+        }
+        val koin = startKoin { modules(platformModule, coreModule, tunnelModule, overrides) }.koin
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {
             val engines = koin.get<CountryEngines>()
@@ -81,13 +93,7 @@ class WindowsTailscaleE2ETest {
 
             val dispatchers = koin.get<AppDispatchers>()
             val stateStore = koin.get<TunnelStateStore>()
-            val runner = TunnelRunner(
-                koin.get(), koin.get(), koin.get(), koin.get(), stateStore, dispatchers, koin.get<Logger>(),
-                // Solo el rango de documentación entra en el túnel (además de la red de Tailscale): la conexión del
-                // ejecutor con GitHub no se toca.
-                publicRoutes = listOf(Ipv4Route.parse("203.0.113.0/24")),
-                engines = engines,
-            )
+            val runner = koin.get<TunnelRunner>()
             val tunnel = WinPlatformTunnel(
                 network = WinNetwork(ProcessCommandRunner()),
                 wintunOpener = JnaWintunOpener(ResourceWintunDllLocator(nativeDirectory())),
@@ -125,36 +131,17 @@ class WindowsTailscaleE2ETest {
         } finally {
             scope.cancel()
             stopKoin()
-            processes.forEach { it.destroy() }
+            processes.close()
         }
     }
 
-    private class TestNet(val controlUrl: String, val authKey: String, val exitNode: String)
-
     private fun startTestNet(redirect: String): TestNet {
-        val exe = root?.let { r -> listOf("testnet.exe", "testnet").map { File(r, "build/tsbridge/$it") }.firstOrNull { it.exists() } }
-            ?: fail("no está la red de pruebas (tools/tsbridge/build.sh testnet)")
-        val process = ProcessBuilder(exe.path, "-redirect", redirect).redirectError(ProcessBuilder.Redirect.INHERIT).start()
-        processes += process
-        val line = process.inputStream.bufferedReader().readLine() ?: fail("la red de pruebas no arrancó")
-        fun field(name: String) = Regex("\"$name\":\"([^\"]*)\"").find(line)?.groupValues?.get(1) ?: fail("falta $name en $line")
-        return TestNet(field("controlUrl"), field("authKey"), field("exitNode"))
+        val exe = processes.testNetExecutable() ?: fail("no está la red de pruebas (tools/tsbridge/build.sh testnet)")
+        return processes.startTestNet(exe, redirect)
     }
 
     /** Un proxy NTLM propio (sin --redirect, que mandaría también el control de Tailscale al origen). */
-    private fun startProxy(): Int {
-        val port = ServerSocket(0).use { it.localPort }
-        val script = File(root, "tools/test_proxy.py")
-        val process = ProcessBuilder("python", "-u", script.path, "--auth", "ntlm", "--port", "$port", "--upstream")
-            .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.INHERIT).start()
-        processes += process
-        val deadline = System.currentTimeMillis() + 15_000
-        while (System.currentTimeMillis() < deadline) {
-            if (runCatching { Socket("127.0.0.1", port).close() }.isSuccess) return port
-            Thread.sleep(100)
-        }
-        fail("el proxy de pruebas no escucha en $port")
-    }
+    private fun startProxy(): Int = processes.startNtlmProxy()
 
     private fun nativeDirectory(): Path =
         Path.of(System.getenv("ProgramData") ?: "C:\\ProgramData", "ProxyUCI", "native-e2e")

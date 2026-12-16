@@ -1,6 +1,5 @@
 package org.uci.proxy.core.vpn
 
-import org.uci.proxy.core.model.VpnHandshakeIssue
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -9,6 +8,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.uci.proxy.core.model.LogLevel
+import org.uci.proxy.core.model.VpnHandshakeIssue
+import org.uci.proxy.core.packet.readU16
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.RandomBytes
 import org.uci.proxy.core.port.TcpConnection
@@ -142,13 +143,15 @@ class OpenVpnClient(
                 subject = push.cipher,
             )
         }
+        // La configuración solo se pide después de recibir las claves, así que aquí ya están.
+        val server = checkNotNull(serverKeys) { "Respuesta PUSH_REPLY sin las claves del servidor" }
         val keys = deriveDataKeys(
             crypto = crypto,
             preMaster = clientRandoms.preMaster,
             clientRandom1 = clientRandoms.random1,
             clientRandom2 = clientRandoms.random2,
-            serverRandom1 = serverKeys!!.random1,
-            serverRandom2 = serverKeys.random2,
+            serverRandom1 = server.random1,
+            serverRandom2 = server.random2,
             clientSessionId = channel.localSessionId,
             serverSessionId = channel.remoteSessionId ?: throw OpenVpnException(VpnHandshakeIssue.UNSUPPORTED_SERVER, "El servidor no se identificó"),
             cipherKeyBytes = keyBytes,
@@ -178,7 +181,7 @@ class OpenVpnClient(
         val header = 5 + 32 + 32
         if (stream.size < header + 2) return null
         val bytes = stream.peek(header + 2)
-        val optionsLength = ((bytes[header].toInt() and 0xFF) shl 8) or (bytes[header + 1].toInt() and 0xFF)
+        val optionsLength = bytes.readU16(header)
         if (stream.size < header + 2 + optionsLength) return null
         val all = stream.take(header + 2 + optionsLength)
         if (all[4].toInt() != 2) throw OpenVpnException(VpnHandshakeIssue.UNSUPPORTED_SERVER, "El servidor VPN usa un método de claves que no se admite", subject = "key-method")
@@ -262,25 +265,25 @@ class OpenVpnSession internal constructor(
                 // El servidor envía algo al menos cada `ping` segundos; si pasa `ping-restart` sin noticias, está caído.
                 val outcome = withTimeoutOrNull(push.pingRestartSeconds.seconds) { Arrival(channel.receive()) }
                 if (outcome == null) {
-                    logger.log(LogLevel.WARN, "Vpn", "Sin noticias del servidor VPN en ${push.pingRestartSeconds} s: la sesión termina")
+                    logger.log(LogLevel.WARN, TAG, "Sin noticias del servidor VPN en ${push.pingRestartSeconds} s: la sesión termina")
                     break
                 }
                 when (val received = outcome.received ?: break) {
                     is Received.Data -> {
                         val plain = data.open(received.wire)
                         if (plain == null) {
-                            logger.log(LogLevel.WARN, "Vpn", "Paquete de datos que no se autentica (${received.wire.size} bytes)")
+                            logger.log(LogLevel.WARN, TAG, "Paquete de datos que no se autentica (${received.wire.size} bytes)")
                             continue
                         }
                         if (plain.contentEquals(PING)) {
-                            logger.log(LogLevel.DEBUG, "Vpn", "Señal de vida del servidor")
+                            logger.log(LogLevel.DEBUG, TAG, "Señal de vida del servidor")
                         } else {
                             onPacket(plain)
                         }
                     }
                     is Received.Control -> {
                         if (received.opcode == Opcode.CONTROL_SOFT_RESET_V1) {
-                            logger.log(LogLevel.WARN, "Vpn", "El servidor pidió renegociar las claves, que no se admite: la sesión termina")
+                            logger.log(LogLevel.WARN, TAG, "El servidor pidió renegociar las claves, que no se admite: la sesión termina")
                             break
                         }
                         if (received.packetId >= 0) channel.sendAck(received.packetId)
@@ -295,6 +298,8 @@ class OpenVpnSession internal constructor(
     override fun close() = framed.close()
 
     private companion object {
+        const val TAG = "Vpn"
+
         // Mensaje fijo que OpenVPN envía por el canal de datos como señal de vida.
         val PING = byteArrayOf(
             0x2a, 0x18, 0x7b, 0xf3.toByte(), 0x64, 0x1e, 0xb4.toByte(), 0xcb.toByte(),

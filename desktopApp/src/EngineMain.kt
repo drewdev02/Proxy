@@ -2,36 +2,27 @@ package org.uci.proxy
 
 import kotlinx.coroutines.runBlocking
 import org.koin.core.context.startKoin
-import org.uci.proxy.core.port.NameServiceReporter
-import org.uci.proxy.desktop.EngineNameForwarder
-import org.koin.dsl.module
-import org.uci.proxy.desktop.EngineArguments
-import org.uci.proxy.desktop.EngineSession
-import org.uci.proxy.core.traffic.TrafficStore
-import org.uci.proxy.desktop.MacElevatedEngineLauncher
-import org.uci.proxy.desktop.WindowsElevatedEngineLauncher
+import org.uci.proxy.core.common.AppDispatchers
 import org.uci.proxy.core.di.coreModule
 import org.uci.proxy.core.di.platformModule
 import org.uci.proxy.core.di.tunnelModule
 import org.uci.proxy.core.engine.TunnelRunner
 import org.uci.proxy.core.packet.Ipv4Route
 import org.uci.proxy.core.platform.JnaProbe
-import org.uci.proxy.core.vpn.tailscale.NativeTailscaleBridge
-import org.uci.proxy.core.vpn.tailscale.TailscaleBridge
-import org.uci.proxy.core.platform.ProcessCommandRunner
-import org.uci.proxy.core.port.LocalDnsSource
-import org.uci.proxy.core.platform.macos.JnaUtunOpener
-import org.uci.proxy.core.platform.macos.MacNetwork
+import org.uci.proxy.core.platform.JvmPlatformInfo
 import org.uci.proxy.core.platform.macos.MacPlatformTunnel
-import org.uci.proxy.core.platform.windows.JnaWintunOpener
 import org.uci.proxy.core.platform.windows.ResourceWintunDllLocator
-import org.uci.proxy.core.platform.windows.WindowsProtectedDirectory
-import org.uci.proxy.core.platform.windows.WinNetwork
-import org.uci.proxy.core.platform.windows.WinPlatformTunnel
-import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.PlatformInfo
 import org.uci.proxy.core.port.PlatformKind
-import org.uci.proxy.core.common.AppDispatchers
+import org.uci.proxy.core.traffic.TrafficStore
+import org.uci.proxy.core.vpn.tailscale.NativeTailscaleBridge
+import org.uci.proxy.core.vpn.tailscale.desktopResourceDir
+import org.uci.proxy.core.vpn.tailscale.fromResource
+import org.uci.proxy.desktop.EngineArguments
+import org.uci.proxy.desktop.EngineNameForwarder
+import org.uci.proxy.desktop.EngineSession
+import org.uci.proxy.desktop.MacElevatedEngineLauncher
+import org.uci.proxy.desktop.WindowsElevatedEngineLauncher
 import java.io.FileOutputStream
 import java.io.PrintStream
 import java.net.InetAddress
@@ -62,66 +53,21 @@ fun runEngine(args: List<String>) {
 
     // El motor corre aparte de la ventana: lo que cuente de los servicios de nombres se reenvía por el socket.
     val nameForwarder = EngineNameForwarder()
-    val koin = startKoin {
-        modules(
-            platformModule, coreModule, tunnelModule,
-            module {
-                single<NameServiceReporter> { nameForwarder }
-                // El motor corre con privilegios: en Windows la librería de Tailscale se extrae, como wintun.dll, bajo
-                // ProgramData y no en la carpeta temporal del usuario.
-                if (System.getProperty("os.name").orEmpty().startsWith("Windows")) {
-                    single<TailscaleBridge> {
-                        val (dir, file) = NativeTailscaleBridge.desktopResourceDir() ?: return@single TailscaleBridge.Unavailable
-                        NativeTailscaleBridge.fromResource(dir, file, root = windowsNativeDirectory(), prepareRoot = WindowsProtectedDirectory::prepare)
-                    }
-                }
-            },
-        )
-    }.koin
-    val dispatchers = koin.get<AppDispatchers>()
-    val logger = koin.get<Logger>()
-
     // Opciones de prueba: acotan lo que el túnel toca en el equipo.
     val testRoutes = EngineArguments.value(args, EngineArguments.ROUTES)?.split(',')?.map(Ipv4Route::parse)
-    val runner = if (testRoutes == null) {
-        koin.get<TunnelRunner>()
-    } else {
-        TunnelRunner(
-            koin.get(), koin.get(), koin.get(), koin.get(), koin.get(), dispatchers, logger,
-            publicRoutes = testRoutes,
-            engines = koin.get(),
-            localDnsSource = koin.getOrNull() ?: LocalDnsSource.None,
-            dnsTransport = koin.get(),
-            proxyProbe = koin.get(),
-            localAddresses = koin.get(),
-        )
+    val dnsDomains = when {
+        EngineArguments.NO_DNS_CAPTURE in args -> emptyList()
+        else -> EngineArguments.value(args, EngineArguments.DNS_DOMAINS)?.split(',') ?: MacPlatformTunnel.ALL_DOMAINS
     }
-    val tunnel = when (val kind = koin.get<PlatformInfo>().kind) {
-        PlatformKind.MACOS -> MacPlatformTunnel(
-            network = MacNetwork(ProcessCommandRunner()),
-            utunOpener = JnaUtunOpener(),
-            ioDispatcher = dispatchers.background,
-            logger = logger,
-            dnsDomains = when {
-                EngineArguments.NO_DNS_CAPTURE in args -> emptyList()
-                else -> EngineArguments.value(args, EngineArguments.DNS_DOMAINS)?.split(',')
-                    ?: MacPlatformTunnel.ALL_DOMAINS
-            },
-        )
-        PlatformKind.WINDOWS -> WinPlatformTunnel(
-            network = WinNetwork(ProcessCommandRunner()),
-            wintunOpener = JnaWintunOpener(ResourceWintunDllLocator(windowsNativeDirectory(), prepareRoot = WindowsProtectedDirectory::prepare)),
-            ioDispatcher = dispatchers.background,
-            logger = logger,
-        )
-        else -> error("El motor no está disponible en ${kind.displayName}")
-    }
+    val koin = startKoin {
+        modules(platformModule, coreModule, tunnelModule, engineProcessModule(JvmPlatformInfo.fromSystemProperties().kind, nameForwarder, testRoutes, dnsDomains))
+    }.koin
     val session = EngineSession(
-        runner = runner,
+        runner = koin.get(),
         stateStore = koin.get(),
-        platformTunnel = tunnel,
-        ioDispatcher = dispatchers.background,
-        logger = logger,
+        platformTunnel = koin.get(),
+        ioDispatcher = koin.get<AppDispatchers>().background,
+        logger = koin.get(),
         logBuffer = koin.get(),
         maxDuration = EngineArguments.value(args, EngineArguments.MAX_SECONDS)?.toIntOrNull()?.seconds,
         nameForwarder = nameForwarder,
@@ -176,12 +122,3 @@ fun runSelfTest(reportFile: String) {
         exitProcess(1)
     }
 }
-
-/**
- * Carpeta donde el motor elevado extrae `wintun.dll`. Está bajo `ProgramData` y no bajo el perfil del
- * usuario: el motor carga esa DLL con privilegios de Administrador, así que no debe salir de un
- * lugar donde un proceso sin privilegios pueda sustituirla. Antes de usarla se protege con
- * [WindowsProtectedDirectory]: un usuario normal puede crear carpetas en `ProgramData`.
- */
-private fun windowsNativeDirectory() =
-    Path(System.getenv("ProgramData") ?: "C:\\ProgramData").resolve("ProxyUCI").resolve("native")

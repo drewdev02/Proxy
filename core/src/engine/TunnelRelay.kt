@@ -7,21 +7,23 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.packet.PROTOCOL_TCP
 import org.uci.proxy.core.packet.formatIpv4
 import org.uci.proxy.core.packet.sniffHostname
 import org.uci.proxy.core.port.ConnectionOwner
-import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.TcpConnection
 import org.uci.proxy.core.port.TcpException
-import org.uci.proxy.core.proxy.ProxyConnectResult
 import org.uci.proxy.core.proxy.IpNamer
+import org.uci.proxy.core.proxy.ProxyConnectResult
 import org.uci.proxy.core.proxy.ProxyConnector
 import org.uci.proxy.core.proxy.ProxyFailure
 import org.uci.proxy.core.proxy.ProxyTarget
+import org.uci.proxy.core.proxy.connectNamed
+import org.uci.proxy.core.proxy.isAuthentication
 import org.uci.proxy.core.tcp.TunTcpConnection
 import org.uci.proxy.core.traffic.TrafficMeter
 import kotlin.time.Duration
@@ -108,19 +110,7 @@ class TunnelRelay(
     }
 
     private suspend fun connect(target: ProxyTarget): TcpConnection? {
-        // El Squid de la UCI rechaza los `CONNECT` a una IP pública escrita tal cual: se prueba por nombre, con cada
-        // servicio activo por orden, y solo si todos se rechazan (y así se pidió) con la IP.
-        var result: ProxyConnectResult? = null
-        for (attempt in namer.attempts(target.host)) {
-            result = withTimeoutOrNull(connectTimeout) { connector.connect(profile, password, target.copy(host = attempt.host)) }
-            if (result is ProxyConnectResult.Connected) {
-                namer.succeeded(attempt)
-                break
-            }
-            // Solo un rechazo del proxy justifica probar otro nombre; un tiempo agotado o un fallo de red no.
-            if ((result as? ProxyConnectResult.Failed)?.failure !is ProxyFailure.Refused) break
-            namer.refused(attempt)
-        }
+        val result = connectNamed(connector, profile, password, target, namer, connectTimeout)
 
         return when (result) {
             is ProxyConnectResult.Connected -> {
@@ -129,10 +119,9 @@ class TunnelRelay(
             }
             is ProxyConnectResult.Failed -> {
                 logger.log(LogLevel.WARN, TAG, "El proxy no abrió ${target.host}:${target.port}: ${result.failure}")
-                when (result.failure) {
-                    ProxyFailure.AuthRejected, ProxyFailure.AuthRequired, is ProxyFailure.UnsupportedAuth -> health.markAuthRejected()
-                    is ProxyFailure.Unreachable -> health.markUnreachable()
-                    is ProxyFailure.Refused, is ProxyFailure.ProtocolError -> Unit
+                when {
+                    result.failure.isAuthentication -> health.markAuthRejected()
+                    result.failure is ProxyFailure.Unreachable -> health.markUnreachable()
                 }
                 null
             }
@@ -144,10 +133,6 @@ class TunnelRelay(
         }
     }
 
-    /**
-     * Copia en ambos sentidos hasta que los dos terminan. Cuando un lado acaba se avisa al otro
-     * de que no llegarán más datos y se le da un margen para terminar de responder.
-     */
     private fun ownerOf(app: TunTcpConnection): String? =
         owner.appsFor(PROTOCOL_TCP, app.sourceAddress, app.sourcePort, app.destinationAddress, app.destinationPort).firstOrNull()
 
@@ -158,6 +143,10 @@ class TunnelRelay(
         suspend fun down(bytes: Int) = meter.count(RouteExit.PROXY, host, app, 0, bytes.toLong())
     }
 
+    /**
+     * Copia en ambos sentidos hasta que los dos terminan. Cuando un lado acaba se avisa al otro
+     * de que no llegarán más datos y se le da un margen para terminar de responder.
+     */
     private suspend fun pump(app: TunTcpConnection, proxy: TcpConnection, usage: ConnectionUsage?) = coroutineScope {
         // Si una de las dos copias falla por un error de red, coroutineScope cancela la otra y
         // relanza el error, y serve() corta entonces la conexión de la app.

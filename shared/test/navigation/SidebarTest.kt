@@ -1,6 +1,6 @@
 package org.uci.proxy.navigation
 
-import org.uci.proxy.fakes.InMemoryKeyValueStore
+import org.uci.proxy.core.fakes.InMemoryKeyValueStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

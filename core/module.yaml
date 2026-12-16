@@ -14,6 +14,8 @@ dependencies:
   # El día local, para sumar el consumo por día.
   - $libs.kotlinx.datetime
   - $libs.ktor.network
+  # Cerrojos síncronos en código común; ya llegaba con las corrutinas.
+  - $libs.atomicfu
 
 dependencies@jvm:
   - $libs.slf4j.api

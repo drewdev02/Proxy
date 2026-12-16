@@ -9,15 +9,16 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.Buffer
 import kotlinx.io.readByteArray
+import org.uci.proxy.core.common.AppDispatchers
+import org.uci.proxy.core.dns.Dns
 import org.uci.proxy.core.dns.dnsTransactionId
 import org.uci.proxy.core.port.DnsTransport
-import org.uci.proxy.core.common.AppDispatchers
 
 /** Consultas DNS por UDP con ktor-network, igual en JVM, Android e iOS. */
 class KtorDnsTransport(
     private val selectorManager: SelectorManager,
     private val dispatchers: AppDispatchers,
-    private val port: Int = DNS_PORT,
+    private val port: Int = Dns.PORT,
 ) : DnsTransport {
     override suspend fun exchange(server: String, query: ByteArray, timeoutMs: Long): ByteArray? = withContext(dispatchers.background) {
         try {
@@ -39,9 +40,5 @@ class KtorDnsTransport(
             // Sin red, servidor inalcanzable, puerto cerrado: para quien pregunta es lo mismo que no contestar.
             null
         }
-    }
-
-    private companion object {
-        const val DNS_PORT = 53
     }
 }

@@ -1,23 +1,30 @@
 package org.uci.proxy.core.fakes
 
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
+import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.port.DataProtectionException
 import org.uci.proxy.core.port.DataProtector
 import org.uci.proxy.core.port.KeyValueStore
-import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.SecretStore
 
+/** Un [KeyValueStore] en memoria. Se puede usar desde varios hilos a la vez. */
 class InMemoryKeyValueStore : KeyValueStore {
-    val values = mutableMapOf<String, String>()
+    private val lock = SynchronizedObject()
+    private val stored = mutableMapOf<String, String>()
 
-    override fun getString(key: String): String? = values[key]
+    /** Copia de lo guardado ahora. */
+    val values: Map<String, String> get() = synchronized(lock) { stored.toMap() }
 
-    override fun putString(key: String, value: String) {
-        values[key] = value
+    override fun getString(key: String): String? = synchronized(lock) { stored[key] }
+
+    override fun putString(key: String, value: String) = synchronized(lock) {
+        stored[key] = value
     }
 
     override fun remove(key: String) {
-        values.remove(key)
+        synchronized(lock) { stored.remove(key) }
     }
 }
 

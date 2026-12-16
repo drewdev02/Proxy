@@ -1,9 +1,5 @@
 package org.uci.proxy.core.traffic
 
-import org.uci.proxy.core.model.DailyTraffic
-import org.uci.proxy.core.model.NamedTraffic
-import org.uci.proxy.core.model.TrafficUsage
-import org.uci.proxy.core.port.TrafficHistory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -11,13 +7,17 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
-import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.common.AppDispatchers
+import org.uci.proxy.core.fakes.MutableClock
+import org.uci.proxy.core.model.DailyTraffic
+import org.uci.proxy.core.model.NamedTraffic
+import org.uci.proxy.core.model.RouteExit
+import org.uci.proxy.core.model.TrafficUsage
+import org.uci.proxy.core.port.TrafficHistory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlin.time.Clock
 import kotlin.time.Instant
 
 class TrafficMeterTest {
@@ -99,10 +99,7 @@ class TrafficRecorderTest {
         }
     }
 
-    private var now = Instant.parse("2026-11-21T23:59:50Z")
-    private val clock = object : Clock {
-        override fun now() = this@TrafficRecorderTest.now
-    }
+    private val clock = MutableClock(Instant.parse("2026-11-21T23:59:50Z"))
 
     @Test
     fun `measures are summed per day and saved together`() = runTest {
@@ -118,7 +115,7 @@ class TrafficRecorderTest {
         store.record(TrafficDelta(1_000, up = 2, down = 20, connections = 1, usage = listOf(TrafficUsage(RouteExit.PROXY, "a.cu", null, 2, 20))))
         runCurrent()
         // Pasada la medianoche, lo nuevo va al día siguiente.
-        now = Instant.parse("2026-11-22T00:00:10Z")
+        clock.instant = Instant.parse("2026-11-22T00:00:10Z")
         store.record(TrafficDelta(1_000, up = 0, down = 5, connections = 1, usage = listOf(TrafficUsage(RouteExit.VPN, "b.com", null, 0, 5))))
         runCurrent()
         recorder.saveNow()

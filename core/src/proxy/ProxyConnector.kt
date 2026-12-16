@@ -1,9 +1,9 @@
 package org.uci.proxy.core.proxy
 
+import org.uci.proxy.core.model.NetFailure
 import org.uci.proxy.core.model.ProtocolIssue
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
-import org.uci.proxy.core.port.NetFailure
 import org.uci.proxy.core.port.TcpConnection
 
 /** Destino final al que el proxy debe conectar. */
@@ -31,6 +31,10 @@ sealed interface ProxyFailure {
     /** El servidor no habla el protocolo esperado. */
     data class ProtocolError(val issue: ProtocolIssue, val detail: String = "") : ProxyFailure
 }
+
+/** True si el fallo es de autenticación con el proxy: faltan credenciales, se rechazaron o no hay esquema admitido. */
+val ProxyFailure.isAuthentication: Boolean
+    get() = this is ProxyFailure.AuthRequired || this is ProxyFailure.AuthRejected || this is ProxyFailure.UnsupportedAuth
 
 /** Por qué el proxy no abrió el túnel, según su respuesta. */
 enum class RefusalReason {
