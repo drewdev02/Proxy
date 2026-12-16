@@ -2,7 +2,6 @@ package org.uci.proxy.core.vpn
 
 import kotlinx.io.Buffer
 import kotlinx.io.readByteArray
-import kotlinx.io.readUShort
 import org.uci.proxy.core.packet.readInt
 import org.uci.proxy.core.packet.writeInt
 import org.uci.proxy.core.packet.writeU16
@@ -34,7 +33,7 @@ internal class FramedConnection(private val connection: TcpConnection) {
     suspend fun readFrame(): ByteArray? {
         while (true) {
             if (buffer.size >= 2) {
-                val length = buffer.peek().readUShort().toInt()
+                val length = ((buffer[0].toInt() and 0xFF) shl 8) or (buffer[1].toInt() and 0xFF)
                 if (buffer.size >= 2 + length) {
                     buffer.skip(2)
                     return buffer.readByteArray(length)
