@@ -190,7 +190,7 @@ val TunnelFailure.code: String
         is TunnelFailure.ProxyAuthUnsupported -> "PX-AUTH-SCHEME"
         is TunnelFailure.ProxyProtocolMismatch -> "PX-PROTO-${issue.name}"
         TunnelFailure.VpnSecretsMissing -> "VPN-SECRETS"
-        is TunnelFailure.OvpnInvalid -> "VPN-OVPN-${error::class.simpleName?.uppercase()}"
+        is TunnelFailure.OvpnInvalid -> "VPN-OVPN-${error.code}"
         TunnelFailure.TailscaleConfigInvalid -> "TS-CONFIG"
         TunnelFailure.EngineUnavailable -> "VPN-ENGINE"
         TunnelFailure.VpnServerUnreachable -> "VPN-UNREACHABLE"
@@ -202,6 +202,23 @@ val TunnelFailure.code: String
         is TunnelFailure.ExitNodeNotFound -> "TS-EXIT-NOT-FOUND"
         TunnelFailure.ExitNodeNotChosen -> "TS-EXIT-NOT-CHOSEN"
         TunnelFailure.EngineInternal -> "VPN-INTERNAL"
+    }
+
+/** La parte de [TunnelFailure.code] que dice qué tiene el `.ovpn`; fija, para que no cambie si se renombra una clase. */
+private val OvpnConfigError.code: String
+    get() = when (this) {
+        is OvpnConfigError.UnclosedBlock -> "UNCLOSEDBLOCK"
+        OvpnConfigError.NotAClient -> "NOTACLIENT"
+        OvpnConfigError.TapNotSupported -> "TAPNOTSUPPORTED"
+        OvpnConfigError.NoTcpServers -> "NOTCPSERVERS"
+        OvpnConfigError.TlsAuthNotSupported -> "TLSAUTHNOTSUPPORTED"
+        OvpnConfigError.TlsCryptV2NotSupported -> "TLSCRYPTV2NOTSUPPORTED"
+        OvpnConfigError.ClientCertificateNotSupported -> "CLIENTCERTIFICATENOTSUPPORTED"
+        is OvpnConfigError.CompressionNotSupported -> "COMPRESSIONNOTSUPPORTED"
+        OvpnConfigError.MissingCa -> "MISSINGCA"
+        OvpnConfigError.MissingTlsCrypt -> "MISSINGTLSCRYPT"
+        OvpnConfigError.BadTlsCryptKey -> "BADTLSCRYPTKEY"
+        OvpnConfigError.InvalidCa -> "INVALIDCA"
     }
 
 /** Lo que le pasa al proxy con el túnel ya conectado, según cómo le va a cada conexión. */
