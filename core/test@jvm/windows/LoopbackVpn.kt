@@ -13,6 +13,7 @@ import org.uci.proxy.core.packet.TcpSegment
 import org.uci.proxy.core.packet.UdpDatagram
 import org.uci.proxy.core.packet.buildUdpPacket
 import org.uci.proxy.core.packet.parseIpv4
+import org.uci.proxy.core.packet.writeInt
 import org.uci.proxy.core.port.PacketWriter
 import org.uci.proxy.core.port.RandomBytes
 import org.uci.proxy.core.tcp.TunTcpConnection
@@ -116,6 +117,6 @@ internal class LoopbackVpnSession(
 
     companion object {
         const val SERVER = "192.0.2.77"
-        private val SERVER_BYTES = parseIpv4(SERVER)!!.let { byteArrayOf((it ushr 24).toByte(), (it ushr 16).toByte(), (it ushr 8).toByte(), it.toByte()) }
+        private val SERVER_BYTES = ByteArray(4).also { it.writeInt(0, parseIpv4(SERVER)!!) }
     }
 }
