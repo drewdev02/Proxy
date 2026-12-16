@@ -336,6 +336,7 @@ parseo de paquetes y el cliente OpenVPN son código propio en común.
 | `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3` | 2.11.0 | `shared`, común | Un `ViewModel` por pantalla, que se descarta al salir de ella |
 | `org.jetbrains.kotlinx:kotlinx-datetime` | 0.7.1 | `shared`, común | Horas del registro |
 | `androidx.room:room-runtime` y `room-compiler` (KSP) | 2.8.5 | `database` | Registro guardado |
+| `androidx.room:room-testing` | 2.8.5 | `database`, pruebas de la JVM | Abrir una base con el esquema exportado (`SchemaTest`) |
 | `androidx.sqlite:sqlite-bundled` | 2.6.2 | `database` | SQLite incluido, igual en todas las plataformas |
 | `org.slf4j:slf4j-api` | 2.0.19 | `core`, solo `jvm` | API de registro; es la que trae `ktor-network` |
 | `net.java.dev.jna:jna`, `jna-platform` | 5.19.1 | `core`, solo `jvm` | `wintun.dll`, `utun` y DPAPI |
