@@ -1,7 +1,9 @@
 package org.uci.proxy.core.vpn
 
+import kotlinx.io.Buffer
+import kotlinx.io.readByteArray
+import kotlinx.io.readUShort
 import org.uci.proxy.core.packet.readInt
-import org.uci.proxy.core.packet.readU16
 import org.uci.proxy.core.packet.writeInt
 import org.uci.proxy.core.packet.writeU16
 import org.uci.proxy.core.port.RandomBytes
@@ -25,20 +27,20 @@ internal fun u16Bytes(value: Int) = ByteArray(2).also { it.writeU16(0, value) }
 
 /** OpenVPN sobre TCP antepone a cada paquete su longitud en dos bytes. */
 internal class FramedConnection(private val connection: TcpConnection) {
-    private var buffer = ByteArray(0)
+    // Lo leído y aún sin entregar: sacar un paquete no copia lo que queda detrás.
+    private val buffer = Buffer()
 
     /** El siguiente paquete, o null si el servidor cerró la conexión. */
     suspend fun readFrame(): ByteArray? {
         while (true) {
             if (buffer.size >= 2) {
-                val length = buffer.readU16(0)
+                val length = buffer.peek().readUShort().toInt()
                 if (buffer.size >= 2 + length) {
-                    val frame = buffer.copyOfRange(2, 2 + length)
-                    buffer = buffer.copyOfRange(2 + length, buffer.size)
-                    return frame
+                    buffer.skip(2)
+                    return buffer.readByteArray(length)
                 }
             }
-            buffer += connection.read() ?: return null
+            buffer.write(connection.read() ?: return null)
         }
     }
 
@@ -155,22 +157,37 @@ internal class DataChannel(
     private var sendPacketId = 1
 
     fun seal(plain: ByteArray): ByteArray {
-        val packetId = u32Bytes(sendPacketId++)
-        val header = byteArrayOf(((Opcode.DATA_V2 shl 3) or KEY_ID).toByte()) +
-            byteArrayOf((peerId ushr 16).toByte(), (peerId ushr 8).toByte(), peerId.toByte())
-        val sealed = crypto.aesGcmSeal(keys.send.cipherKey, packetId + keys.send.implicitIv, header + packetId, plain)
-        return header + packetId + sealed.tag + sealed.ciphertext
+        val header = ByteArray(HEADER + PACKET_ID)
+        header[0] = ((Opcode.DATA_V2 shl 3) or KEY_ID).toByte()
+        header[1] = (peerId ushr 16).toByte()
+        header[2] = (peerId ushr 8).toByte()
+        header[3] = peerId.toByte()
+        header.writeInt(HEADER, sendPacketId++)
+        val sealed = crypto.aesGcmSeal(keys.send.cipherKey, nonce(header, keys.send), header, plain)
+        // En el cable va la etiqueta antes que el texto cifrado: cabecera | id | etiqueta | cifrado.
+        val ciphertext = sealed.size - TAG
+        return ByteArray(header.size + sealed.size).also {
+            header.copyInto(it)
+            sealed.copyInto(it, header.size, ciphertext, sealed.size)
+            sealed.copyInto(it, header.size + TAG, 0, ciphertext)
+        }
     }
 
     /** @return el paquete IP (o un mensaje de mantenimiento), o null si no se autentica. */
     fun open(wire: ByteArray): ByteArray? {
         if (wire.size < HEADER + PACKET_ID + TAG) return null
         val aad = wire.copyOfRange(0, HEADER + PACKET_ID)
-        val packetId = wire.copyOfRange(HEADER, HEADER + PACKET_ID)
-        val tag = wire.copyOfRange(HEADER + PACKET_ID, HEADER + PACKET_ID + TAG)
-        val ciphertext = wire.copyOfRange(HEADER + PACKET_ID + TAG, wire.size)
-        return crypto.aesGcmOpen(keys.receive.cipherKey, packetId + keys.receive.implicitIv, aad, ciphertext, tag)
+        val body = HEADER + PACKET_ID + TAG
+        // El cifrado espera el texto cifrado seguido de la etiqueta.
+        val sealed = ByteArray(wire.size - HEADER - PACKET_ID).also {
+            wire.copyInto(it, 0, body, wire.size)
+            wire.copyInto(it, wire.size - body, HEADER + PACKET_ID, body)
+        }
+        return crypto.aesGcmOpen(keys.receive.cipherKey, nonce(aad, keys.receive), aad, sealed)
     }
+
+    /** El vector de AES-GCM: el id del paquete y el vector implícito de la clave. */
+    private fun nonce(header: ByteArray, keys: DataKeys) = header.copyOfRange(HEADER, HEADER + PACKET_ID) + keys.implicitIv
 
     private companion object {
         const val KEY_ID = 0
