@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Para leer el DNS de la red real (Wi-Fi, datos) y resolver con él los nombres de la intranet. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Android 17 o superior: sin este permiso no se puede conectar con un proxy de la red local. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- El túnel corre en un servicio en primer plano; "systemExempted" es el tipo previsto para apps de VPN. -->
