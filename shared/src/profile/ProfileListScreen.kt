@@ -15,12 +15,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.lazy.rememberLazyListState
-import org.uci.proxy.ui.components.UciContextMenuArea
-import org.uci.proxy.ui.components.UciMenuAction
-import org.uci.proxy.ui.components.scrollIndicator
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,30 +26,35 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.uci.proxy.common.StorageFailure
 import org.uci.proxy.common.message
+import org.uci.proxy.common.pick
 import org.uci.proxy.connection.address
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
-import org.uci.proxy.core.port.TunnelState
+import org.uci.proxy.core.model.TunnelState
+import org.uci.proxy.core.model.profileIdOrNull
 import org.uci.proxy.resources.*
 import org.uci.proxy.resources.Res
 import org.uci.proxy.theme.ProxyUciTheme
 import org.uci.proxy.ui.components.UciButton
 import org.uci.proxy.ui.components.UciConfirmDialog
+import org.uci.proxy.ui.components.UciContextMenuArea
 import org.uci.proxy.ui.components.UciEmptyState
 import org.uci.proxy.ui.components.UciIconButton
 import org.uci.proxy.ui.components.UciInlineAlert
+import org.uci.proxy.ui.components.UciMaxContentWidth
+import org.uci.proxy.ui.components.UciMenuAction
 import org.uci.proxy.ui.components.UciProfileRow
 import org.uci.proxy.ui.components.UciStatusPill
 import org.uci.proxy.ui.components.UciTone
 import org.uci.proxy.ui.components.UciTopBar
+import org.uci.proxy.ui.components.scrollIndicator
 import org.uci.proxy.ui.icons.UciIcons
-import org.uci.proxy.common.StorageFailure
 
 /** Lo que la lista necesita saber del túnel. */
 data class TunnelUiModel(
@@ -62,11 +64,7 @@ data class TunnelUiModel(
 ) {
     /** Perfil con el que se está conectando o ya conectado. */
     val activeProfileId: String?
-        get() = when (state) {
-            is TunnelState.Connecting -> state.profileId
-            is TunnelState.Connected -> state.profileId
-            else -> null
-        }
+        get() = state.profileIdOrNull()
 }
 
 /** La lista de perfiles a nivel de pantalla: obtiene su ViewModel y pasa solo estado y acciones a la versión sin estado. */
@@ -74,7 +72,6 @@ data class TunnelUiModel(
 internal fun ProfileListScreen(
     onAdd: () -> Unit,
     onEdit: (String) -> Unit,
-    onOpenCatalog: (() -> Unit)?,
     viewModel: ProfileListViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -82,12 +79,10 @@ internal fun ProfileListScreen(
     ProfileListScreen(
         profiles = state.profiles,
         platformLabel = stringResource(Res.string.profile_list_platform, state.platformName, state.osVersion),
-        deleteFailed = state.deleteFailed,
         deleteFailure = state.deleteFailure,
         tunnel = state.tunnel,
         onAdd = onAdd,
         onEdit = onEdit,
-        onOpenCatalog = onOpenCatalog,
         onDelete = viewModel::delete,
         onDismissDeleteError = viewModel::dismissDeleteError,
         onConnect = viewModel::connect,
@@ -103,8 +98,8 @@ internal fun ProfileListScreen(
 fun ProfileListScreen(
     profiles: List<ProxyProfile>,
     platformLabel: String,
-    deleteFailed: Boolean,
     tunnel: TunnelUiModel,
+    /** Por qué falló el último borrado; null si no hay nada que avisar. */
     deleteFailure: StorageFailure? = null,
     onAdd: () -> Unit,
     onEdit: (String) -> Unit,
@@ -112,8 +107,6 @@ fun ProfileListScreen(
     onDismissDeleteError: () -> Unit,
     onConnect: (String) -> Unit,
     onDisconnect: () -> Unit,
-    /** Si no es null, se ofrece abrir el catálogo de componentes (solo en modo desarrollo). */
-    onOpenCatalog: (() -> Unit)? = null,
 ) {
     var pendingDelete by remember { mutableStateOf<ProxyProfile?>(null) }
     val spacing = ProxyUciTheme.spacing
@@ -126,9 +119,6 @@ fun ProfileListScreen(
                 else -> pluralStringResource(Res.plurals.profile_list_saved_count, profiles.size, profiles.size)
             },
             actions = {
-                if (onOpenCatalog != null) {
-                    UciIconButton(UciIcons.Widgets, stringResource(Res.string.profile_list_open_catalog), onOpenCatalog, bordered = false)
-                }
                 UciButton(stringResource(Res.string.profile_list_new), onAdd, icon = UciIcons.Add)
             },
         )
@@ -136,7 +126,7 @@ fun ProfileListScreen(
         Box(Modifier.fillMaxSize().scrollIndicator(listState), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
                 state = listState,
-                modifier = Modifier.widthIn(max = 720.dp).fillMaxSize(),
+                modifier = Modifier.widthIn(max = UciMaxContentWidth).fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = spacing.screenMargin, vertical = spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(spacing.gutterSmall),
             ) {
@@ -145,16 +135,10 @@ fun ProfileListScreen(
                         UciInlineAlert(failed.failure.message(), tone = UciTone.Danger)
                     }
                 }
-                if (deleteFailed) {
+                if (deleteFailure != null) {
                     item(key = "delete-failed") {
                         UciInlineAlert(
-                            stringResource(
-                                if (deleteFailure == StorageFailure.SECURE_STORAGE) {
-                                    Res.string.profile_list_delete_failed_secure_storage
-                                } else {
-                                    Res.string.profile_list_delete_failed
-                                },
-                            ),
+                            stringResource(deleteFailure.pick(Res.string.profile_list_delete_failed_secure_storage, Res.string.profile_list_delete_failed)),
                             title = stringResource(Res.string.profile_list_delete_failed_title),
                             tone = UciTone.Danger,
                             onDismiss = onDismissDeleteError,
@@ -262,11 +246,7 @@ private fun ProfileCardRow(
         // El perfil en uso no se edita hasta desconectar.
         onClick = onEdit.takeIf { !isActive },
         tags = {
-            UciStatusPill(profile.protocol.label)
-            profile.countryExit?.let {
-                UciStatusPill(stringResource(Res.string.profile_list_tag_country_exit, it.kind.label), tone = UciTone.Routing)
-            }
-            if (profile.routing.enabled) UciStatusPill(stringResource(Res.string.profile_list_tag_rules), tone = UciTone.Routing)
+            ProfileTags(profile)
             when {
                 connected?.vpnDown == true -> UciStatusPill(stringResource(Res.string.profile_list_tag_vpn_down), tone = UciTone.Warning)
                 connected != null -> UciStatusPill(stringResource(Res.string.profile_list_tag_connected), tone = UciTone.Success)
@@ -310,12 +290,6 @@ private fun ProfileCardRow(
     )
 }
 
-internal val ProxyProtocol.label: String
-    get() = when (this) {
-        ProxyProtocol.HTTP -> "HTTP"
-        ProxyProtocol.SOCKS5 -> "SOCKS5"
-    }
-
 @Preview(widthDp = 412, heightDp = 800)
 @Composable
 private fun ProfileListScreenPreview() {
@@ -326,7 +300,6 @@ private fun ProfileListScreenPreview() {
                 ProxyProfile("2", "Residencia", "10.0.0.1", 1080, ProxyProtocol.SOCKS5, ""),
             ),
             platformLabel = "ProxyUCI en Android 17",
-            deleteFailed = false,
             tunnel = TunnelUiModel(isAvailable = true, state = TunnelState.Connected("1")),
             onAdd = {},
             onEdit = {},

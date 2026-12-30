@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.uci.proxy.theme.ProxyUciTheme
 
@@ -101,11 +102,11 @@ fun UciSectionCard(
 
 /** Icono dentro de una caja redondeada, como el que encabeza tarjetas y filas. */
 @Composable
-fun UciIconBox(icon: ImageVector, modifier: Modifier = Modifier, tone: UciTone = UciTone.Neutral, size: Int = 40) {
+fun UciIconBox(icon: ImageVector, modifier: Modifier = Modifier, tone: UciTone = UciTone.Neutral, size: Dp = 40.dp) {
     val colors = tone.colors()
     Box(
         modifier = modifier
-            .size(size.dp)
+            .size(size)
             .background(if (tone == UciTone.Neutral) ProxyUciTheme.colors.control else colors.container, MaterialTheme.shapes.medium),
         contentAlignment = Alignment.Center,
     ) {
@@ -113,7 +114,7 @@ fun UciIconBox(icon: ImageVector, modifier: Modifier = Modifier, tone: UciTone =
             icon,
             contentDescription = null,
             tint = if (tone == UciTone.Neutral) MaterialTheme.colorScheme.primary else colors.content,
-            modifier = Modifier.size((size * 0.5f).dp),
+            modifier = Modifier.size(size / 2),
         )
     }
 }

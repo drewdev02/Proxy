@@ -63,10 +63,4 @@ internal fun trayIcon(status: TrayStatus, frame: Int, color: Color): ImageVector
     }.build()
 
 /** El color en Windows: el del estado, con los tonos de la app. En macOS el color lo pone el sistema. */
-internal fun trayColor(status: TrayStatus): Color = when (status) {
-    TrayStatus.DISCONNECTED -> Color(0xFF94A3B8)
-    TrayStatus.CONNECTING -> Color(0xFF38BDF8)
-    TrayStatus.CONNECTED -> Color(0xFF10B981)
-    TrayStatus.CONNECTED_WITH_PROBLEM -> Color(0xFFFBBF24)
-    TrayStatus.FAILED -> Color(0xFFF43F5E)
-}
+internal fun trayColor(status: TrayStatus): Color = Color(0xFF000000.toInt() or statusRgb(status))

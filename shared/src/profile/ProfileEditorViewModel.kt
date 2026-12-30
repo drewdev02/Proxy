@@ -2,35 +2,35 @@ package org.uci.proxy.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.uci.proxy.common.catchingFailures
+import org.uci.proxy.common.classifyStorageError
 import org.uci.proxy.common.exitSearchReason
+import org.uci.proxy.core.common.IdGenerator
+import org.uci.proxy.core.model.AppSettings
 import org.uci.proxy.core.model.CountryEngineKind
 import org.uci.proxy.core.model.CountryExitSecrets
+import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.model.RoutingRules
 import org.uci.proxy.core.port.LocalNetworkPermission
-import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.port.Logger
-import org.uci.proxy.core.common.IdGenerator
+import org.uci.proxy.core.port.ProfileRepository
+import org.uci.proxy.core.port.SettingsRepository
 import org.uci.proxy.core.profile.ProfileDraft
 import org.uci.proxy.core.profile.ProfileField
-import org.uci.proxy.core.port.ProfileRepository
 import org.uci.proxy.core.profile.ProfileValidation
 import org.uci.proxy.core.profile.ProfileValidator
 import org.uci.proxy.core.proxy.ProxyTester
-import org.uci.proxy.core.model.AppSettings
-import org.uci.proxy.core.port.SettingsRepository
 import org.uci.proxy.core.vpn.CountryEngineCatalog
 import org.uci.proxy.core.vpn.tailscale.ExitNodeListing
 import org.uci.proxy.resources.*
 import org.uci.proxy.resources.Res
-import org.uci.proxy.common.classifyStorageError
 
 class ProfileEditorViewModel(
     private val repository: ProfileRepository,
@@ -98,34 +98,22 @@ class ProfileEditorViewModel(
     fun updateDraft(draft: ProfileDraft) {
         // Al corregir un campo se retira su error; el resto se revalida al guardar.
         // El resultado de una prueba anterior deja de valer en cuanto cambian los datos.
-        state.update { current ->
-            current.copy(
-                draft = draft,
-                errors = current.errors - changedFields(current.draft, draft),
-                saveFailure = null,
-                test = current.test.afterEdit(),
-            )
+        edit { current ->
+            current.copy(draft = draft, errors = current.errors - changedFields(current.draft, draft), test = current.test.afterEdit())
         }
     }
 
     fun updatePassword(password: String) {
-        state.update { it.copy(password = password, saveFailure = null, test = it.test.afterEdit()) }
+        edit { it.copy(password = password, test = it.test.afterEdit()) }
     }
 
     fun setCountryExitEnabled(enabled: Boolean) {
-        state.update {
-            it.copy(
-                vpn = it.vpn.copy(enabled = enabled),
-                routing = it.routing.withNewRuleExitFor(enabled),
-                errors = it.errors - VPN_FIELDS,
-                saveFailure = null,
-            )
-        }
+        edit { it.copy(vpn = it.vpn.copy(enabled = enabled), routing = it.routing.withNewRuleExitFor(enabled), errors = it.errors - VPN_FIELDS) }
     }
 
     fun selectEngine(engine: CountryEngineKind) {
         if (engine !in state.value.engines) return
-        state.update { it.copy(vpn = it.vpn.copy(engine = engine), errors = it.errors - VPN_FIELDS, saveFailure = null) }
+        edit { it.copy(vpn = it.vpn.copy(engine = engine), errors = it.errors - VPN_FIELDS) }
     }
 
     fun updateTailscaleControlUrl(url: String) = updateTailscale(ProfileField.TAILSCALE_CONTROL_URL) {
@@ -140,13 +128,7 @@ class ProfileEditorViewModel(
     fun updateTailscaleHostname(hostname: String) = updateTailscale(null) { it.copy(hostname = hostname) }
 
     private fun updateTailscale(field: ProfileField?, change: (TailscaleDraft) -> TailscaleDraft) {
-        state.update {
-            it.copy(
-                vpn = it.vpn.copy(tailscale = change(it.vpn.tailscale)),
-                errors = if (field == null) it.errors else it.errors - field,
-                saveFailure = null,
-            )
-        }
+        edit { it.copy(vpn = it.vpn.copy(tailscale = change(it.vpn.tailscale)), errors = if (field == null) it.errors else it.errors - field) }
     }
 
     /**
@@ -192,17 +174,15 @@ class ProfileEditorViewModel(
     /** La persona eligió un archivo `.ovpn`: se comprueba enseguida, para avisar antes de guardar y no al conectar. */
     fun loadOvpnFile(fileName: String, text: String) {
         val vpn = state.value.vpn.withOvpnFile(fileName, text)
-        state.update {
-            it.copy(vpn = vpn, routing = it.routing.withNewRuleExitFor(vpn.enabled), errors = it.errors - ProfileField.VPN_FILE, saveFailure = null)
-        }
+        edit { it.copy(vpn = vpn, routing = it.routing.withNewRuleExitFor(vpn.enabled), errors = it.errors - ProfileField.VPN_FILE) }
     }
 
     fun updateVpnUsername(username: String) {
-        state.update { it.copy(vpn = it.vpn.copy(username = username), errors = it.errors - ProfileField.VPN_USERNAME, saveFailure = null) }
+        edit { it.copy(vpn = it.vpn.copy(username = username), errors = it.errors - ProfileField.VPN_USERNAME) }
     }
 
     fun updateVpnPassword(password: String) {
-        state.update { it.copy(vpn = it.vpn.copy(password = password), saveFailure = null) }
+        edit { it.copy(vpn = it.vpn.copy(password = password)) }
     }
 
     fun setRoutingEnabled(enabled: Boolean) = updateRouting { it.withEnabled(enabled) }
@@ -238,10 +218,13 @@ class ProfileEditorViewModel(
 
     fun removeRule(index: Int) = updateRouting { it.withRuleRemoved(index) }
 
-    /** Un cambio en las reglas: un aviso de guardado fallido anterior ya no vale. */
-    private fun updateRouting(change: (RoutingDraft) -> RoutingDraft) {
-        state.update { it.copy(routing = change(it.routing), saveFailure = null) }
-    }
+    private fun updateRouting(change: (RoutingDraft) -> RoutingDraft) = edit { it.copy(routing = change(it.routing)) }
+
+    /**
+     * Un cambio de la persona: un aviso de guardado fallido anterior ya no vale. Escribir la regla nueva y añadir una
+     * inválida no pasan por aquí: no lo borran (ADR 0006).
+     */
+    private inline fun edit(change: (ProfileEditorUiState) -> ProfileEditorUiState) = state.update { change(it).copy(saveFailure = null) }
 
     /**
      * La pantalla ya reaccionó al guardado y se cerró. Sin esto, [ProfileEditorUiState.saved] seguiría a true y, si el
@@ -289,14 +272,14 @@ class ProfileEditorViewModel(
                     val exit = exitWithSecrets?.first
                     val secrets = exitWithSecrets?.second
                     val profile = validation.profile.copy(countryExit = exit, routing = current.routing.rules, uciQuota = current.uciQuota)
-                    val failure = try {
+                    val failure = catchingFailures(
+                        onFailure = { e ->
+                            logger.log(LogLevel.ERROR, TAG, "No se pudo guardar el perfil: ${e.message}")
+                            classifyStorageError(e)
+                        },
+                    ) {
                         repository.save(profile, current.password, secrets)
                         null
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        logger.log(LogLevel.ERROR, TAG, "No se pudo guardar el perfil: ${e.message}")
-                        classifyStorageError(e)
                     }
                     state.update { it.copy(isSaving = false, saved = failure == null, saveFailure = failure) }
                 }
@@ -306,18 +289,16 @@ class ProfileEditorViewModel(
 
     /** Consultar (o no) la cuota de la UCI con este perfil. */
     fun setUciQuota(enabled: Boolean) {
-        state.update { it.copy(uciQuota = enabled, saveFailure = null) }
+        edit { it.copy(uciQuota = enabled) }
     }
 
     /** Frontera con la interfaz: un fallo del almacén se registra y se muestra, no tumba la app. */
-    private suspend fun <T> guarded(action: String, block: suspend () -> T): T? = try {
-        block()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        logger.log(LogLevel.ERROR, TAG, "No se pudo $action: ${e.message}")
-        null
-    }
+    private suspend fun <T> guarded(action: String, block: suspend () -> T): T? = catchingFailures(
+        onFailure = { e ->
+            logger.log(LogLevel.ERROR, TAG, "No se pudo $action: ${e.message}")
+            null
+        },
+    ) { block() }
 
     private fun changedFields(old: ProfileDraft, new: ProfileDraft): Set<ProfileField> = buildSet {
         if (old.name != new.name) add(ProfileField.NAME)

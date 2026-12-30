@@ -12,9 +12,9 @@ import org.uci.proxy.core.engine.TunnelStateStore
 import org.uci.proxy.core.log.LogBuffer
 import org.uci.proxy.core.model.LogEntry
 import org.uci.proxy.core.model.LogLevel
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.PlatformTunnel
-import org.uci.proxy.core.port.TunnelState
 import org.uci.proxy.core.traffic.TrafficMonitor
 import java.io.BufferedReader
 import java.io.IOException

@@ -3,12 +3,17 @@ package org.uci.proxy.desktop
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.uci.proxy.core.common.AppDispatchers
+import org.uci.proxy.core.data.StoredProfileRepository
+import org.uci.proxy.core.data.StoredSettingsRepository
 import org.uci.proxy.core.dns.buildDnsQuery
 import org.uci.proxy.core.engine.TunAddressPlanner
 import org.uci.proxy.core.engine.TunnelEngineFactory
@@ -20,28 +25,31 @@ import org.uci.proxy.core.fakes.FakeTunnelConnection
 import org.uci.proxy.core.fakes.InMemoryKeyValueStore
 import org.uci.proxy.core.fakes.InMemorySecretStore
 import org.uci.proxy.core.fakes.RecordingLogger
+import org.uci.proxy.core.fakes.fakeEngines
 import org.uci.proxy.core.log.BufferedLogger
 import org.uci.proxy.core.log.LogBuffer
-import org.uci.proxy.core.model.LogEntry
 import org.uci.proxy.core.model.AppSettings
-import org.uci.proxy.core.model.NameOutcome
-import org.uci.proxy.core.data.StoredSettingsRepository
-import org.uci.proxy.core.model.LogLevel
-import kotlin.time.Clock
-import org.uci.proxy.core.model.ProxyProfile
-import org.uci.proxy.core.model.ProxyProtocol
-import org.uci.proxy.core.fakes.fakeEngines
-import org.uci.proxy.core.vpn.CountryExitStart
-import org.uci.proxy.core.vpn.VpnConnectResult
 import org.uci.proxy.core.model.CountryExit
 import org.uci.proxy.core.model.CountryExitSecrets
+import org.uci.proxy.core.model.LogEntry
+import org.uci.proxy.core.model.LogLevel
+import org.uci.proxy.core.model.NameOutcome
+import org.uci.proxy.core.model.NetFailure
+import org.uci.proxy.core.model.OvpnConfigError
+import org.uci.proxy.core.model.ProxyProblem
+import org.uci.proxy.core.model.ProxyProfile
+import org.uci.proxy.core.model.ProxyProtocol
+import org.uci.proxy.core.model.RouteExit
+import org.uci.proxy.core.model.TrafficUsage
+import org.uci.proxy.core.model.TunnelFailure
+import org.uci.proxy.core.model.TunnelState
+import org.uci.proxy.core.model.VpnHandshakeIssue
 import org.uci.proxy.core.packet.buildUdpPacket
 import org.uci.proxy.core.packet.parseIpv4
-import org.uci.proxy.core.port.ProxyProblem
-import org.uci.proxy.core.port.TunnelFailure
-import org.uci.proxy.core.port.TunnelState
-import org.uci.proxy.core.common.AppDispatchers
-import org.uci.proxy.core.data.StoredProfileRepository
+import org.uci.proxy.core.proxy.ProxyConnectors
+import org.uci.proxy.core.traffic.TrafficDelta
+import org.uci.proxy.core.vpn.CountryExitStart
+import org.uci.proxy.core.vpn.VpnConnectResult
 import java.net.InetAddress
 import java.net.Socket
 import java.nio.file.Files
@@ -49,21 +57,16 @@ import java.nio.file.Path
 import kotlin.io.path.exists
 import kotlin.test.AfterTest
 import kotlin.test.Test
-import org.uci.proxy.core.model.RouteExit
-import org.uci.proxy.core.traffic.TrafficDelta
-import org.uci.proxy.core.model.TrafficUsage
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
-import org.uci.proxy.core.model.OvpnConfigError
-import org.uci.proxy.core.model.VpnHandshakeIssue
-import org.uci.proxy.core.port.NetFailure
 
 class EngineProtocolTest {
     private val profile = ProxyProfile("p1", "UCI", "proxy.uci.cu", 3128, ProxyProtocol.HTTP, "andrey")
@@ -262,7 +265,7 @@ class DesktopTunnelIntegrationTest {
         val runner = TunnelRunner(
             profiles = repository,
             addressPlanner = TunAddressPlanner(localAddresses = { emptyList() }, randomBytes = { ByteArray(it) { 56 } }),
-            engineFactory = TunnelEngineFactory(listOf(connector), { ByteArray(it) { 1 } }, TimeSource.Monotonic, logger),
+            engineFactory = TunnelEngineFactory(ProxyConnectors(listOf(connector)), { ByteArray(it) { 1 } }, TimeSource.Monotonic, logger),
             hostResolver = { host -> "10.8.0.20".also { receivedHost = host } },
             stateStore = stateStore,
             dispatchers = dispatchers,
@@ -288,16 +291,18 @@ class DesktopTunnelIntegrationTest {
         val job = scope.launch {
             Socket(InetAddress.getLoopbackAddress(), port).use { engineSession(engineMaxDuration).serve(it, token) }
         }
-        return object : EngineProcess {
-            override val isAlive get() = job.isActive
-
-            override fun destroy() {
-                job.cancel()
-            }
-        }
+        return TestEngineProcess.of(job)
     }
 
-    private val controller = DesktopTunnelController(
+    /** Plazo de parada del [controller]; cada prueba puede cambiarlo antes de usarlo. */
+    private var stopGrace: Duration = 30.seconds
+
+    /** Plazo para presentar el token del [controller]. */
+    private var tokenTimeout: Duration = 300.milliseconds
+
+    private val controller by lazy { newController() }
+
+    private fun newController() = DesktopTunnelController(
         profiles = repository,
         launcher = EngineLauncher { port, tokenFile -> launchBehaviour(port, tokenFile) },
         randomBytes = { ByteArray(it) { 7 } },
@@ -307,7 +312,29 @@ class DesktopTunnelIntegrationTest {
         settings = StoredSettingsRepository(InMemoryKeyValueStore()),
         nameStatus = { id, outcome -> windowNameStatus += id to outcome },
         launchTimeout = 5.seconds,
+        tokenTimeout = tokenTimeout,
+        stopGrace = stopGrace,
     )
+
+    /**
+     * Un motor falso que habla el protocolo a mano: presenta el token, recibe el perfil, dice que conectó y, al recibir
+     * STOP, hace lo que diga [onStop] con el socket abierto.
+     */
+    private fun scriptedEngine(onStop: (java.io.BufferedReader, java.io.PrintWriter) -> Unit): (Int, Path) -> EngineProcess = { port, tokenFile ->
+        val token = Files.readString(tokenFile)
+        val job = scope.launch {
+            Socket(InetAddress.getLoopbackAddress(), port).use { socket ->
+                val reader = socket.getInputStream().bufferedReader()
+                val writer = java.io.PrintWriter(socket.getOutputStream(), true)
+                writer.println(token)
+                reader.readLine() // START
+                writer.println(EngineProtocol.encodeState(TunnelState.Connected("p1")))
+                while (reader.readLine() != EngineProtocol.STOP) Unit
+                onStop(reader, writer)
+            }
+        }
+        TestEngineProcess.of(job)
+    }
 
     @AfterTest
     fun cleanUp() {
@@ -463,11 +490,7 @@ class DesktopTunnelIntegrationTest {
         repository.save(profile, "secreta")
         // Como osascript cuando se cancela la contraseña: el proceso termina sin que el motor llegue a existir.
         launchBehaviour = { _, _ ->
-            object : EngineProcess {
-                override val isAlive = false
-
-                override fun destroy() = Unit
-            }
+            TestEngineProcess.ended()
         }
 
         controller.connect(profile.id)
@@ -486,11 +509,7 @@ class DesktopTunnelIntegrationTest {
                     intruderGot = socket.getInputStream().bufferedReader().readLine()
                 }
             }
-            object : EngineProcess {
-                override val isAlive get() = job.isActive
-
-                override fun destroy() = job.cancel()
-            }
+            TestEngineProcess.of(job)
         }
 
         controller.connect(profile.id)
@@ -498,6 +517,89 @@ class DesktopTunnelIntegrationTest {
         awaitState { it is TunnelState.Failed }
         kotlinx.coroutines.delay(200.milliseconds)
         assertNull(intruderGot, "no recibió ni el perfil ni la contraseña")
+    }
+
+    @Test
+    fun `a local process that connects and stays silent does not block the real engine`() = runBlocking<Unit> {
+        repository.save(profile, "secreta")
+        val silent = java.util.concurrent.CopyOnWriteArrayList<Socket>()
+        launchBehaviour = { port, tokenFile ->
+            // Llega antes que el motor y no manda nada.
+            silent += Socket(InetAddress.getLoopbackAddress(), port)
+            val engine = scope.launch {
+                delay(100.milliseconds)
+                launchInProcess(port, tokenFile)
+            }
+            TestEngineProcess(alive = { true }, onDestroy = { engine.cancel() })
+        }
+
+        try {
+            controller.connect(profile.id)
+
+            assertEquals(TunnelState.Connected("p1"), awaitState { it is TunnelState.Connected })
+            assertEquals(-1, silent.single().getInputStream().read(), "al callado se le cerró la conexión sin darle nada")
+            controller.disconnect()
+            awaitState { it == TunnelState.Disconnected }
+        } finally {
+            silent.forEach { it.close() }
+        }
+    }
+
+    @Test
+    fun `disconnecting while a local connection has not presented the token is not logged as a rejection`() = runBlocking<Unit> {
+        repository.save(profile, "secreta")
+        tokenTimeout = 10.seconds
+        val silent = java.util.concurrent.CopyOnWriteArrayList<Socket>()
+        launchBehaviour = { port, _ ->
+            silent += Socket(InetAddress.getLoopbackAddress(), port)
+            TestEngineProcess.running()
+        }
+        try {
+            controller.connect(profile.id)
+            delay(300.milliseconds) // la ventana ya aceptó la conexión y espera el token
+
+            controller.disconnect()
+
+            assertEquals(TunnelState.Disconnected, awaitState { it == TunnelState.Disconnected })
+            assertTrue(logger.entries.none { "rechazada" in it.second }, "registro: ${logger.entries}")
+        } finally {
+            silent.forEach { it.close() }
+        }
+    }
+
+    @Test
+    fun `an engine that ignores STOP is cut off when the stop grace runs out`() = runBlocking<Unit> {
+        repository.save(profile, "secreta")
+        stopGrace = 500.milliseconds
+        // No cierra nunca: como un motor colgado, sigue leyendo hasta que le cierren el socket.
+        launchBehaviour = scriptedEngine { reader, _ -> while (reader.readLine() != null) Unit }
+        controller.connect(profile.id)
+        awaitState { it is TunnelState.Connected }
+        val stopped = TimeSource.Monotonic.markNow()
+
+        controller.disconnect()
+
+        assertEquals(TunnelState.Disconnected, awaitState { it == TunnelState.Disconnected })
+        assertTrue(stopped.elapsedNow() >= 400.milliseconds, "esperó al motor antes de cortar: ${stopped.elapsedNow()}")
+    }
+
+    @Test
+    fun `an engine that closes within the stop grace keeps its last messages and state`() = runBlocking<Unit> {
+        repository.save(profile, "secreta")
+        stopGrace = 5.seconds
+        launchBehaviour = scriptedEngine { _, writer ->
+            // Deshacer rutas y DNS lleva su tiempo; luego cuenta cómo le fue y cierra.
+            Thread.sleep(1_000)
+            writer.println(EngineProtocol.encodeLog(LogEntry(1, 2_000, LogLevel.WARN, "Motor", "No se pudo quitar una ruta")))
+            writer.println(EngineProtocol.encodeState(TunnelState.Failed(TunnelFailure.EngineInternal)))
+        }
+        controller.connect(profile.id)
+        awaitState { it is TunnelState.Connected }
+
+        controller.disconnect()
+
+        assertEquals(TunnelState.Failed(TunnelFailure.EngineInternal), awaitState { it !is TunnelState.Connected })
+        assertTrue(windowLogs.entries.value.any { it.message == "No se pudo quitar una ruta" })
     }
 
     @Test
@@ -521,6 +623,33 @@ class DesktopTunnelIntegrationTest {
 
         assertEquals(TunnelState.Failed(TunnelFailure.ProfileNotFound), controller.state.value)
         assertFalse(launched)
+    }
+
+    @Test
+    fun `two connects at once launch a single engine`() = runBlocking<Unit> {
+        repository.save(profile, "secreta")
+        val launches = java.util.concurrent.atomic.AtomicInteger()
+        launchBehaviour = { port, file -> launches.incrementAndGet(); launchInProcess(port, file) }
+
+        List(4) { async(Dispatchers.IO) { controller.connect(profile.id) } }.awaitAll()
+
+        awaitState { it is TunnelState.Connected }
+        assertEquals(1, launches.get())
+        controller.disconnect()
+        awaitState { it == TunnelState.Disconnected }
+    }
+
+    @Test
+    fun `closing the controller ends the session and refuses new ones`() = runBlocking<Unit> {
+        repository.save(profile, "secreta")
+        controller.connect(profile.id)
+        awaitState { it is TunnelState.Connected }
+
+        controller.close()
+
+        assertEquals(TunnelState.Disconnected, awaitState { it == TunnelState.Disconnected })
+        controller.connect(profile.id)
+        assertEquals(TunnelState.Disconnected, controller.state.value)
     }
 
     @Test

@@ -1,9 +1,10 @@
 package org.uci.proxy.profile
 
 import kotlinx.coroutines.CompletableDeferred
+import org.uci.proxy.core.fakes.RecordingLogger
+import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
-import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.profile.ProfileDraft
 import org.uci.proxy.core.profile.ProfileField
 import org.uci.proxy.core.profile.ProfileValidator
@@ -13,7 +14,6 @@ import org.uci.proxy.fakes.FakeLocalNetworkPermission
 import org.uci.proxy.fakes.FakeProfileRepository
 import org.uci.proxy.fakes.FakeProxyTester
 import org.uci.proxy.fakes.MainDispatcherTest
-import org.uci.proxy.fakes.RecordingLogger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

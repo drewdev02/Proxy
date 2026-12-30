@@ -6,14 +6,14 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.test.runTest
+import org.uci.proxy.core.model.NetFailure
+import org.uci.proxy.core.port.QuotaFetch
+import org.uci.proxy.core.quota.QuotaSoap
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
-import kotlinx.coroutines.test.runTest
-import org.uci.proxy.core.port.NetFailure
-import org.uci.proxy.core.port.QuotaFetch
-import org.uci.proxy.core.quota.QuotaSoap
 
 /** Respuestas de ejemplo con la forma de un servicio SOAP en PHP, como el de la UCI. */
 private fun answer(vararg fields: Pair<String, String>) =

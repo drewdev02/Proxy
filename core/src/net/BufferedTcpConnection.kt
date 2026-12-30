@@ -1,7 +1,7 @@
 package org.uci.proxy.core.net
 
+import org.uci.proxy.core.model.NetFailure
 import org.uci.proxy.core.port.TcpConnection
-import org.uci.proxy.core.port.NetFailure
 import org.uci.proxy.core.port.TcpException
 
 /**

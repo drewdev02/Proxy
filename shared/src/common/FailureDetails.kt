@@ -16,11 +16,14 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
-import org.uci.proxy.resources.Res
+import org.uci.proxy.core.proxy.ProxyTestResult
 import org.uci.proxy.resources.*
+import org.uci.proxy.resources.Res
 import org.uci.proxy.theme.ProxyUciTheme
 import org.uci.proxy.ui.components.UciButton
 import org.uci.proxy.ui.components.UciButtonVariant
+import org.uci.proxy.ui.components.UciInlineAlert
+import org.uci.proxy.ui.components.UciTone
 import org.uci.proxy.ui.components.colors
 import org.uci.proxy.ui.icons.UciIcons
 
@@ -67,4 +70,19 @@ internal fun FailureDetails(code: String, detail: String? = null, modifier: Modi
             }
         }
     }
+}
+
+/** El resultado de la prueba del proxy: la frase, con su tono, y sus «Detalles» si falló. */
+@Composable
+internal fun ProxyTestOutcome(result: ProxyTestResult) {
+    Column {
+        UciInlineAlert(result.message(), tone = result.tone)
+        result.code?.let { FailureDetails(it, result.technicalDetail) }
+    }
+}
+
+/** El aviso de que la prueba del proxy no se hizo porque falta el permiso de red local. */
+@Composable
+internal fun LocalNetworkDeniedAlert() {
+    UciInlineAlert(stringResource(LocalNetworkDeniedForTest), tone = UciTone.Warning)
 }

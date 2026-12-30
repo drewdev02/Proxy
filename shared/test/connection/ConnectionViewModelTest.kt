@@ -1,46 +1,50 @@
 package org.uci.proxy.connection
 
-import kotlin.test.Test
-import org.uci.proxy.core.traffic.TrafficDelta
-import org.uci.proxy.core.traffic.TrafficStore
-import kotlinx.coroutines.flow.MutableStateFlow
-import org.uci.proxy.core.quota.QuotaStatus
-import org.uci.proxy.core.quota.QuotaTracker
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TestTimeSource
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.uci.proxy.core.data.StoredActiveProfileStore
+import org.uci.proxy.core.fakes.InMemoryKeyValueStore
 import org.uci.proxy.core.log.LogBuffer
 import org.uci.proxy.core.model.CountryExit
+import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
 import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.model.RouteRule
 import org.uci.proxy.core.model.RoutingRules
 import org.uci.proxy.core.model.RuleKind
-import org.uci.proxy.core.model.LogLevel
-import org.uci.proxy.core.port.TunnelFailure
-import org.uci.proxy.core.port.TunnelState
-import org.uci.proxy.core.data.StoredActiveProfileStore
+import org.uci.proxy.core.model.TunnelFailure
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.proxy.ProxyFailure
 import org.uci.proxy.core.proxy.ProxyTestResult
+import org.uci.proxy.core.quota.QuotaStatus
+import org.uci.proxy.core.quota.QuotaTracker
+import org.uci.proxy.core.traffic.TrafficDelta
+import org.uci.proxy.core.traffic.TrafficStore
 import org.uci.proxy.fakes.FakeLocalNetworkPermission
 import org.uci.proxy.fakes.FakeProfileRepository
 import org.uci.proxy.fakes.FakeProxyTester
 import org.uci.proxy.fakes.FakeTunnel
-import org.uci.proxy.fakes.InMemoryKeyValueStore
 import org.uci.proxy.fakes.MainDispatcherTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
 
 class ConnectionViewModelTest : MainDispatcherTest() {
     private val uci = ProxyProfile("p1", "UCI", "proxy.uci.cu", 8080, ProxyProtocol.HTTP, "ana")
     private val home = ProxyProfile("p2", "Casa", "10.0.0.1", 3128, ProxyProtocol.SOCKS5, "")
     private val repository = FakeProfileRepository(listOf(uci, home)).apply { passwords["p1"] = "secreto" }
     private val storage = InMemoryKeyValueStore()
+
+    /** El mismo almacén para el view model y sus atajos, como en la app (Koin da uno solo). */
+    private val activeStore = StoredActiveProfileStore(storage)
     private val tunnel = FakeTunnel()
     private val gate = CompletableDeferred<Unit>()
     private val tester = FakeProxyTester()
@@ -49,13 +53,16 @@ class ConnectionViewModelTest : MainDispatcherTest() {
     private val clock = TestTimeSource()
     private val traffic = TrafficStore()
 
+    private fun shortcuts(tunnel: FakeTunnel, quota: QuotaTracker = QuotaTracker.None) =
+        TunnelShortcuts(repository, activeStore, tunnel, tunnel, quota)
+
     private fun viewModel(
         proxyTester: FakeProxyTester = tester,
         available: FakeTunnel = tunnel,
     ) = ConnectionViewModel(
         profiles = repository,
-        activeProfileStore = StoredActiveProfileStore(storage),
-        control = available,
+        activeProfileStore = activeStore,
+        shortcuts = shortcuts(available),
         monitor = available,
         proxyTester = proxyTester,
         localNetworkPermission = permission,
@@ -70,10 +77,13 @@ class ConnectionViewModelTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `the chosen profile is remembered for the next time`() {
-        viewModel().selectProfile("p2")
+    fun `the chosen profile is shown and remembered for the next time`() {
+        val vm = viewModel()
 
-        assertEquals(home, viewModel().uiState.value.activeProfile)
+        vm.selectProfile("p2")
+
+        assertEquals(home, vm.uiState.value.activeProfile)
+        assertEquals("p2", StoredActiveProfileStore(storage).activeProfileId.value, "guardado para la próxima vez")
     }
 
     @Test
@@ -91,7 +101,7 @@ class ConnectionViewModelTest : MainDispatcherTest() {
     fun `actions use the current data even when nobody is watching the screen`() {
         // Sin suscriptor el uiState no se recalcula (WhileSubscribed): las acciones deben leer de las fuentes.
         val unwatched = ConnectionViewModel(
-            repository, StoredActiveProfileStore(storage), tunnel, tunnel, tester, permission, logs, clock, traffic,
+            repository, activeStore, shortcuts(tunnel), tunnel, tester, permission, logs, clock, traffic,
         )
         unwatched.selectProfile("p2")
 
@@ -99,7 +109,7 @@ class ConnectionViewModelTest : MainDispatcherTest() {
 
         assertEquals(listOf("p2"), tunnel.connectRequests)
         unwatched.selectProfile("p1")
-        assertEquals("p2", StoredActiveProfileStore(storage).activeProfileId.value, "conectado no se cambia de perfil")
+        assertEquals("p2", activeStore.activeProfileId.value, "conectado no se cambia de perfil")
     }
 
     @Test
@@ -224,6 +234,18 @@ class ConnectionViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun `the traffic readings do not filter the log again`() {
+        val vm = viewModel()
+        logs.append(1, LogLevel.INFO, "Tunnel", "uno")
+        val before = vm.uiState.value.recentActivity
+
+        traffic.record(TrafficDelta(millis = 1_000, up = 1, down = 1, connections = 1))
+
+        assertEquals(1, vm.uiState.value.traffic.upRate)
+        assertSame(before, vm.uiState.value.recentActivity)
+    }
+
+    @Test
     fun `without a tunnel on this platform connecting is not offered`() {
         assertFalse(viewModel(available = FakeTunnel(isAvailable = false)).uiState.value.tunnelAvailable)
     }
@@ -251,7 +273,9 @@ class ConnectionViewModelTest : MainDispatcherTest() {
                 status.value = status.value.copy(paused = false)
             }
         }
-        val vm = ConnectionViewModel(repository, StoredActiveProfileStore(storage), tunnel, tunnel, tester, permission, logs, clock, traffic, tracker)
+        val vm = ConnectionViewModel(
+            repository, activeStore, shortcuts(tunnel, tracker), tunnel, tester, permission, logs, clock, traffic, tracker,
+        )
             .also { it.uiState.keepSubscribed() }
         assertTrue(vm.uiState.value.quota.paused)
 
@@ -264,8 +288,10 @@ class ConnectionViewModelTest : MainDispatcherTest() {
 
     @Test
     fun `no profiles means nothing to connect`() {
+        val none = FakeProfileRepository()
         val empty = ConnectionViewModel(
-            FakeProfileRepository(), StoredActiveProfileStore(storage), tunnel, tunnel, tester, permission, logs, clock, traffic,
+            none, activeStore, TunnelShortcuts(none, activeStore, tunnel, tunnel), tunnel,
+            tester, permission, logs, clock, traffic,
         ).also { it.uiState.keepSubscribed() }
 
         empty.connect()

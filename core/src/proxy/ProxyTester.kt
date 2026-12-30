@@ -1,7 +1,7 @@
 package org.uci.proxy.core.proxy
 
-import org.uci.proxy.core.model.ProtocolIssue
 import kotlinx.coroutines.withTimeoutOrNull
+import org.uci.proxy.core.model.ProtocolIssue
 import org.uci.proxy.core.model.ProxyProfile
 import kotlin.time.Duration
 
@@ -21,15 +21,15 @@ interface ProxyTester {
 /**
  * Prueba un perfil abriendo de verdad un túnel hacia [target] y cerrándolo enseguida.
  *
- * @param connectors uno por protocolo; se usa el que coincide con el perfil.
+ * @param connectors se usa el del protocolo del perfil.
  */
 class ConnectingProxyTester(
-    private val connectors: List<ProxyConnector>,
+    private val connectors: ProxyConnectors,
     private val target: ProxyTarget,
     private val timeout: Duration,
 ) : ProxyTester {
     override suspend fun test(profile: ProxyProfile, password: String): ProxyTestResult {
-        val connector = connectors.firstOrNull { it.protocol == profile.protocol }
+        val connector = connectors.forProtocol(profile.protocol)
             ?: return ProxyTestResult.Failure(ProxyFailure.ProtocolError(ProtocolIssue.NO_CONNECTOR, "Protocolo ${profile.protocol} no disponible"))
 
         val result = withTimeoutOrNull(timeout) { connector.connect(profile, password, target) }

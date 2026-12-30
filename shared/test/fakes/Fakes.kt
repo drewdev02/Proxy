@@ -3,17 +3,13 @@ package org.uci.proxy.fakes
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import org.uci.proxy.core.model.CountryExitSecrets
 import org.uci.proxy.core.model.ProxyProfile
-import org.uci.proxy.core.port.KeyValueStore
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.port.LocalNetworkPermission
-import org.uci.proxy.core.model.LogLevel
-import org.uci.proxy.core.port.Logger
-import org.uci.proxy.core.port.SecretStore
+import org.uci.proxy.core.port.ProfileRepository
 import org.uci.proxy.core.port.TunnelControl
 import org.uci.proxy.core.port.TunnelMonitor
-import org.uci.proxy.core.port.TunnelState
-import org.uci.proxy.core.model.CountryExitSecrets
-import org.uci.proxy.core.port.ProfileRepository
 import org.uci.proxy.core.proxy.ProxyTestResult
 import org.uci.proxy.core.proxy.ProxyTester
 
@@ -86,41 +82,5 @@ class FakeTunnel(override val isAvailable: Boolean = true) : TunnelControl, Tunn
     /** Pone el túnel en [state] como si lo hubiera cambiado el motor (conectando, fallo, VPN caída…). */
     fun emit(state: TunnelState) {
         mutableState.value = state
-    }
-}
-
-class RecordingLogger : Logger {
-    val entries = mutableListOf<Pair<LogLevel, String>>()
-
-    override fun log(level: LogLevel, tag: String, message: String) {
-        entries += level to message
-    }
-}
-
-class InMemoryKeyValueStore : KeyValueStore {
-    private val values = mutableMapOf<String, String>()
-
-    override fun getString(key: String): String? = values[key]
-
-    override fun putString(key: String, value: String) {
-        values[key] = value
-    }
-
-    override fun remove(key: String) {
-        values.remove(key)
-    }
-}
-
-class InMemorySecretStore : SecretStore {
-    private val secrets = mutableMapOf<String, String>()
-
-    override fun put(key: String, value: String) {
-        secrets[key] = value
-    }
-
-    override fun get(key: String): String? = secrets[key]
-
-    override fun remove(key: String) {
-        secrets.remove(key)
     }
 }

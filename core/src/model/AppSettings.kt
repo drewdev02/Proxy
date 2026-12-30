@@ -84,5 +84,11 @@ data class QuotaSettings(
         val ALERT_THRESHOLDS = listOf(50, 75, 90)
         val CHECK_INTERVALS = listOf(5, 15, 30)
         const val PAUSE_THRESHOLD = 90
+
+        /** Cuántos puntos por debajo de un umbral tiene que bajar el consumo para que su aviso (o la pausa) vuelva a valer. */
+        const val REARM_MARGIN = 5
+
+        /** Por debajo de este porcentaje la pausa vuelve a valer tras haber decidido seguir. */
+        const val RESUME_THRESHOLD = PAUSE_THRESHOLD - REARM_MARGIN
     }
 }

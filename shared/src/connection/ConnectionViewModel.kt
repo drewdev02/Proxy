@@ -3,33 +3,31 @@ package org.uci.proxy.connection
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.uci.proxy.common.stateInUi
 import org.uci.proxy.core.log.LogBuffer
 import org.uci.proxy.core.model.LogEntry
+import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.model.RuleKind
-import org.uci.proxy.core.port.LocalNetworkPermission
-import org.uci.proxy.core.model.LogLevel
-import org.uci.proxy.core.port.TunnelControl
-import org.uci.proxy.core.port.TunnelMonitor
-import org.uci.proxy.core.port.TunnelState
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.port.ActiveProfileStore
+import org.uci.proxy.core.port.LocalNetworkPermission
 import org.uci.proxy.core.port.ProfileRepository
-import org.uci.proxy.core.profile.resolveActiveProfileId
+import org.uci.proxy.core.port.TunnelMonitor
 import org.uci.proxy.core.proxy.ProxyTestResult
 import org.uci.proxy.core.proxy.ProxyTester
-import org.uci.proxy.core.traffic.LiveTraffic
-import org.uci.proxy.core.traffic.TrafficMonitor
 import org.uci.proxy.core.quota.QuotaStatus
 import org.uci.proxy.core.quota.QuotaTracker
+import org.uci.proxy.core.traffic.LiveTraffic
+import org.uci.proxy.core.traffic.TrafficMonitor
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlin.time.measureTimedValue
@@ -89,9 +87,10 @@ data class ConnectionUiState(
 ) {
     /** Con el túnel ocupado con un perfil no se cambia de perfil: primero hay que desconectar. */
     val canChangeProfile: Boolean
-        get() = tunnel is TunnelState.Disconnected || tunnel is TunnelState.Failed
+        get() = TunnelShortcuts.canChangeProfile(tunnel)
 
-    val routing: RoutingSummary? get() = activeProfile?.routingSummary()
+    /** Cómo sale el tráfico del perfil activo; se cuenta una vez por estado, no en cada lectura. */
+    val routing: RoutingSummary? = activeProfile?.routingSummary()
 }
 
 /**
@@ -101,7 +100,8 @@ data class ConnectionUiState(
 class ConnectionViewModel(
     private val profiles: ProfileRepository,
     private val activeProfileStore: ActiveProfileStore,
-    private val control: TunnelControl,
+    /** Conectar y elegir perfil, con las mismas reglas que el menú y el icono del escritorio. */
+    private val shortcuts: TunnelShortcuts,
     private val monitor: TunnelMonitor,
     private val proxyTester: ProxyTester,
     private val localNetworkPermission: LocalNetworkPermission,
@@ -125,29 +125,25 @@ class ConnectionViewModel(
         }.launchIn(viewModelScope)
     }
 
-    /**
-     * Solo se calcula mientras alguien lo mira (y 5 s más, para no reiniciar al girar la pantalla), como recomienda Google.
-     * Por eso las acciones no leen de aquí: leen de las fuentes, que siempre están al día.
-     */
+    /** Ver [stateInUi]: las acciones no leen de aquí, sino de las fuentes. */
     val uiState: StateFlow<ConnectionUiState> = combine(
         profiles.profiles,
         activeProfileStore.activeProfileId,
         monitor.state,
         combine(check, connectedSince, ::Pair),
-        combine(logBuffer.entries, traffic.live, quota.status, ::Triple),
-    ) { list, chosen, tunnel, (check, since), (log, live, quotaStatus) ->
-        buildState(list, chosen, tunnel, check, since, log, live, quotaStatus)
-    }.stateIn(
+        // La actividad reciente se filtra cuando cambia el registro, no con cada lectura del tráfico.
+        combine(logBuffer.entries.map(::recentActivity), traffic.live, quota.status, ::Triple),
+    ) { list, chosen, tunnel, (check, since), (recent, live, quotaStatus) ->
+        buildState(list, chosen, tunnel, check, since, recent, live, quotaStatus)
+    }.stateInUi(
         viewModelScope,
-        SharingStarted.WhileSubscribed(5_000),
-        // El primer fotograma ya con los datos de ahora, no vacío.
         buildState(
             profiles.profiles.value,
             activeProfileStore.activeProfileId.value,
             monitor.state.value,
             check.value,
             connectedSince.value,
-            logBuffer.entries.value,
+            recentActivity(logBuffer.entries.value),
             traffic.live.value,
             quota.status.value,
         ),
@@ -159,47 +155,46 @@ class ConnectionViewModel(
         tunnel: TunnelState,
         check: ProxyCheck,
         since: TimeMark?,
-        log: List<LogEntry>,
+        recent: List<LogEntry>,
         live: LiveTraffic,
         quotaStatus: QuotaStatus,
     ) = ConnectionUiState(
-        tunnelAvailable = control.isAvailable,
+        tunnelAvailable = shortcuts.isAvailable,
         profiles = list,
         activeProfile = activeProfile(list, chosen, tunnel),
         tunnel = tunnel,
         connectedSince = since,
         check = check,
-        recentActivity = log.asReversed().asSequence().filter { it.level >= LogLevel.INFO }.take(RECENT_ACTIVITY).toList(),
+        recentActivity = recent,
         traffic = live,
         quota = quotaStatus,
     )
 
+    private fun recentActivity(log: List<LogEntry>): List<LogEntry> =
+        log.asReversed().asSequence().filter { it.level >= LogLevel.INFO }.take(RECENT_ACTIVITY).toList()
+
     private fun activeProfile(list: List<ProxyProfile>, chosen: String?, tunnel: TunnelState): ProxyProfile? {
-        val activeId = resolveActiveProfileId(list.map { it.id }, chosen, tunnel.profileIdOrNull())
+        val activeId = TunnelShortcuts.activeProfileId(list, chosen, tunnel)
         return list.firstOrNull { it.id == activeId }
     }
 
     /** El perfil activo según las fuentes, para las acciones (no depende de que la pantalla esté mirando). */
-    private fun currentActiveProfile(): ProxyProfile? =
-        activeProfile(profiles.profiles.value, activeProfileStore.activeProfileId.value, monitor.state.value)
+    private fun currentActiveProfile(): ProxyProfile? {
+        val activeId = shortcuts.activeProfileId()
+        return profiles.profiles.value.firstOrNull { it.id == activeId }
+    }
 
     fun selectProfile(id: String) {
-        // Con el túnel ocupado no se cambia de perfil: primero hay que desconectar.
-        if (!TunnelShortcuts.canChangeProfile(monitor.state.value)) return
-        activeProfileStore.select(id)
         // El resultado anterior era de otro perfil.
-        check.value = ProxyCheck.Idle
+        if (shortcuts.selectProfile(id)) check.value = ProxyCheck.Idle
     }
 
     fun connect() {
-        val id = currentActiveProfile()?.id ?: return
-        // Conectar con la pausa por cuota activa es decidir seguir: no se vuelve a pausar hasta que el consumo baje.
-        if (quota.status.value.paused) quota.allowOverLimit()
-        viewModelScope.launch { control.connect(id) }
+        viewModelScope.launch { shortcuts.connect() }
     }
 
     fun disconnect() {
-        viewModelScope.launch { control.disconnect() }
+        viewModelScope.launch { shortcuts.disconnect() }
     }
 
     fun testProxy() {
@@ -222,10 +217,4 @@ class ConnectionViewModel(
     private companion object {
         const val RECENT_ACTIVITY = 4
     }
-}
-
-private fun TunnelState.profileIdOrNull(): String? = when (this) {
-    is TunnelState.Connecting -> profileId
-    is TunnelState.Connected -> profileId
-    else -> null
 }

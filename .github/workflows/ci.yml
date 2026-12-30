@@ -40,7 +40,11 @@ jobs:
           - { name: macOS, os: macos-latest, shell: bash, kotlin: ./kotlin }
           - { name: Windows, os: windows-latest, shell: pwsh, kotlin: ./kotlin.bat }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      # Maven Central contesta 429 a veces a los ejecutores de Linux: con la caché casi no se le pide nada.
+      - name: Caché del toolchain de Kotlin
+        if: runner.os == 'Linux'
+        uses: ./.github/actions/kotlin-cache
       - name: Poner el tar de Windows primero
         if: runner.os == 'Windows'
         run: Add-Content -Path $env:GITHUB_PATH -Value "C:\Windows\System32"
@@ -51,30 +55,16 @@ jobs:
         run: |
           if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get update -qq && sudo apt-get install -y -qq openvpn; else brew install openvpn; fi
           command -v openvpn || ls /opt/homebrew/sbin/openvpn /usr/local/sbin/openvpn 2>/dev/null
-      # El motor Tailscale de Otro País: su librería nativa (Go, por JNI) y la red de pruebas (control, DERP y nodo de
-      # salida). La prueba de punta a punta es obligatoria aquí: PROXYUCI_REQUIRE_TAILSCALE hace que falle si falta algo.
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: tools/tsbridge/go.mod
-          cache-dependency-path: tools/tsbridge/go.sum
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
+      # El motor Tailscale de Otro País: su librería nativa (Go, por JNI) y la red de pruebas (control, DERP y nodo de
+      # salida). La prueba de punta a punta es obligatoria aquí: PROXYUCI_REQUIRE_TAILSCALE hace que falle si falta algo.
       - name: Librería de Tailscale y red de pruebas
-        if: runner.os != 'Windows'
-        shell: bash
-        run: |
-          tools/tsbridge/build.sh
-          tools/tsbridge/build.sh testnet
-      # En Windows, «bash» sería el de WSL (System32 va primero en el PATH): se usa el de Git.
-      - name: Librería de Tailscale y red de pruebas (Windows)
-        if: runner.os == 'Windows'
-        run: |
-          & "C:\Program Files\Git\bin\bash.exe" tools/tsbridge/build.sh
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & "C:\Program Files\Git\bin\bash.exe" tools/tsbridge/build.sh testnet
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        uses: ./.github/actions/tsbridge
+        with:
+          testnet: "true"
       - name: Pruebas del núcleo
         env:
           PROXYUCI_REQUIRE_TAILSCALE: "1"
@@ -101,25 +91,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      # Todo lo que descarga ./kotlin (su distribución, los JDK, los SDK y Maven) vive en JetBrains/Kotlin, en la
-      # carpeta de cachés de cada sistema; ~/.gradle es del APK, que Amper construye con Gradle. Solo aquí y en el
-      # .exe, donde ahorra minutos; en las pruebas no cambiaba el tiempo. Las rutas son las de release.yml, o no casa.
-      - &cache-kotlin
-        name: Caché del toolchain de Kotlin
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cache/JetBrains/Kotlin
-            ~/Library/Caches/JetBrains/Kotlin
-            ~/AppData/Local/JetBrains/Kotlin
-            !~/.cache/JetBrains/Kotlin/telemetry
-            !~/Library/Caches/JetBrains/Kotlin/telemetry
-            !~/AppData/Local/JetBrains/Kotlin/telemetry
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: kotlin-${{ runner.os }}-${{ github.job }}-${{ hashFiles('kotlin', 'kotlin.bat', 'project.yaml', 'libs.versions.toml', '*/module.yaml') }}
-          restore-keys: kotlin-${{ runner.os }}-${{ github.job }}-
+      - uses: actions/checkout@v7
+      # Aquí y en el .exe ahorra minutos (en las pruebas, solo se pone en Linux por los 429 de Maven Central).
+      - name: Caché del toolchain de Kotlin
+        uses: ./.github/actions/kotlin-cache
       - uses: actions/setup-go@v5
         with:
           go-version-file: tools/tsbridge/go.mod
@@ -154,7 +129,7 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Poner el tar de Windows primero
         run: Add-Content -Path $env:GITHUB_PATH -Value "C:\Windows\System32"
       - name: Administrador
@@ -162,22 +137,15 @@ jobs:
           $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
           "Administrador: $admin"
           if (-not $admin) { throw "El ejecutor no corre como Administrador" }
-      # Para «Otro País» con Tailscale sobre el adaptador real: la librería y la red de pruebas.
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: tools/tsbridge/go.mod
-          cache-dependency-path: tools/tsbridge/go.sum
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
-      # «bash» sería el de WSL (System32 va primero en el PATH): se usa el de Git.
+      # Para «Otro País» con Tailscale sobre el adaptador real: la librería y la red de pruebas.
       - name: Librería de Tailscale y red de pruebas
-        run: |
-          & "C:\Program Files\Git\bin\bash.exe" tools/tsbridge/build.sh
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & "C:\Program Files\Git\bin\bash.exe" tools/tsbridge/build.sh testnet
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        uses: ./.github/actions/tsbridge
+        with:
+          testnet: "true"
       # Los servidores de prueba y la prueba van en el MISMO paso: en los ejecutores de Windows los procesos que un
       # paso deja en segundo plano mueren al terminar ese paso (se comprobó: el paso siguiente ya no los encontraba).
       - name: Prueba del túnel, de las reglas de salida y de Tailscale (con su origen HTTP y su proxy NTLM)
@@ -198,10 +166,9 @@ jobs:
             $servers += Start-Process python -PassThru -WindowStyle Hidden `
               -ArgumentList "-u","tools/test_proxy.py","--auth","ntlm","--port","3128","--upstream","--redirect","127.0.0.1:8000" `
               -RedirectStandardOutput $proxyLog -RedirectStandardError $proxyErr
-            Start-Sleep -Seconds 3
+            ./tools/wait-ports.ps1 -Ports 8000,3128
             $size = (Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:8000/big.bin").RawContentLength
             if ($size -ne 5242880) { throw "El origen sirve $size bytes" }
-            if (-not (Test-NetConnection 127.0.0.1 -Port 3128 -InformationLevel Quiet)) { throw "El proxy no escucha en 3128" }
 
             ./kotlin.bat test -m core --platform jvm --include-classes 'org.uci.proxy.core.windows.WindowsTunnelE2ETest'
             $code = $LASTEXITCODE
@@ -232,24 +199,19 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
-      - *cache-kotlin
+      - uses: actions/checkout@v7
+      - name: Caché del toolchain de Kotlin
+        uses: ./.github/actions/kotlin-cache
       - name: Poner el tar de Windows primero
         run: Add-Content -Path $env:GITHUB_PATH -Value "C:\Windows\System32"
       # El bytecode de la app es de Java 25, y jdeps y jlink tienen que ser de esa misma versión.
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "25"
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: tools/tsbridge/go.mod
-          cache-dependency-path: tools/tsbridge/go.sum
       # El .exe lleva la librería de Tailscale; la autoprueba comprueba que carga con la Java recortada.
       - name: Librería de Tailscale
-        run: |
-          & "C:\Program Files\Git\bin\bash.exe" tools/tsbridge/build.sh
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        uses: ./.github/actions/tsbridge
       - name: Construir el .exe
         run: ./tools/windows-exe/build-exe.ps1
       # Autoprueba (dos veces) y ventana de Compose con la Java recortada: ver tools/windows-exe/smoke-test.ps1.
@@ -261,7 +223,7 @@ jobs:
         run: ./tools/windows-exe/ui-test.ps1 -Exe build/exe/ProxyUCI.exe -OutDir "$env:RUNNER_TEMP/ui-test"
       - name: Capturas de la prueba
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ProxyUCI-windows-capturas
           path: ${{ runner.temp }}/ui-test
@@ -286,8 +248,7 @@ jobs:
             $servers += Start-Process python -PassThru -WindowStyle Hidden `
               -ArgumentList "-u","tools/test_proxy.py","--auth","ntlm","--port","3128","--upstream","--redirect","127.0.0.1:8000" `
               -RedirectStandardOutput $proxyLog -RedirectStandardError $proxyErr
-            Start-Sleep -Seconds 3
-            if (-not (Test-NetConnection 127.0.0.1 -Port 3128 -InformationLevel Quiet)) { throw "El proxy no escucha en 3128" }
+            ./tools/wait-ports.ps1 -Ports 8000,3128
 
             ./kotlin.bat test -m desktopEngine --platform jvm --include-classes 'org.uci.proxy.desktop.WindowsPackagedExeE2ETest'
             $code = $LASTEXITCODE
@@ -297,7 +258,7 @@ jobs:
             $servers | ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
           }
           exit $code
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ProxyUCI-windows-x64
           path: build/exe/ProxyUCI.exe

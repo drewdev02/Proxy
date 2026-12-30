@@ -14,7 +14,7 @@ import org.uci.proxy.database.log.LogRecord
 import org.uci.proxy.database.traffic.TrafficDao
 import org.uci.proxy.database.traffic.TrafficUsageRecord
 
-@Database(entities = [LogRecord::class, TrafficUsageRecord::class], version = 2, exportSchema = false)
+@Database(entities = [LogRecord::class, TrafficUsageRecord::class], version = 2, exportSchema = true)
 @ConstructedBy(ProxyDatabaseConstructor::class)
 abstract class ProxyDatabase : RoomDatabase() {
     abstract fun logDao(): LogDao

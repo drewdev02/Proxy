@@ -3,7 +3,10 @@ package org.uci.proxy.core.vpn.tailscale
 import io.ktor.network.selector.SelectorManager
 import io.ktor.network.sockets.InetSocketAddress
 import io.ktor.network.sockets.ServerSocket
+import io.ktor.network.sockets.Socket
 import io.ktor.network.sockets.aSocket
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -12,13 +15,14 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import org.uci.proxy.core.net.asTcpConnection
 import org.uci.proxy.core.model.LogLevel
+import org.uci.proxy.core.net.asTcpConnection
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.RandomBytes
 import org.uci.proxy.core.port.TcpConnection
 import org.uci.proxy.core.vpn.ProxyDialResult
 import org.uci.proxy.core.vpn.ProxyDialer
+import kotlin.concurrent.Volatile
 import kotlin.coroutines.CoroutineContext
 import kotlin.io.encoding.Base64
 import kotlin.time.Duration.Companion.seconds
@@ -44,15 +48,22 @@ class LocalConnectProxy(
     private val scope = CoroutineScope(context + SupervisorJob())
     private var server: ServerSocket? = null
 
+    // Las cuentas las escriben a la vez las corrutinas de cada conexión y las lee el vigilante del puente desde otro hilo:
+    // se cambian bajo el cerrojo y son volátiles para que lo leído esté al día.
+    private val countsLock = SynchronizedObject()
+
     /** El rechazo más informativo que dio el proxy del perfil, para explicar un fallo de Tailscale. */
+    @Volatile
     var worstFailure: ProxyDialResult.Reason? = null
         private set
 
     /** Cuántas veces rechazó el proxy del perfil sus credenciales: no se arregla reintentando. */
+    @Volatile
     var authFailures = 0
         private set
 
     /** Cuántas conexiones salieron bien por el proxy del perfil. */
+    @Volatile
     var connected = 0
         private set
 
@@ -76,7 +87,8 @@ class LocalConnectProxy(
                 } catch (_: Exception) {
                     break
                 }
-                launch { serve(client.asTcpConnection()) }
+                // Cada conexión cuelga del scope y no del bucle: si una falla, ni corta el bucle ni a las demás.
+                scope.launch { serve(client) }
             }
         }
     }
@@ -86,8 +98,11 @@ class LocalConnectProxy(
         scope.cancel()
     }
 
-    private suspend fun serve(client: TcpConnection) {
+    private suspend fun serve(socket: Socket) {
+        // Dentro del try: si abrir sus canales falla, el socket se cierra igual.
+        var opened: TcpConnection? = null
         try {
+            val client = socket.asTcpConnection().also { opened = it }
             val request = withTimeoutOrNull(HEADER_TIMEOUT) { readHeader(client) } ?: return
             val (head, rest) = request
             val lines = head.decodeToString().split("\r\n")
@@ -115,7 +130,7 @@ class LocalConnectProxy(
                     return reply(client, if (result.reason == ProxyDialResult.Reason.UNREACHABLE) "502 Bad Gateway" else "403 Forbidden")
                 }
             }
-            connected++
+            synchronized(countsLock) { connected++ }
             try {
                 if (method == "CONNECT") {
                     client.write("HTTP/1.1 200 Connection established\r\n\r\n".encodeToByteArray())
@@ -133,11 +148,11 @@ class LocalConnectProxy(
         } catch (e: Exception) {
             logger.log(LogLevel.DEBUG, TAG, "Conexión local de Tailscale terminada: ${e.message}")
         } finally {
-            client.close()
+            opened?.close() ?: socket.close()
         }
     }
 
-    private fun note(reason: ProxyDialResult.Reason) {
+    private fun note(reason: ProxyDialResult.Reason) = synchronized(countsLock) {
         if (reason == ProxyDialResult.Reason.PROXY_AUTH) authFailures++
         val rank = listOf(ProxyDialResult.Reason.UNREACHABLE, ProxyDialResult.Reason.REFUSED, ProxyDialResult.Reason.PROXY_AUTH)
         val current = worstFailure

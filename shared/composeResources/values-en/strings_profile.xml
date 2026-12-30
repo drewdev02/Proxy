@@ -10,7 +10,6 @@
         <item quantity="one">%1$d profile saved</item>
         <item quantity="other">%1$d profiles saved</item>
     </plurals>
-    <string name="profile_list_open_catalog">Component catalog</string>
     <string name="profile_list_new">New</string>
     <string name="profile_list_delete_failed_title">Couldn't delete</string>
     <string name="profile_list_delete_failed">The profile couldn't be deleted. Try again.</string>

@@ -11,19 +11,19 @@ import org.uci.proxy.common.SystemSettingsPage
 import org.uci.proxy.common.action
 import org.uci.proxy.common.code
 import org.uci.proxy.common.reasonText
-import org.uci.proxy.core.port.ProxyProblem
-import org.uci.proxy.core.port.TunnelState
+import org.uci.proxy.common.tone
+import org.uci.proxy.core.model.ProxyProblem
 import org.uci.proxy.core.model.QuotaSettings
+import org.uci.proxy.core.model.TunnelState
+import org.uci.proxy.core.model.code
 import org.uci.proxy.logs.tone
-import org.uci.proxy.profile.tone
 import org.uci.proxy.quota.tone
-import org.uci.proxy.resources.Res
 import org.uci.proxy.resources.*
+import org.uci.proxy.resources.Res
 import org.uci.proxy.ui.components.UciButton
 import org.uci.proxy.ui.components.UciButtonVariant
 import org.uci.proxy.ui.components.UciInlineAlert
 import org.uci.proxy.ui.components.UciTone
-import org.uci.proxy.core.port.code
 
 /** «El DNS de Otro País no resolvió a.com, b.com y 3 más: …», con los primeros nombres y cuántos quedan. */
 @Composable
@@ -38,16 +38,16 @@ private fun viaProxyMessage(hosts: List<String>): String {
 }
 
 @Composable
-internal fun StatusAlerts(state: ConnectionUiState, actions: ConnectionActions, onEdit: () -> Unit) {
-    if (state.quota.paused && state.tunnel !is TunnelState.Connected) {
+internal fun StatusAlerts(quotaPaused: Boolean, tunnelState: TunnelState, actions: ConnectionActions, onEdit: () -> Unit) {
+    if (quotaPaused && tunnelState !is TunnelState.Connected) {
         UciInlineAlert(
-            stringResource(Res.string.connection_quota_paused_message, QuotaSettings.PAUSE_THRESHOLD, QuotaSettings.PAUSE_THRESHOLD - 5),
+            stringResource(Res.string.connection_quota_paused_message, QuotaSettings.PAUSE_THRESHOLD, QuotaSettings.RESUME_THRESHOLD),
             title = stringResource(Res.string.connection_quota_paused_title),
             tone = UciTone.Danger,
             action = { UciButton(stringResource(Res.string.connection_connect_anyway), actions.onConnect, variant = UciButtonVariant.Text) },
         )
     }
-    when (val tunnel = state.tunnel) {
+    when (val tunnel = tunnelState) {
         is TunnelState.Failed -> Column {
             UciInlineAlert(
                 tunnel.failure.reasonText(),

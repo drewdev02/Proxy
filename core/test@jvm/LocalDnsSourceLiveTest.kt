@@ -1,10 +1,11 @@
 package org.uci.proxy.core
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import org.uci.proxy.core.packet.parseIpv4
 import org.uci.proxy.core.platform.ProcessCommandRunner
 import org.uci.proxy.core.platform.macos.MacLocalDnsSource
 import org.uci.proxy.core.platform.windows.WinLocalDnsSource
-import org.uci.proxy.core.packet.parseIpv4
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -25,8 +26,8 @@ class LocalDnsSourceLiveTest {
     @Test
     fun `the real network DNS can be read`() = runBlocking {
         val source = when {
-            os.startsWith("Mac") -> MacLocalDnsSource(ProcessCommandRunner())
-            os.startsWith("Windows") -> WinLocalDnsSource(ProcessCommandRunner())
+            os.startsWith("Mac") -> MacLocalDnsSource(ProcessCommandRunner(), Dispatchers.IO)
+            os.startsWith("Windows") -> WinLocalDnsSource(ProcessCommandRunner(), Dispatchers.IO)
             else -> return@runBlocking
         }
 

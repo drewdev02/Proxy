@@ -27,6 +27,6 @@ guardar secretos, escribir el registro) fuera de él.
 
 - Las pruebas pasan los dobles por constructor, sin arrancar Koin.
 - El grafo se resuelve en ejecución, no al compilar: `KoinVerifyTest` detecta lo que falta enlazar. No ve los registros con
-  nombre (como `ProxyConnectors`), que hay que declarar a mano en esa prueba.
+  nombre ni los parámetros que los módulos pasan a mano (como la `List` de `ProxyConnectors`): se declaran en esa prueba.
 - `PlatformInfo` sirve para diagnósticos y para la raíz de composición de `jvm`, nunca para ramificar comportamiento en el
   núcleo: para eso se pregunta por la capacidad (`TunnelControl.isAvailable`).

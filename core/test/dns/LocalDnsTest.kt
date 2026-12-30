@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.uci.proxy.core.fakes.FakeDnsTransport
 import org.uci.proxy.core.fakes.RecordingLogger
+import org.uci.proxy.core.model.LocalDnsConfig
 import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.model.RouteRule
 import org.uci.proxy.core.model.RoutingRules
@@ -15,7 +16,6 @@ import org.uci.proxy.core.model.RuleKind
 import org.uci.proxy.core.packet.Ipv4Route
 import org.uci.proxy.core.packet.formatIpv4
 import org.uci.proxy.core.packet.parseIpv4
-import org.uci.proxy.core.port.LocalDnsConfig
 import org.uci.proxy.core.routing.RuleSet
 import kotlin.test.Test
 import kotlin.test.assertEquals

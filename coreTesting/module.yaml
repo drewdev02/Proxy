@@ -7,6 +7,8 @@ product:
 # código de prueba entre módulos.
 dependencies:
   - //core: exported
+  # Cerrojos multiplataforma para los dobles que se usan desde varios hilos.
+  - $libs.atomicfu
 
 settings:
   android:

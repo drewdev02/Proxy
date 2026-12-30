@@ -1,24 +1,19 @@
 package org.uci.proxy.core.traffic
 
-import org.uci.proxy.core.model.TrafficUsage
-import org.uci.proxy.core.port.TrafficHistory
-import kotlin.time.Clock
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.seconds
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.uci.proxy.core.common.AppDispatchers
-import org.uci.proxy.core.model.RouteExit
+import org.uci.proxy.core.common.PeriodicPersister
+import org.uci.proxy.core.common.retryLater
+import org.uci.proxy.core.port.TrafficHistory
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.seconds
 
 /** El día local de [clock] en [timeZone], contado desde el 1 de enero de 1970. */
 fun localDay(clock: Clock, timeZone: TimeZone = TimeZone.currentSystemDefault()): Int =
@@ -37,70 +32,47 @@ class TrafficRecorder(
     private val clock: Clock,
     dispatchers: AppDispatchers,
     private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
-    private val saveInterval: Duration = 10.seconds,
+    saveInterval: Duration = 10.seconds,
     private val retentionDays: Int = RETENTION_DAYS,
 ) {
-    private data class Key(val exit: RouteExit, val host: String?, val app: String?)
-
-    private val scope = CoroutineScope(SupervisorJob() + dispatchers.background)
+    private val persister = PeriodicPersister(dispatchers, clock, saveInterval, PRUNE_INTERVAL)
     private val lock = Mutex()
 
     /** Lo medido y aún no guardado, por día. */
-    private val pending = LinkedHashMap<Int, LinkedHashMap<Key, LongArray>>()
-    private var job: Job? = null
+    private val pending = LinkedHashMap<Int, UsageAccumulator>()
 
     /** Empieza a guardar. Llamarlo otra vez no hace nada. */
-    fun start(): Job = job ?: scope.launch {
-        launch { monitor.deltas.collect { add(it) } }
-        attempt { history.deleteBefore(today() - retentionDays) }
-        var lastPrune = clock.now()
-        while (isActive) {
-            delay(saveInterval)
-            saveNow()
-            if (clock.now() - lastPrune >= PRUNE_INTERVAL) {
-                attempt { history.deleteBefore(today() - retentionDays) }
-                lastPrune = clock.now()
-            }
-        }
-    }.also { job = it }
+    fun start(): Job = persister.start(
+        onStart = {
+            launch { monitor.deltas.collect { add(it) } }
+            prune()
+        },
+        save = ::saveNow,
+        prune = ::prune,
+    )
 
-    fun stop() {
-        job?.cancel()
-        job = null
-    }
+    fun stop() = persister.stop()
 
     /** Hoy, en la hora local: el día al que se suma lo que se mide ahora. */
     fun today(): Int = localDay(clock, timeZone())
 
     private suspend fun add(delta: TrafficDelta) = lock.withLock {
-        val day = pending.getOrPut(today()) { LinkedHashMap() }
-        for (usage in delta.usage) {
-            val bytes = day.getOrPut(Key(usage.exit, usage.host, usage.app)) { LongArray(2) }
-            bytes[0] += usage.up
-            bytes[1] += usage.down
-        }
+        val day = pending.getOrPut(today()) { UsageAccumulator() }
+        delta.usage.forEach(day::add)
     }
 
     /** Guarda ya lo pendiente, sin esperar a la siguiente vuelta. */
     suspend fun saveNow() = lock.withLock {
-        val days = pending.entries.toList()
-        for ((day, usage) in days) {
-            attempt {
-                history.add(day, usage.map { (key, bytes) -> TrafficUsage(key.exit, key.host, key.app, bytes[0], bytes[1]) })
+        // Pares copiados y no las entradas del mapa: en Kotlin/Native una entrada deja de valer en cuanto se quita otra.
+        for ((day, usage) in pending.toList()) {
+            retryLater {
+                history.add(day, usage.usage())
                 pending.remove(day)
             }
         }
     }
 
-    private inline fun attempt(block: () -> Unit) {
-        try {
-            block()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            // Ver la documentación de la clase: se reintenta en la siguiente vuelta.
-        }
-    }
+    private suspend fun prune() = retryLater { history.deleteBefore(today() - retentionDays) }
 
     companion object {
         /** Lo que se guarda: unos tres meses, de sobra para el historial de la pantalla. */

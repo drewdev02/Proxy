@@ -20,13 +20,7 @@ import javax.swing.Timer
  */
 
 /** El color del punto para [status], o null si no lleva (sin túnel). Los mismos tonos que el icono de la bandeja. */
-internal fun badgeColor(status: TrayStatus): Color? = when (status) {
-    TrayStatus.DISCONNECTED -> null
-    TrayStatus.CONNECTING -> Color(0x38, 0xBD, 0xF8)
-    TrayStatus.CONNECTED -> Color(0x10, 0xB9, 0x81)
-    TrayStatus.CONNECTED_WITH_PROBLEM -> Color(0xFB, 0xBF, 0x24)
-    TrayStatus.FAILED -> Color(0xF4, 0x3F, 0x5E)
-}
+internal fun badgeColor(status: TrayStatus): Color? = if (status == TrayStatus.DISCONNECTED) null else Color(statusRgb(status))
 
 internal object TaskbarBadge {
     private val log = LoggerFactory.getLogger("ProxyUCI")
@@ -99,7 +93,7 @@ internal object TaskbarBadge {
             setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
             this.color = color
             fillOval(1, 1, SIZE - 2, SIZE - 2)
-            this.color = Color(0x0B, 0x0F, 0x17)
+            this.color = Color(APP_BACKGROUND_RGB)
             stroke = BasicStroke(1.5f)
             drawOval(1, 1, SIZE - 3, SIZE - 3)
             dispose()

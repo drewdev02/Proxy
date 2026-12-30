@@ -14,7 +14,6 @@
         <item quantity="many">%1$d perfiles guardados</item>
         <item quantity="other">%1$d perfiles guardados</item>
     </plurals>
-    <string name="profile_list_open_catalog">Catálogo de componentes</string>
     <string name="profile_list_new">Nuevo</string>
     <string name="profile_list_delete_failed_title">No se pudo eliminar</string>
     <string name="profile_list_delete_failed">El perfil no se pudo eliminar. Inténtalo de nuevo.</string>

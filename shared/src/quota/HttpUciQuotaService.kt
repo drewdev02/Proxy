@@ -1,8 +1,5 @@
 package org.uci.proxy.quota
 
-import org.uci.proxy.core.port.QuotaFetch
-import org.uci.proxy.core.port.UciQuotaService
-import org.uci.proxy.core.quota.QuotaSoap
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.header
@@ -12,7 +9,10 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.coroutines.CancellationException
-import org.uci.proxy.core.port.classifyNetworkError
+import org.uci.proxy.core.net.classifyNetworkError
+import org.uci.proxy.core.port.QuotaFetch
+import org.uci.proxy.core.port.UciQuotaService
+import org.uci.proxy.core.quota.QuotaSoap
 
 /**
  * Un cliente HTTP que va siempre sin proxy (el servicio es de la intranet, como en UCIProxy) y, con [verifyCertificate]

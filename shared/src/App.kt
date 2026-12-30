@@ -31,7 +31,6 @@ import org.uci.proxy.resources.Res
 import org.uci.proxy.resources.*
 import org.uci.proxy.settings.SettingsScreen
 import org.uci.proxy.theme.ProxyUciTheme
-import org.uci.proxy.ui.catalog.ComponentCatalogScreen
 import org.uci.proxy.ui.components.UciNavItem
 import org.uci.proxy.ui.components.UciNavigationScaffold
 import org.uci.proxy.ui.icons.UciIcons
@@ -152,11 +151,6 @@ fun App(
                                 ProfileListScreen(
                                     onAdd = { backStack.add(Route.ProfileEditor(profileId = null)) },
                                     onEdit = { backStack.add(Route.ProfileEditor(profileId = it)) },
-                                    onOpenCatalog = if (developerMode) {
-                                        { backStack.add(Route.Catalog) }
-                                    } else {
-                                        null
-                                    },
                                 )
                             }
                             entry<Route.Usage> {
@@ -164,9 +158,6 @@ fun App(
                                     onBack = { backStack.removeLastOrNull() },
                                     onEditProfile = { backStack.add(Route.ProfileEditor(profileId = it)) },
                                 )
-                            }
-                            entry<Route.Catalog> {
-                                ComponentCatalogScreen(onBack = { backStack.removeLastOrNull() })
                             }
                             // Pestañas: no tienen «Volver»; atrás lleva a Conexión.
                             entry<Route.Settings> { SettingsScreen(developerMode = developerMode) }

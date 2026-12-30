@@ -9,23 +9,27 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.uci.proxy.core.common.AppDispatchers
+import org.uci.proxy.core.data.StoredProfileRepository
 import org.uci.proxy.core.dns.DnsResponder
 import org.uci.proxy.core.dns.dnsAnswerAddresses
 import org.uci.proxy.core.engine.TunAddressPlanner
 import org.uci.proxy.core.engine.TunnelEngineFactory
 import org.uci.proxy.core.engine.TunnelRunner
 import org.uci.proxy.core.engine.TunnelStateStore
+import org.uci.proxy.core.fakes.ConsoleLogger
 import org.uci.proxy.core.fakes.FakePlatformTunnel
 import org.uci.proxy.core.fakes.InMemoryKeyValueStore
 import org.uci.proxy.core.fakes.InMemorySecretStore
+import org.uci.proxy.core.model.CountryExit
+import org.uci.proxy.core.model.CountryExitSecrets
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
 import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.model.RouteRule
 import org.uci.proxy.core.model.RoutingRules
 import org.uci.proxy.core.model.RuleKind
-import org.uci.proxy.core.model.CountryExit
-import org.uci.proxy.core.model.CountryExitSecrets
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.net.KtorTcpConnector
 import org.uci.proxy.core.packet.Ipv4Packet
 import org.uci.proxy.core.packet.TcpFlags
@@ -35,15 +39,11 @@ import org.uci.proxy.core.packet.buildTcpPacket
 import org.uci.proxy.core.packet.buildUdpPacket
 import org.uci.proxy.core.packet.formatIpv4
 import org.uci.proxy.core.packet.parseIpv4
-import org.uci.proxy.core.model.LogLevel
-import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.RandomBytes
-import org.uci.proxy.core.port.TunnelState
-import org.uci.proxy.core.common.AppDispatchers
-import org.uci.proxy.core.data.StoredProfileRepository
 import org.uci.proxy.core.proxy.BasicAuthScheme
 import org.uci.proxy.core.proxy.HttpConnectConnector
 import org.uci.proxy.core.proxy.NtlmAuthScheme
+import org.uci.proxy.core.proxy.ProxyConnectors
 import java.io.File
 import java.security.SecureRandom
 import kotlin.test.Test
@@ -62,9 +62,7 @@ import kotlin.time.TimeSource
  * a través de la VPN; un nombre sin regla recibe una dirección inventada (va por el proxy).
  */
 class SplitRoutingLiveTest {
-    private val logger = object : Logger {
-        override fun log(level: LogLevel, tag: String, message: String) = println("[$level] $tag: $message")
-    }
+    private val logger = ConsoleLogger()
 
     @Test
     fun `a rule sends a name and its connection through a real VPN`() = runBlocking {
@@ -77,7 +75,7 @@ class SplitRoutingLiveTest {
         val randomBytes = RandomBytes { ByteArray(it).also(random::nextBytes) }
         val dispatchers = AppDispatchers(background = Dispatchers.IO)
         val tcp = KtorTcpConnector(selector, dispatchers)
-        val connectors = listOf(HttpConnectConnector(tcp, listOf(NtlmAuthScheme(randomBytes, kotlin.time.Clock.System), BasicAuthScheme())))
+        val connectors = ProxyConnectors(listOf(HttpConnectConnector(tcp, listOf(NtlmAuthScheme(randomBytes, kotlin.time.Clock.System), BasicAuthScheme()))))
         val client = OpenVpnClient(JcaOpenVpnCrypto(), SslEngineTlsSessionFactory(), randomBytes, logger, { System.currentTimeMillis() / 1000 })
 
         val stateStore = TunnelStateStore()

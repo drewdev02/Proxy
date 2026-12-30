@@ -12,13 +12,16 @@ import kotlinx.coroutines.withTimeout
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
+import org.uci.proxy.core.common.AppDispatchers
 import org.uci.proxy.core.di.coreModule
 import org.uci.proxy.core.di.platformModule
 import org.uci.proxy.core.di.tunnelModule
+import org.uci.proxy.core.engine.PublicRoutes
 import org.uci.proxy.core.engine.TunnelRunner
 import org.uci.proxy.core.engine.TunnelStateStore
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.packet.Ipv4Route
 import org.uci.proxy.core.platform.ProcessCommandRunner
 import org.uci.proxy.core.platform.windows.JnaWintunOpener
@@ -26,8 +29,6 @@ import org.uci.proxy.core.platform.windows.ResourceWintunDllLocator
 import org.uci.proxy.core.platform.windows.WinNetwork
 import org.uci.proxy.core.platform.windows.WinPlatformTunnel
 import org.uci.proxy.core.port.Logger
-import org.uci.proxy.core.port.TunnelState
-import org.uci.proxy.core.common.AppDispatchers
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,17 +56,18 @@ class WindowsTunnelE2ETest {
         assertTrue(WindowsE2E.canConnect(proxyPort), "el proxy de pruebas no escucha en 127.0.0.1:$proxyPort antes de crear el túnel")
         assertTrue(WindowsE2E.canConnect(originPort), "el origen de pruebas no escucha en 127.0.0.1:$originPort antes de crear el túnel")
 
-        // El registro de la app va a la salida estándar: sin él, un fallo del túnel no deja ninguna pista.
-        val printLogger = module { single<Logger> { WindowsE2E.PrintLogger() } }
-        val koin = startKoin { modules(platformModule, coreModule, tunnelModule, printLogger) }.koin
+        // El registro de la app va a la salida estándar: sin él, un fallo del túnel no deja ninguna pista. Solo el rango
+        // de documentación entra en el túnel, como el motor de escritorio con `--routes`.
+        val overrides = module {
+            single<Logger> { WindowsE2E.PrintLogger() }
+            single { PublicRoutes(listOf(Ipv4Route.parse("192.0.2.0/24"))) }
+        }
+        val koin = startKoin { modules(platformModule, coreModule, tunnelModule, overrides) }.koin
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         try {
             val dispatchers = koin.get<AppDispatchers>()
             val stateStore = koin.get<TunnelStateStore>()
-            val runner = TunnelRunner(
-                koin.get(), koin.get(), koin.get(), koin.get(), stateStore, dispatchers, koin.get<Logger>(),
-                publicRoutes = listOf(Ipv4Route.parse("192.0.2.0/24")),
-            )
+            val runner = koin.get<TunnelRunner>()
             val tunnel = WinPlatformTunnel(
                 network = WinNetwork(ProcessCommandRunner()),
                 wintunOpener = JnaWintunOpener(ResourceWintunDllLocator(nativeDirectory())),

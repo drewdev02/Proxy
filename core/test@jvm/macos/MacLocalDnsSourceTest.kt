@@ -1,10 +1,11 @@
 package org.uci.proxy.core.macos
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import org.uci.proxy.core.model.LocalDnsConfig
 import org.uci.proxy.core.platform.CommandResult
 import org.uci.proxy.core.platform.CommandRunner
 import org.uci.proxy.core.platform.macos.MacLocalDnsSource
-import org.uci.proxy.core.port.LocalDnsConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -53,7 +54,7 @@ class MacLocalDnsSourceTest {
             ),
         )
 
-        val config = MacLocalDnsSource(runner).read()
+        val config = MacLocalDnsSource(runner, Dispatchers.IO).read()
 
         assertEquals(listOf("10.0.0.4", "10.0.0.3"), config.servers)
         assertEquals(listOf("uci.cu", "prod.uci.cu"), config.searchDomains)
@@ -70,7 +71,7 @@ class MacLocalDnsSourceTest {
             ),
         )
 
-        val config = MacLocalDnsSource(runner).read()
+        val config = MacLocalDnsSource(runner, Dispatchers.IO).read()
 
         assertEquals(listOf("10.0.0.3"), config.servers)
         assertEquals(listOf("uci.cu"), config.searchDomains)
@@ -78,14 +79,28 @@ class MacLocalDnsSourceTest {
 
     @Test
     fun `without a network there is nothing to read`() = runBlocking {
-        assertEquals(LocalDnsConfig.NONE, MacLocalDnsSource(ScutilRunner(emptyMap())).read())
+        assertEquals(LocalDnsConfig.NONE, MacLocalDnsSource(ScutilRunner(emptyMap()), Dispatchers.IO).read())
     }
 
     @Test
     fun `a strange service id is not put into a scutil script`() = runBlocking {
         val runner = ScutilRunner(mapOf("State:/Network/Global/IPv4" to "<dictionary> {\n  PrimaryService : x;remove Foo\n}\n"))
 
-        assertEquals(LocalDnsConfig.NONE, MacLocalDnsSource(runner).read())
+        assertEquals(LocalDnsConfig.NONE, MacLocalDnsSource(runner, Dispatchers.IO).read())
         assertEquals(1, runner.shown.size)
+    }
+
+    @Test
+    fun `scutil answers that timed out are not read even if they hold part of a dictionary`() = runBlocking {
+        val answers = mapOf(
+            "State:/Network/Global/IPv4" to GLOBAL_IPV4,
+            "State:/Network/Service/$service/DNS" to SERVICE_DNS,
+        )
+        val slow = CommandRunner { _, input ->
+            val key = input.orEmpty().lineSequence().first().removePrefix("show ").trim()
+            CommandResult(-1, "tiempo agotado\n" + (answers[key] ?: NO_SUCH_KEY))
+        }
+
+        assertEquals(LocalDnsConfig.NONE, MacLocalDnsSource(slow, Dispatchers.IO).read())
     }
 }

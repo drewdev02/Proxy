@@ -3,9 +3,7 @@ package org.uci.proxy
 import com.sun.jna.Callback
 import com.sun.jna.CallbackReference
 import com.sun.jna.Function
-import com.sun.jna.Library
 import com.sun.jna.Memory
-import com.sun.jna.Native
 import com.sun.jna.NativeLibrary
 import com.sun.jna.Pointer
 import org.slf4j.LoggerFactory
@@ -20,26 +18,6 @@ import org.slf4j.LoggerFactory
  * Varias funciones de esta API contestan con «bloques» de Objective-C. Un bloque se construye a mano: una estructura con
  * el puntero a la función, y como no captura nada es un bloque global (no se copia ni se libera).
  */
-
-@Suppress("FunctionName")
-private interface NotifObjC : Library {
-    fun objc_getClass(name: String): Pointer?
-    fun sel_registerName(name: String): Pointer
-    fun objc_allocateClassPair(superclass: Pointer, name: String, extraBytes: Long): Pointer?
-    fun objc_registerClassPair(cls: Pointer)
-    fun class_addMethod(cls: Pointer, sel: Pointer, imp: Callback, types: String): Boolean
-
-    fun objc_msgSend(receiver: Pointer?, selector: Pointer): Pointer?
-    fun objc_msgSend(receiver: Pointer?, selector: Pointer, arg: Pointer?): Pointer?
-    fun objc_msgSend(receiver: Pointer?, selector: Pointer, arg: String): Pointer?
-    fun objc_msgSend(receiver: Pointer?, selector: Pointer, first: Long, second: Pointer?): Pointer?
-    fun objc_msgSend(receiver: Pointer?, selector: Pointer, first: Pointer?, second: Pointer?): Pointer?
-    fun objc_msgSend(receiver: Pointer?, selector: Pointer, first: Pointer?, second: Pointer?, third: Pointer?): Pointer?
-
-    companion object {
-        val INSTANCE: NotifObjC by lazy { Native.load("objc", NotifObjC::class.java) }
-    }
-}
 
 private fun interface AuthorizationReply : Callback {
     fun invoke(block: Pointer?, granted: Byte, error: Pointer?)
@@ -56,7 +34,6 @@ private fun interface WillPresentImp : Callback {
 /** Las notificaciones de macOS. Solo funciona en la app empaquetada (ProxyUCI.app): sin ella no hay identificador. */
 internal class MacNotifications {
     private val log = LoggerFactory.getLogger("ProxyUCI")
-    private val objc get() = NotifObjC.INSTANCE
 
     // Lo que macOS llama más tarde tiene que seguir vivo: las funciones y la memoria de los bloques.
     private val onAuthorization = AuthorizationReply { _, granted, error ->
@@ -68,12 +45,15 @@ internal class MacNotifications {
     private val addedBlock by lazy { globalBlock(onAdded) }
     private var center: Pointer? = null
 
-    /** Si el proceso es una app con identificador (la empaquetada): sin él, UNUserNotificationCenter aborta el proceso. */
+    /**
+     * Si el proceso es una app empaquetada (su paquete es un `.app`): fuera de una, UNUserNotificationCenter aborta el
+     * proceso. No basta con mirar el identificador: el JDK lo trae aunque no sea una app (`net.java…`, `com.oracle…` y,
+     * con el runtime de JetBrains, `com.jetbrains.jbr.java`).
+     */
     val available: Boolean by lazy {
         try {
-            val bundle = send(cls("NSBundle"), "mainBundle")
-            val identifier = send(send(bundle, "bundleIdentifier"), "UTF8String")?.getString(0, "UTF-8")
-            identifier != null && !identifier.startsWith("net.java") && !identifier.startsWith("com.oracle")
+            val bundle = ObjC.send(ObjC.cls("NSBundle"), "mainBundle")
+            ObjC.string(ObjC.send(bundle, "bundlePath"))?.endsWith(".app") == true
         } catch (e: Throwable) {
             false
         }
@@ -84,10 +64,10 @@ internal class MacNotifications {
         if (!available) return log.info("Notificaciones de macOS: sin app empaquetada, no se usan")
         try {
             NativeLibrary.getInstance("/System/Library/Frameworks/UserNotifications.framework/UserNotifications")
-            val current = send(cls("UNUserNotificationCenter"), "currentNotificationCenter") ?: return
+            val current = ObjC.send(ObjC.cls("UNUserNotificationCenter"), "currentNotificationCenter") ?: return
             center = current
-            objc.objc_msgSend(current, sel("setDelegate:"), send(send(delegateClass(), "alloc"), "init"))
-            objc.objc_msgSend(current, sel("requestAuthorizationWithOptions:completionHandler:"), AUTH_ALERT_AND_SOUND, authorizationBlock)
+            ObjC.send(current, "setDelegate:", ObjC.new(delegateClass()))
+            ObjC.send(current, "requestAuthorizationWithOptions:completionHandler:", AUTH_ALERT_AND_SOUND, authorizationBlock)
         } catch (e: Throwable) {
             log.warn("No se pudieron preparar las notificaciones de macOS: {}", e.message)
         }
@@ -96,25 +76,22 @@ internal class MacNotifications {
     fun show(title: String, message: String) {
         val current = center ?: return
         try {
-            val content = send(send(cls("UNMutableNotificationContent"), "alloc"), "init")
-            objc.objc_msgSend(content, sel("setTitle:"), nsString(title))
-            objc.objc_msgSend(content, sel("setBody:"), nsString(message))
-            val id = nsString("org.uci.proxy.${System.nanoTime()}")
-            val request = objc.objc_msgSend(cls("UNNotificationRequest"), sel("requestWithIdentifier:content:trigger:"), id, content, null)
-            objc.objc_msgSend(current, sel("addNotificationRequest:withCompletionHandler:"), request, addedBlock)
+            val content = ObjC.new(ObjC.cls("UNMutableNotificationContent"))
+            ObjC.send(content, "setTitle:", ObjC.nsString(title))
+            ObjC.send(content, "setBody:", ObjC.nsString(message))
+            val id = ObjC.nsString("org.uci.proxy.${System.nanoTime()}")
+            val request = ObjC.send(ObjC.cls("UNNotificationRequest"), "requestWithIdentifier:content:trigger:", id, content, null)
+            ObjC.send(current, "addNotificationRequest:withCompletionHandler:", request, addedBlock)
         } catch (e: Throwable) {
             log.warn("No se pudo enviar la notificación: {}", e.message)
         }
     }
 
     /** El delegado del centro: decide que los avisos se muestran aunque la app esté delante. */
-    private fun delegateClass(): Pointer {
-        cls(DELEGATE)?.let { return it }
-        val created = objc.objc_allocateClassPair(cls("NSObject")!!, DELEGATE, 0) ?: error("No se pudo crear $DELEGATE")
-        objc.class_addMethod(created, sel("userNotificationCenter:willPresentNotification:withCompletionHandler:"), willPresent, "v@:@@@?")
-        objc.objc_registerClassPair(created)
-        return created
-    }
+    private fun delegateClass(): Pointer = ObjC.registerClass(
+        DELEGATE,
+        listOf(ObjCMethod("userNotificationCenter:willPresentNotification:withCompletionHandler:", willPresent, "v@:@@@?")),
+    )
 
     /** Un bloque global de Objective-C que llama a [function]. */
     private fun globalBlock(function: Callback): Memory {
@@ -142,15 +119,7 @@ internal class MacNotifications {
     }
 
     private fun describe(error: Pointer?): String =
-        error?.let { send(send(it, "localizedDescription"), "UTF8String")?.getString(0, "UTF-8") } ?: "sin detalle"
-
-    private fun nsString(text: String): Pointer? = objc.objc_msgSend(cls("NSString"), sel("stringWithUTF8String:"), text)
-
-    private fun send(receiver: Pointer?, selector: String): Pointer? = objc.objc_msgSend(receiver, sel(selector))
-
-    private fun cls(name: String): Pointer? = objc.objc_getClass(name)
-
-    private fun sel(name: String): Pointer = objc.sel_registerName(name)
+        error?.let { ObjC.string(ObjC.send(it, "localizedDescription")) } ?: "sin detalle"
 
     private companion object {
         const val DELEGATE = "ProxyUCINotificationDelegate"

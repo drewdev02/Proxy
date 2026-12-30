@@ -3,14 +3,14 @@ package org.uci.proxy.connection
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.uci.proxy.core.data.StoredActiveProfileStore
+import org.uci.proxy.core.fakes.InMemoryKeyValueStore
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
-import org.uci.proxy.core.port.TunnelState
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.quota.QuotaStatus
 import org.uci.proxy.core.quota.QuotaTracker
 import org.uci.proxy.fakes.FakeProfileRepository
 import org.uci.proxy.fakes.FakeTunnel
-import org.uci.proxy.fakes.InMemoryKeyValueStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -62,6 +62,18 @@ class TunnelShortcutsTest {
     }
 
     @Test
+    fun `a pause that still belongs to the previous profile is not lifted for another one`() = runTest {
+        val quota = PausedQuota()
+        val shortcuts = shortcuts(quota = quota)
+        shortcuts.selectProfile("p2")
+
+        shortcuts.connect()
+
+        assertFalse(quota.allowed, "la pausa es de p1: «conectar igual» no vale para p2")
+        assertEquals(listOf("p2"), tunnel.connectRequests)
+    }
+
+    @Test
     fun `a profile can be chosen without a tunnel but not while connected`() = runTest {
         val shortcuts = shortcuts()
 
@@ -77,7 +89,7 @@ class TunnelShortcutsTest {
     @Test
     fun `after a failure the profile can be changed again`() {
         assertTrue(TunnelShortcuts.canChangeProfile(TunnelState.Disconnected))
-        assertTrue(TunnelShortcuts.canChangeProfile(TunnelState.Failed(org.uci.proxy.core.port.TunnelFailure.EngineStopped)))
+        assertTrue(TunnelShortcuts.canChangeProfile(TunnelState.Failed(org.uci.proxy.core.model.TunnelFailure.EngineStopped)))
         assertFalse(TunnelShortcuts.canChangeProfile(TunnelState.Connecting("p1")))
         assertFalse(TunnelShortcuts.canChangeProfile(TunnelState.Connected("p1")))
     }
@@ -94,7 +106,7 @@ class TunnelShortcutsTest {
 
     private class PausedQuota : QuotaTracker {
         var allowed = false
-        override val status = MutableStateFlow(QuotaStatus(paused = true))
+        override val status = MutableStateFlow(QuotaStatus(enabled = true, profileId = "p1", paused = true))
         override fun refresh() = Unit
         override fun allowOverLimit() {
             allowed = true

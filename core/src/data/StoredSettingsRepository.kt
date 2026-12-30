@@ -1,47 +1,38 @@
 package org.uci.proxy.core.data
 
-import org.uci.proxy.core.model.AppSettings
-import org.uci.proxy.core.model.IpNameService
-import org.uci.proxy.core.model.QuotaSettings
-import org.uci.proxy.core.port.SettingsRepository
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
+import kotlinx.serialization.builtins.ListSerializer
+import org.uci.proxy.core.model.AppSettings
+import org.uci.proxy.core.model.IpNameService
+import org.uci.proxy.core.model.QuotaSettings
 import org.uci.proxy.core.port.KeyValueStore
+import org.uci.proxy.core.port.SettingsRepository
 
-/** Guarda cada ajuste como una clave del [KeyValueStore]; lo que falte o no se entienda toma el valor por defecto. */
+/**
+ * Guarda cada ajuste como una clave del [KeyValueStore]; lo que falte o no se entienda toma el valor por defecto.
+ *
+ * Cada cambio calcula el valor nuevo, lo guarda y lo publica bajo un mismo cerrojo: dos cambios a la vez no se pisan.
+ */
 class StoredSettingsRepository(private val keyValueStore: KeyValueStore) : SettingsRepository {
-    private val json = Json { ignoreUnknownKeys = true }
     private val state = MutableStateFlow(load())
+    private val lock = SynchronizedObject()
 
     override val settings: StateFlow<AppSettings> = state.asStateFlow()
 
-    override fun setAnswerConnectivityChecks(enabled: Boolean) {
-        keyValueStore.putString(ANSWER_CONNECTIVITY_CHECKS_KEY, enabled.toString())
-        state.value = state.value.copy(answerConnectivityChecks = enabled)
-    }
+    override fun setAnswerConnectivityChecks(enabled: Boolean) =
+        setFlag(ANSWER_CONNECTIVITY_CHECKS_KEY, enabled) { copy(answerConnectivityChecks = it) }
 
-    override fun setIntranetDirect(enabled: Boolean) {
-        keyValueStore.putString(INTRANET_DIRECT_KEY, enabled.toString())
-        state.value = state.value.copy(intranetDirect = enabled)
-    }
+    override fun setIntranetDirect(enabled: Boolean) = setFlag(INTRANET_DIRECT_KEY, enabled) { copy(intranetDirect = it) }
 
-    override fun setVpnFallbackToProxy(enabled: Boolean) {
-        keyValueStore.putString(VPN_FALLBACK_TO_PROXY_KEY, enabled.toString())
-        state.value = state.value.copy(vpnFallbackToProxy = enabled)
-    }
+    override fun setVpnFallbackToProxy(enabled: Boolean) = setFlag(VPN_FALLBACK_TO_PROXY_KEY, enabled) { copy(vpnFallbackToProxy = it) }
 
-    override fun setNameByIp(enabled: Boolean) {
-        keyValueStore.putString(NAME_BY_IP_KEY, enabled.toString())
-        state.value = state.value.copy(nameByIp = enabled)
-    }
+    override fun setNameByIp(enabled: Boolean) = setFlag(NAME_BY_IP_KEY, enabled) { copy(nameByIp = it) }
 
-    override fun setTryRawIp(enabled: Boolean) {
-        keyValueStore.putString(TRY_RAW_IP_KEY, enabled.toString())
-        state.value = state.value.copy(tryRawIp = enabled)
-    }
+    override fun setTryRawIp(enabled: Boolean) = setFlag(TRY_RAW_IP_KEY, enabled) { copy(tryRawIp = it) }
 
     override fun setNameServiceEnabled(id: String, enabled: Boolean) =
         updateServices { list -> list.map { if (it.id == id) it.copy(enabled = enabled) else it } }
@@ -63,15 +54,21 @@ class StoredSettingsRepository(private val keyValueStore: KeyValueStore) : Setti
 
     override fun resetNameServices() = updateServices { IpNameService.BUILT_IN }
 
-    override fun updateQuota(change: (QuotaSettings) -> QuotaSettings) {
+    override fun updateQuota(change: (QuotaSettings) -> QuotaSettings) = synchronized(lock) {
         val updated = change(state.value.quota)
-        keyValueStore.putString(QUOTA_KEY, json.encodeToString(updated))
+        keyValueStore.writeJson(QUOTA_KEY, QuotaSettings.serializer(), updated)
         state.value = state.value.copy(quota = updated)
     }
 
-    private fun updateServices(transform: (List<IpNameService>) -> List<IpNameService>) {
+    /** Guarda un ajuste de sí o no y publica los ajustes con [change] aplicado. */
+    private fun setFlag(key: String, value: Boolean, change: AppSettings.(Boolean) -> AppSettings) = synchronized(lock) {
+        keyValueStore.putString(key, value.toString())
+        state.value = state.value.change(value)
+    }
+
+    private fun updateServices(transform: (List<IpNameService>) -> List<IpNameService>) = synchronized(lock) {
         val updated = transform(state.value.nameServices)
-        keyValueStore.putString(NAME_SERVICES_KEY, json.encodeToString(updated))
+        keyValueStore.writeJson(NAME_SERVICES_KEY, NAME_SERVICES, updated)
         state.value = state.value.copy(nameServices = updated)
     }
 
@@ -89,25 +86,11 @@ class StoredSettingsRepository(private val keyValueStore: KeyValueStore) : Setti
         )
     }
 
-    private fun loadQuota(): QuotaSettings? {
-        val stored = keyValueStore.getString(QUOTA_KEY) ?: return null
-        return try {
-            json.decodeFromString<QuotaSettings>(stored)
-        } catch (_: SerializationException) {
-            null
-        } catch (_: IllegalArgumentException) {
-            null
-        }
-    }
+    private fun loadQuota(): QuotaSettings? = keyValueStore.readJson(QUOTA_KEY, QuotaSettings.serializer())
 
     /** Los guardados; si falta alguno de fábrica (porque una versión nueva lo añade) se pone al final, activo. */
     private fun loadServices(): List<IpNameService>? {
-        val stored = keyValueStore.getString(NAME_SERVICES_KEY) ?: return null
-        val list = try {
-            json.decodeFromString<List<IpNameService>>(stored)
-        } catch (_: SerializationException) {
-            return null
-        }
+        val list = keyValueStore.readJson(NAME_SERVICES_KEY, NAME_SERVICES) ?: return null
         val missing = IpNameService.BUILT_IN.filter { builtIn -> list.none { it.id == builtIn.id } }
         return list + missing
     }
@@ -120,5 +103,6 @@ class StoredSettingsRepository(private val keyValueStore: KeyValueStore) : Setti
         const val TRY_RAW_IP_KEY = "settings.try_raw_ip"
         const val NAME_SERVICES_KEY = "settings.name_services"
         const val QUOTA_KEY = "settings.quota"
+        private val NAME_SERVICES = ListSerializer(IpNameService.serializer())
     }
 }

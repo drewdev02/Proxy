@@ -9,16 +9,12 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,7 +38,6 @@ import org.uci.proxy.ui.components.UciBottomSheet
 import org.uci.proxy.ui.components.UciButton
 import org.uci.proxy.ui.components.UciButtonVariant
 import org.uci.proxy.ui.components.UciCard
-import org.uci.proxy.ui.components.UciCheckboxRow
 import org.uci.proxy.ui.components.UciConfirmDialog
 import org.uci.proxy.ui.components.UciDivider
 import org.uci.proxy.ui.components.UciEmptyState
@@ -51,9 +46,6 @@ import org.uci.proxy.ui.components.UciFilterChip
 import org.uci.proxy.ui.components.UciIconBox
 import org.uci.proxy.ui.components.UciIconButton
 import org.uci.proxy.ui.components.UciInlineAlert
-import org.uci.proxy.ui.components.UciLatencyBadge
-import org.uci.proxy.ui.components.UciLogEntryCard
-import org.uci.proxy.ui.components.UciLogTag
 import org.uci.proxy.ui.components.UciMetricTile
 import org.uci.proxy.ui.components.UciQuotaRing
 import org.uci.proxy.ui.components.UciProportionBar
@@ -83,12 +75,12 @@ import org.uci.proxy.ui.components.UciTopBar
 import org.uci.proxy.ui.icons.UciIcons
 
 /*
- * Catálogo de componentes: todos los componentes en todos sus estados, con datos de ejemplo.
- * Solo se ofrece en modo desarrollo. Sirve para revisarlos a la vez en Android, macOS y Windows, y las pruebas
- * de capturas (CatalogSnapshotTest) dibujan cada sección para detectar cambios de aspecto no buscados.
+ * Catálogo de componentes: todos los componentes en todos sus estados, con datos de ejemplo. Vive en las pruebas y no
+ * entra en la app: CatalogSnapshotTest y DesktopSnapshotTest dibujan cada sección, y sus capturas (snapshots/…/catalog)
+ * sirven para revisarlos de un vistazo y para detectar cambios de aspecto no buscados.
  */
 
-/** Una sección del catálogo. El orden es el de la pantalla. */
+/** Una sección del catálogo. */
 enum class CatalogSection(val title: StringResource, val content: @Composable ColumnScope.() -> Unit) {
     Foundations(Res.string.catalog_section_foundations, { FoundationsSection() }),
     Containers(Res.string.catalog_section_containers, { ContainersSection() }),
@@ -101,28 +93,7 @@ enum class CatalogSection(val title: StringResource, val content: @Composable Co
     Data(Res.string.catalog_section_data, { DataSection() }),
 }
 
-@Composable
-fun ComponentCatalogScreen(onBack: () -> Unit) {
-    Scaffold(
-        topBar = {
-            UciTopBar(stringResource(Res.string.catalog_title), subtitle = stringResource(Res.string.catalog_subtitle), onBack = onBack)
-        },
-        containerColor = MaterialTheme.colorScheme.background,
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                horizontal = ProxyUciTheme.spacing.screenMargin,
-                vertical = ProxyUciTheme.spacing.md,
-            ),
-            verticalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.xl),
-        ) {
-            items(CatalogSection.entries, key = { it.name }) { CatalogSectionView(it) }
-        }
-    }
-}
-
-/** Una sección con su título. Se usa en la pantalla y en las pruebas de capturas. */
+/** Una sección con su título, como la dibujan las pruebas de capturas. */
 @Composable
 fun CatalogSectionView(section: CatalogSection, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.md)) {
@@ -275,10 +246,6 @@ private fun StatusSection() {
         UciStatusDot(UciTone.Active, pulsing = true)
         UciStatusDot(UciTone.Neutral)
         UciStatusDot(UciTone.Danger)
-        UciLatencyBadge(38)
-        UciLatencyBadge(120)
-        UciLatencyBadge(420)
-        UciLatencyBadge(null)
     }
     Sub(Res.string.catalog_filters)
     val all = s(Res.string.catalog_filter_all)
@@ -312,8 +279,6 @@ private fun FormsSection() {
     var mode by remember { mutableStateOf(CatalogMode.Inclusive) }
     var s1 by remember { mutableStateOf(true) }
     var s2 by remember { mutableStateOf(false) }
-    var cidr1 by remember { mutableStateOf(true) }
-    var cidr2 by remember { mutableStateOf(false) }
 
     Sub(Res.string.catalog_fields)
     UciTextField(host, { host = it }, s(Res.string.catalog_server), leadingIcon = UciIcons.Dns, mono = true, supportingText = s(Res.string.catalog_server_hint))
@@ -345,10 +310,6 @@ private fun FormsSection() {
         UciSwitchRow(s(Res.string.catalog_dns_leak_protection), s2, { s2 = it }, icon = UciIcons.Shield)
         UciDivider()
         UciSwitchRow(s(Res.string.catalog_unavailable_here), false, {}, enabled = false)
-        UciDivider()
-        UciCheckboxRow("10.0.0.0/8", cidr1, { cidr1 = it }, subtitle = s(Res.string.catalog_university_networks), mono = true)
-        UciDivider()
-        UciCheckboxRow("192.168.0.0/16", cidr2, { cidr2 = it }, subtitle = s(Res.string.catalog_home_networks), mono = true)
     }
     Sub(Res.string.catalog_file)
     UciFileField("canada_udp.ovpn", {}, detail = s(Res.string.catalog_file_detail))
@@ -391,7 +352,6 @@ private fun ListsSection() {
     val services = remember { mutableStateListOf("sslip.io", "nip.io", "propio.example.cu") }
     UciReorderableList(services, onMove = { from, to -> services.add(to, services.removeAt(from)) }) { name ->
         Text(name, style = ProxyUciTheme.mono.metricSmall, modifier = Modifier.weight(1f))
-        UciLatencyBadge(if (name == "sslip.io") 42 else if (name == "nip.io") 58 else null)
     }
     Sub(Res.string.catalog_empty)
     UciCard(Modifier.fillMaxWidth()) {
@@ -487,31 +447,4 @@ private fun DataSection() {
         UciQuotaRing(0.71f, color = colors.connected) { Text("594 MB", style = ProxyUciTheme.mono.metricSmall) }
         UciQuotaRing(0.92f, color = colors.danger) { Text("158 MB", style = ProxyUciTheme.mono.metricSmall) }
     }
-    Sub(Res.string.catalog_log)
-    UciLogEntryCard(
-        time = "14:32:05.124",
-        title = "github.com:443",
-        tags = listOf(UciLogTag("Relay:connect", UciTone.Active), UciLogTag("HTTP 200", UciTone.Success)),
-        message = s(Res.string.catalog_log_tunnel_open),
-        details = listOf(s(Res.string.catalog_log_route) to "10.0.0.45:52410 → proxy.uci.cu:8080", "Auth" to "NTLMv2"),
-        trailing = "32 ms",
-        trailingTone = UciTone.Success,
-        icon = UciIcons.Lock,
-    )
-    UciLogEntryCard(
-        time = "14:31:58.112",
-        title = "198-51-100-24.sslip.io",
-        tags = listOf(UciLogTag("DNS:resolver", UciTone.Routing), UciLogTag("Fallback", UciTone.Warning)),
-        message = s(Res.string.catalog_log_resolved),
-        icon = UciIcons.Dns,
-    )
-    UciLogEntryCard(
-        time = "14:31:45.890",
-        title = "proxy.uci.cu:8080",
-        tags = listOf(UciLogTag("Proxy:auth", UciTone.Danger)),
-        message = s(Res.string.catalog_log_auth_rejected),
-        trailing = "ERROR",
-        trailingTone = UciTone.Danger,
-        icon = UciIcons.Error,
-    )
 }

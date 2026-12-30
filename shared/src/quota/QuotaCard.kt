@@ -1,10 +1,5 @@
 package org.uci.proxy.quota
 
-import org.uci.proxy.core.model.UciQuota
-import org.uci.proxy.core.quota.QuotaProblem
-import org.uci.proxy.core.quota.QuotaStatus
-import org.uci.proxy.core.quota.mbText
-import org.uci.proxy.core.quota.wholePercent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,15 +11,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import kotlin.time.Duration
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import org.uci.proxy.common.TimeAgo
 import org.uci.proxy.common.decimalSeparator
 import org.uci.proxy.common.percentText
+import org.uci.proxy.common.timeAgo
 import org.uci.proxy.core.model.QuotaSettings
-import org.uci.proxy.resources.Res
+import org.uci.proxy.core.model.UciQuota
+import org.uci.proxy.core.quota.QuotaProblem
+import org.uci.proxy.core.quota.QuotaStatus
+import org.uci.proxy.core.quota.mbNumber
+import org.uci.proxy.core.quota.mbText
+import org.uci.proxy.core.quota.wholePercent
 import org.uci.proxy.resources.*
+import org.uci.proxy.resources.Res
 import org.uci.proxy.theme.ProxyUciTheme
 import org.uci.proxy.ui.components.UciButton
 import org.uci.proxy.ui.components.UciButtonVariant
@@ -36,6 +38,8 @@ import org.uci.proxy.ui.components.UciStatusPill
 import org.uci.proxy.ui.components.UciTone
 import org.uci.proxy.ui.components.colors
 import org.uci.proxy.ui.icons.UciIcons
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * La cuota tal como se dibuja, con lo que depende de la hora ya calculado: así la tarjeta no lee el reloj y sus capturas
@@ -47,11 +51,14 @@ data class QuotaCardUi(
     val checkedAgo: Duration? = null,
 )
 
-/** Verde hasta el 75 %, ámbar hasta el 90 %, rojo después: el mismo criterio en todas partes. */
+/** Desde qué porcentaje la cuota se pinta en ámbar. */
+private const val QUOTA_WARNING_PERCENT = 75
+
+/** Verde hasta el 75 %, ámbar hasta el 90 % (la pausa), rojo después: el mismo criterio en todas partes. */
 val UciQuota.tone: UciTone
     get() = when {
         percent >= QuotaSettings.PAUSE_THRESHOLD -> UciTone.Danger
-        percent >= 75 -> UciTone.Warning
+        percent >= QUOTA_WARNING_PERCENT -> UciTone.Warning
         else -> UciTone.Success
     }
 
@@ -98,7 +105,7 @@ fun QuotaCard(ui: QuotaCardUi, onRefresh: () -> Unit, onEditProfile: () -> Unit,
                     }
                 }
                 Text(
-                    stringResource(Res.string.quota_used_of, mb(quota.usedMb).removeSuffix(" MB"), quota.assignedMb, percent),
+                    stringResource(Res.string.quota_used_of, mbNumber(quota.usedMb, separator), quota.assignedMb, percent),
                     style = ProxyUciTheme.mono.metricSmall,
                     color = color,
                 )
@@ -155,33 +162,14 @@ internal val QuotaProblem.message: StringResource
         QuotaProblem.SERVICE_CHANGED -> Res.string.quota_problem_service_changed
     }
 
-/** Cuándo se consultó, con la unidad más grande que quepa entera. */
-sealed interface CheckedAgo {
-    data object Now : CheckedAgo
-
-    data class Minutes(val count: Int) : CheckedAgo
-
-    data class Hours(val count: Int) : CheckedAgo
-
-    data class Days(val count: Int) : CheckedAgo
-}
-
-/** «ahora mismo», o en minutos, horas o días, sin decimales. */
-internal fun checkedAgo(elapsed: Duration): CheckedAgo {
-    val minutes = elapsed.inWholeMinutes.toInt()
-    return when {
-        minutes < 1 -> CheckedAgo.Now
-        minutes < 60 -> CheckedAgo.Minutes(minutes)
-        minutes < 24 * 60 -> CheckedAgo.Hours(minutes / 60)
-        else -> CheckedAgo.Days(minutes / (24 * 60))
-    }
-}
+/** Cuándo se consultó, con la unidad más grande que quepa entera; menos de un minuto es «ahora mismo». */
+internal fun checkedAgo(elapsed: Duration): TimeAgo = timeAgo(elapsed, nowUnder = 1.minutes)
 
 /** «Consultada hace 3 min.» */
 @Composable
 private fun checkedAgoText(elapsed: Duration): String = when (val ago = checkedAgo(elapsed)) {
-    CheckedAgo.Now -> stringResource(Res.string.quota_checked_now)
-    is CheckedAgo.Minutes -> pluralStringResource(Res.plurals.quota_checked_minutes, ago.count, ago.count)
-    is CheckedAgo.Hours -> pluralStringResource(Res.plurals.quota_checked_hours, ago.count, ago.count)
-    is CheckedAgo.Days -> pluralStringResource(Res.plurals.quota_checked_days, ago.count, ago.count)
+    TimeAgo.Now -> stringResource(Res.string.quota_checked_now)
+    is TimeAgo.Minutes -> pluralStringResource(Res.plurals.quota_checked_minutes, ago.count, ago.count)
+    is TimeAgo.Hours -> pluralStringResource(Res.plurals.quota_checked_hours, ago.count, ago.count)
+    is TimeAgo.Days -> pluralStringResource(Res.plurals.quota_checked_days, ago.count, ago.count)
 }

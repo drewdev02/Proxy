@@ -9,11 +9,11 @@ import io.ktor.utils.io.readAvailable
 import io.ktor.utils.io.writeFully
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
+import org.uci.proxy.core.common.AppDispatchers
+import org.uci.proxy.core.net.classifyNetworkError
 import org.uci.proxy.core.port.TcpConnection
 import org.uci.proxy.core.port.TcpConnector
 import org.uci.proxy.core.port.TcpException
-import org.uci.proxy.core.port.classifyNetworkError
-import org.uci.proxy.core.common.AppDispatchers
 
 /** Sockets TCP reales mediante ktor-network, igual en JVM, Android e iOS. */
 class KtorTcpConnector(

@@ -1,31 +1,33 @@
 package org.uci.proxy.settings
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.runTest
+import org.uci.proxy.common.TimeAgo
+import org.uci.proxy.common.timeAgo
+import org.uci.proxy.core.data.StoredNameServiceStatusRepository
+import org.uci.proxy.core.data.StoredSettingsRepository
+import org.uci.proxy.core.fakes.InMemoryKeyValueStore
+import org.uci.proxy.core.fakes.MutableClock
+import org.uci.proxy.core.model.IpNameService
+import org.uci.proxy.core.model.NameOutcome
+import org.uci.proxy.core.model.NetFailure
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.ProxyProtocol
 import org.uci.proxy.core.proxy.NameServiceTestResult
 import org.uci.proxy.core.proxy.NameServiceTester
-import org.uci.proxy.core.model.IpNameService
+import org.uci.proxy.core.proxy.RefusalReason
 import org.uci.proxy.core.settings.IpNameServiceValidator
-import org.uci.proxy.core.model.NameOutcome
 import org.uci.proxy.core.settings.ServiceError
 import org.uci.proxy.core.settings.ServiceValidation
-import org.uci.proxy.core.data.StoredNameServiceStatusRepository
-import org.uci.proxy.core.data.StoredSettingsRepository
 import org.uci.proxy.fakes.FakeLocalNetworkPermission
 import org.uci.proxy.fakes.FakeProfileRepository
 import org.uci.proxy.fakes.FakeTunnel
-import org.uci.proxy.fakes.InMemoryKeyValueStore
 import org.uci.proxy.fakes.MainDispatcherTest
-import kotlin.time.Clock
-import kotlin.time.Instant
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import org.uci.proxy.core.proxy.RefusalReason
-import org.uci.proxy.core.port.NetFailure
+import kotlin.time.Duration.Companion.minutes
 
 class SettingsViewModelTest : MainDispatcherTest() {
     private val store = InMemoryKeyValueStore()
@@ -33,10 +35,8 @@ class SettingsViewModelTest : MainDispatcherTest() {
     private val profiles = FakeProfileRepository(listOf(uci)).apply { passwords["a1"] = "clave" }
     private val tunnel = FakeTunnel()
     private val localNetwork = FakeLocalNetworkPermission()
-    private var now = 1_700_000_000_000L
-    private val statusRepository = StoredNameServiceStatusRepository(store, object : Clock {
-        override fun now(): Instant = Instant.fromEpochMilliseconds(now)
-    })
+    private val clock = MutableClock(1_700_000_000_000L)
+    private val statusRepository = StoredNameServiceStatusRepository(store, clock)
     private var nextId = 0
 
     /** Lo que responde el probador y con qué se le llamó. Con [gate] la prueba queda en curso hasta completarlo. */
@@ -53,7 +53,7 @@ class SettingsViewModelTest : MainDispatcherTest() {
     private val viewModel by lazy {
         SettingsViewModel(
             StoredSettingsRepository(store), profiles, tunnel, statusRepository, tester,
-            IpNameServiceValidator(), { "custom-${nextId++}" }, localNetwork,
+            IpNameServiceValidator(), { "custom-${nextId++}" }, localNetwork, clock,
         ).also { it.uiState.keepSubscribed() }
     }
 
@@ -209,6 +209,16 @@ class SettingsViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun `the time of the name service statuses is taken when they change from the injected clock`() {
+        viewModel.testService("sslip")
+        clock.advance(3.minutes)
+        viewModel.testService("nip")
+
+        val state = viewModel.uiState.value
+        assertEquals(TimeAgo.Minutes(3), timeAgo(state.statuses.getValue("sslip").atMillis, state.nowMillis))
+    }
+
+    @Test
     fun `testing prefers the profile the tunnel is using`() = runTest {
         val other = uci.copy(id = "b2", name = "Casa", host = "10.0.0.9")
         val two = FakeProfileRepository(listOf(uci, other))
@@ -291,8 +301,8 @@ class TimeAgoTest {
 
     @Test
     fun `recent moments read as seconds`() {
-        assertEquals(TimeAgo.Seconds, timeAgo(now - 5_000, now))
-        assertEquals(TimeAgo.Seconds, timeAgo(now + 5_000, now), "el futuro cuenta como ahora")
+        assertEquals(TimeAgo.Now, timeAgo(now - 5_000, now))
+        assertEquals(TimeAgo.Now, timeAgo(now + 5_000, now), "el futuro cuenta como ahora")
     }
 
     @Test

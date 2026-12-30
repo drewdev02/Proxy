@@ -46,7 +46,7 @@ class DnsResponder(
             val includeAnswer = question.type == TYPE_A && address != null
             val response = header(query, questionLength, answers = if (includeAnswer) 1 else 0, extra = if (includeAnswer) ANSWER_SIZE else 0)
             if (includeAnswer) {
-                val answer = HEADER_SIZE + questionLength
+                val answer = Dns.HEADER_SIZE + questionLength
                 response.writeU16(answer, POINTER_TO_QUESTION_NAME)
                 response.writeU16(answer + 2, TYPE_A)
                 response.writeU16(answer + 4, CLASS_IN)
@@ -65,13 +65,13 @@ class DnsResponder(
 
         /** Cabecera y pregunta de la respuesta, con sitio para [extra] bytes de respuestas detrás. */
         private fun header(query: ByteArray, questionLength: Int, answers: Int, extra: Int, responseCode: Int = 0): ByteArray {
-            val response = ByteArray(HEADER_SIZE + questionLength + extra)
+            val response = ByteArray(Dns.HEADER_SIZE + questionLength + extra)
             query.copyInto(response, 0, 0, 2) // identificador de la transacción
             // Respuesta, recursión disponible; se conserva el bit "recursión deseada" de la consulta.
-            response.writeU16(2, FLAG_RESPONSE or FLAG_RECURSION_AVAILABLE or (query.readU16(2) and FLAG_RECURSION_DESIRED) or responseCode)
+            response.writeU16(2, Dns.FLAG_RESPONSE or FLAG_RECURSION_AVAILABLE or (query.readU16(2) and FLAG_RECURSION_DESIRED) or responseCode)
             response.writeU16(4, 1) // una pregunta
             response.writeU16(6, answers)
-            query.copyInto(response, HEADER_SIZE, HEADER_SIZE, HEADER_SIZE + questionLength)
+            query.copyInto(response, Dns.HEADER_SIZE, Dns.HEADER_SIZE, Dns.HEADER_SIZE + questionLength)
             return response
         }
 
@@ -82,12 +82,12 @@ class DnsResponder(
         fun questionName(response: ByteArray): String? = readQuestion(response, response = true)?.first?.name?.lowercase()
 
         private fun readQuestion(message: ByteArray, response: Boolean): Pair<DnsQuestion, Int>? {
-            if (message.size < HEADER_SIZE) return null
+            if (message.size < Dns.HEADER_SIZE) return null
             val flags = message.readU16(2)
-            if ((flags and FLAG_RESPONSE != 0) != response || message.readU16(4) == 0) return null
+            if ((flags and Dns.FLAG_RESPONSE != 0) != response || message.readU16(4) == 0) return null
 
             val labels = mutableListOf<String>()
-            var position = HEADER_SIZE
+            var position = Dns.HEADER_SIZE
             while (true) {
                 if (position >= message.size) return null
                 val length = message[position].toInt() and 0xFF
@@ -102,12 +102,10 @@ class DnsResponder(
             if (message.readU16(position + 2) != CLASS_IN) return null
 
             val question = DnsQuestion(name = labels.joinToString("."), type = message.readU16(position))
-            return question to (position + 4 - HEADER_SIZE)
+            return question to (position + 4 - Dns.HEADER_SIZE)
         }
         private const val CLASS_IN = 1
-        private const val HEADER_SIZE = 12
         private const val ANSWER_SIZE = 16
-        private const val FLAG_RESPONSE = 0x8000
         private const val FLAG_RECURSION_DESIRED = 0x0100
         private const val FLAG_RECURSION_AVAILABLE = 0x0080
         private const val RCODE_NAME_ERROR = 3

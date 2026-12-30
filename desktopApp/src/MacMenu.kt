@@ -12,12 +12,12 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.slf4j.LoggerFactory
 import org.uci.proxy.connection.TunnelShortcuts
-import org.uci.proxy.core.port.TunnelState
+import org.uci.proxy.core.model.isIdle
 import org.uci.proxy.navigation.AppCommand
 import org.uci.proxy.navigation.SidebarMode
 import org.uci.proxy.navigation.SidebarState
-import org.uci.proxy.resources.Res
 import org.uci.proxy.resources.*
+import org.uci.proxy.resources.Res
 import java.awt.Desktop
 import java.awt.desktop.AppReopenedListener
 import java.net.URI
@@ -49,7 +49,7 @@ internal fun FrameWindowScope.MacMenuBar(
         }
         if (tunnel.isAvailable) {
             Menu(stringResource(Res.string.menu_connection)) {
-                if (state is TunnelState.Disconnected || state is TunnelState.Failed) {
+                if (state.isIdle) {
                     Item(stringResource(Res.string.menu_connect), enabled = tunnel.canConnect) {
                         scope.launch { tunnel.connect() }
                     }
@@ -95,10 +95,10 @@ private fun openProjectPage() {
 
 /**
  * En macOS, abrir la ventana desde el icono de la barra de menús no activa la app por sí solo: la ventana quedaría
- * detrás de la app que tenga el foco. En Windows basta con traer la ventana delante.
+ * detrás de la app que tenga el foco. En Windows basta con traer la ventana delante. Solo en macOS.
  */
 internal fun bringAppToFront() {
-    if (!isMac || !Desktop.isDesktopSupported()) return
+    if (!Desktop.isDesktopSupported()) return
     val desktop = Desktop.getDesktop()
     if (desktop.isSupported(Desktop.Action.APP_REQUEST_FOREGROUND)) desktop.requestForeground(true)
 }

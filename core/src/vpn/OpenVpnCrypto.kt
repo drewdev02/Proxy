@@ -9,14 +9,12 @@ interface OpenVpnCrypto {
     /** AES-256 en modo contador, para envolver el canal de control con `tls-crypt`. */
     fun aesCtr(key: ByteArray, iv: ByteArray, data: ByteArray): ByteArray
 
-    /** @return el texto cifrado y la etiqueta de autenticación por separado (OpenVPN envía la etiqueta primero). */
-    fun aesGcmSeal(key: ByteArray, nonce: ByteArray, aad: ByteArray, plaintext: ByteArray): SealedData
+    /** @return el texto cifrado seguido de la etiqueta de autenticación (16 bytes), como lo da Java. */
+    fun aesGcmSeal(key: ByteArray, nonce: ByteArray, aad: ByteArray, plaintext: ByteArray): ByteArray
 
-    /** @return el texto en claro, o null si la etiqueta no coincide. */
-    fun aesGcmOpen(key: ByteArray, nonce: ByteArray, aad: ByteArray, ciphertext: ByteArray, tag: ByteArray): ByteArray?
+    /** @param sealed el texto cifrado seguido de la etiqueta. @return el texto en claro, o null si la etiqueta no coincide. */
+    fun aesGcmOpen(key: ByteArray, nonce: ByteArray, aad: ByteArray, sealed: ByteArray): ByteArray?
 }
-
-class SealedData(val ciphertext: ByteArray, val tag: ByteArray)
 
 /**
  * El PRF de TLS 1.0 (MD5 y SHA-1 combinados), con el que OpenVPN deriva sus claves del intercambio «key method 2».

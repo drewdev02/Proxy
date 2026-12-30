@@ -1,6 +1,6 @@
 package org.uci.proxy.core.engine
 
-import org.uci.proxy.core.port.ProxyProblem
+import org.uci.proxy.core.model.ProxyProblem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

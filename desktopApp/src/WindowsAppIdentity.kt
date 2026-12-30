@@ -19,17 +19,15 @@ internal object WindowsAppIdentity {
     /** La misma que el identificador del paquete de macOS. Tiene que coincidir con la de Launcher.cs. */
     const val ID = "org.uci.proxy.desktop"
 
-    /** Declara la identidad y devuelve la que Windows tiene ahora para el proceso, o null fuera de Windows o si falló. */
-    fun apply(): String? {
-        if (!isWindows) return null
-        return try {
+    /** Declara la identidad y devuelve la que Windows tiene ahora para el proceso, o null si falló. Solo en Windows. */
+    fun apply(): String? =
+        try {
             Shell32.INSTANCE.SetCurrentProcessExplicitAppUserModelID(WString(ID))
             current()
         } catch (e: Throwable) {
             LoggerFactory.getLogger("ProxyUCI").warn("No se pudo declarar la identidad de Windows: {}", e.message)
             null
         }
-    }
 
     private fun current(): String? {
         val result = PointerByReference()

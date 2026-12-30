@@ -16,5 +16,7 @@ class QuotaFormatTest {
         assertEquals("1420,5 MB", mbText(1420.53, ','))
         assertEquals("1420.5 MB", mbText(1420.53, '.'))
         assertEquals("12 MB", mbText(12.0, ','))
+        assertEquals("1420,5", mbNumber(1420.53, ','))
+        assertEquals("12", mbNumber(12.0, ','))
     }
 }

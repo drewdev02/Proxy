@@ -4,8 +4,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import org.uci.proxy.core.model.TunnelState
 import org.uci.proxy.core.port.TunnelMonitor
-import org.uci.proxy.core.port.TunnelState
 
 /** Estado del túnel, compartido entre quien lo ejecuta y quien lo observa dentro del mismo proceso. */
 class TunnelStateStore : TunnelMonitor {

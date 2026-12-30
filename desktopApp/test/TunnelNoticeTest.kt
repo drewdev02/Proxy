@@ -1,7 +1,7 @@
 package org.uci.proxy
 
-import org.uci.proxy.core.port.TunnelFailure
-import org.uci.proxy.core.port.TunnelState
+import org.uci.proxy.core.model.TunnelFailure
+import org.uci.proxy.core.model.TunnelState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

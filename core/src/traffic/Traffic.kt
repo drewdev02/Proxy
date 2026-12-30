@@ -1,6 +1,5 @@
 package org.uci.proxy.core.traffic
 
-import org.uci.proxy.core.model.TrafficUsage
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,6 +11,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import org.uci.proxy.core.model.RouteExit
+import org.uci.proxy.core.model.TrafficUsage
 
 /*
  * Cuánto tráfico pasa por el túnel. Se cuenta en el motor lo que de verdad lleva: lo que va por el proxy (los bytes que
@@ -37,19 +37,13 @@ data class TrafficDelta(
  * VPN; [drain] se llama cada segundo para llevarse lo acumulado.
  */
 class TrafficMeter {
-    private data class Key(val exit: RouteExit, val host: String?, val app: String?)
-
     private val lock = Mutex()
-    private val pending = LinkedHashMap<Key, LongArray>()
+    private val pending = UsageAccumulator()
     private var connections = 0
 
     suspend fun count(exit: RouteExit, host: String?, app: String?, up: Long, down: Long) {
         if (up == 0L && down == 0L) return
-        lock.withLock {
-            val bytes = pending.getOrPut(Key(exit, host?.lowercase(), app)) { LongArray(2) }
-            bytes[0] += up
-            bytes[1] += down
-        }
+        lock.withLock { pending.add(exit, host?.lowercase(), app, up, down) }
     }
 
     suspend fun opened() = lock.withLock { connections++ }
@@ -58,8 +52,7 @@ class TrafficMeter {
 
     /** Lo acumulado desde la última vez, que se da por entregado. @param millis el tiempo que cubre. */
     suspend fun drain(millis: Long): TrafficDelta = lock.withLock {
-        val usage = pending.map { (key, bytes) -> TrafficUsage(key.exit, key.host, key.app, bytes[0], bytes[1]) }
-        pending.clear()
+        val usage = pending.drain()
         TrafficDelta(millis, usage.sumOf { it.up }, usage.sumOf { it.down }, connections, usage)
     }
 }

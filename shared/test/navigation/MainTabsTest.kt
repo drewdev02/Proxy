@@ -51,6 +51,6 @@ class MainTabsTest {
 
     @Test
     fun `only tabs can be selected`() {
-        assertFailsWith<IllegalArgumentException> { mutableListOf<NavKey>().selectTab(Route.Catalog) }
+        assertFailsWith<IllegalArgumentException> { mutableListOf<NavKey>().selectTab(Route.Usage) }
     }
 }

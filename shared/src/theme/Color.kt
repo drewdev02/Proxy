@@ -97,10 +97,6 @@ data class ProxyUciColors(
     val routing: Color = Violet,
     val routingContainer: Color = Color(0xFF1E1B4B),
     val onRoutingContainer: Color = VioletLight,
-    /** Latencia por debajo de 50 ms, entre 50 y 150 ms, y por encima de 150 ms. */
-    val latencyGood: Color = Emerald,
-    val latencyFair: Color = Amber,
-    val latencyPoor: Color = Crimson,
     /** Fondo de la pantalla (nivel 0); también para recuadros hundidos dentro de una tarjeta. */
     val canvas: Color = Canvas,
     /** Texto secundario sobre fondos oscuros. */
@@ -117,11 +113,4 @@ data class ProxyUciColors(
     val switchTrackOn: Color = CyanDeep,
     val switchTrackOff: Color = Control,
     val switchThumb: Color = Color(0xFFF8FAFC),
-) {
-    /** Color según la latencia medida, con los tres umbrales del diseño. */
-    fun latency(millis: Long): Color = when {
-        millis < 50 -> latencyGood
-        millis <= 150 -> latencyFair
-        else -> latencyPoor
-    }
-}
+)

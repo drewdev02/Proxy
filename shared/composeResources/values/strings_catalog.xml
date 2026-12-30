@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Los textos del catálogo de componentes (solo en modo desarrollo). Los datos de ejemplo técnicos (servidores, IPs, archivos) no se traducen. -->
 <resources>
-    <string name="catalog_title">Catálogo de componentes</string>
-    <string name="catalog_subtitle">Solo en modo desarrollo</string>
 
     <!-- Secciones -->
     <string name="catalog_section_foundations">Colores y tipografía</string>
@@ -68,7 +66,7 @@
     <string name="catalog_tags">Etiquetas</string>
     <string name="catalog_pill_isolated">Aislado</string>
     <string name="catalog_pill_failure">Falla</string>
-    <string name="catalog_dots_latency">Puntos y latencia</string>
+    <string name="catalog_dots_latency">Puntos de estado</string>
     <string name="catalog_filters">Filtros</string>
     <string name="catalog_filter_all">Todos</string>
     <string name="catalog_filter_errors">Errores</string>
@@ -103,8 +101,6 @@
     <string name="catalog_answer_network_checks_hint">El túnel contesta en local</string>
     <string name="catalog_dns_leak_protection">Protección de fugas de DNS</string>
     <string name="catalog_unavailable_here">No disponible aquí</string>
-    <string name="catalog_university_networks">Redes de la universidad</string>
-    <string name="catalog_home_networks">Redes domésticas</string>
     <string name="catalog_file">Archivo</string>
     <string name="catalog_file_detail">14,2 KB · importado</string>
 
@@ -154,9 +150,4 @@
         <item>Ma</item>
         <item>Mi</item>
     </string-array>
-    <string name="catalog_log">Registro</string>
-    <string name="catalog_log_tunnel_open">Túnel HTTP CONNECT abierto</string>
-    <string name="catalog_log_route">Ruta</string>
-    <string name="catalog_log_resolved">Resuelto por el servicio de nombres</string>
-    <string name="catalog_log_auth_rejected">407: el proxy rechazó las credenciales</string>
 </resources>

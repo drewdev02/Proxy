@@ -1,7 +1,11 @@
 package org.uci.proxy.core.vpn
 
+import org.uci.proxy.core.packet.readInt
 import org.uci.proxy.core.port.TcpConnection
 import java.security.SecureRandom
+import javax.crypto.Cipher
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -70,6 +74,24 @@ class OpenVpnProtocolTest {
     }
 
     @Test
+    fun `a data packet on the wire is header, packet id, tag and ciphertext`() {
+        val (clientKeys, _) = keysPair()
+        val packet = bytes(64)
+
+        val wire = DataChannel(crypto, clientKeys, peerId = 7).seal(packet)
+
+        val header = byteArrayOf(0x48, 0, 0, 7, 0, 0, 0, 1)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        val nonce = header.copyOfRange(4, 8) + clientKeys.send.implicitIv
+        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(clientKeys.send.cipherKey, "AES"), GCMParameterSpec(128, nonce))
+        cipher.updateAAD(header)
+        val javaOrder = cipher.doFinal(packet)
+        val ciphertext = javaOrder.copyOfRange(0, packet.size)
+        val tag = javaOrder.copyOfRange(packet.size, javaOrder.size)
+        assertContentEquals(header + tag + ciphertext, wire)
+    }
+
+    @Test
     fun `each data packet gets the next packet id`() {
         val (clientKeys, _) = keysPair()
         val client = DataChannel(crypto, clientKeys, peerId = 1)
@@ -77,8 +99,8 @@ class OpenVpnProtocolTest {
         val first = client.seal(bytes(10))
         val second = client.seal(bytes(10))
 
-        assertEquals(1, first.u32(4))
-        assertEquals(2, second.u32(4))
+        assertEquals(1, first.readInt(4))
+        assertEquals(2, second.readInt(4))
     }
 
     @Test

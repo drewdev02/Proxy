@@ -20,8 +20,6 @@
     <string name="connection_change_profile">Cambiar de perfil</string>
     <string name="connection_change_profile_disconnect">Desconecta para cambiar de perfil</string>
     <!-- %1$s: el motor de Otro País (OpenVPN, Tailscale). -->
-    <string name="connection_pill_country">Otro País · %1$s</string>
-    <string name="connection_pill_rules">Reglas</string>
     <!-- %1$s: el porcentaje usado («71 %»). -->
     <string name="connection_pill_quota">Cuota %1$s</string>
 

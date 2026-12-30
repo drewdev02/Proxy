@@ -10,10 +10,10 @@ object UnavailableOpenVpnCrypto : OpenVpnCrypto {
 
     override fun aesCtr(key: ByteArray, iv: ByteArray, data: ByteArray): ByteArray = throw OpenVpnException(VpnHandshakeIssue.UNAVAILABLE, MESSAGE)
 
-    override fun aesGcmSeal(key: ByteArray, nonce: ByteArray, aad: ByteArray, plaintext: ByteArray): SealedData =
+    override fun aesGcmSeal(key: ByteArray, nonce: ByteArray, aad: ByteArray, plaintext: ByteArray): ByteArray =
         throw OpenVpnException(VpnHandshakeIssue.UNAVAILABLE, MESSAGE)
 
-    override fun aesGcmOpen(key: ByteArray, nonce: ByteArray, aad: ByteArray, ciphertext: ByteArray, tag: ByteArray): ByteArray? =
+    override fun aesGcmOpen(key: ByteArray, nonce: ByteArray, aad: ByteArray, sealed: ByteArray): ByteArray? =
         throw OpenVpnException(VpnHandshakeIssue.UNAVAILABLE, MESSAGE)
 }
 

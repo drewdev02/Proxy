@@ -3,24 +3,20 @@ package org.uci.proxy.database.traffic
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Transaction
-import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TrafficDao {
-    @Query("SELECT * FROM traffic_usage WHERE day = :day AND exit = :exit AND host = :host AND app = :app")
-    suspend fun find(day: Int, exit: String, host: String, app: String): TrafficUsageRecord?
+    /** Suma la fila a la que ya hubiera con la misma clave, en una sola sentencia. */
+    @Query(
+        "INSERT INTO traffic_usage (day, exit, host, app, up, down) VALUES (:day, :exit, :host, :app, :up, :down) " +
+            "ON CONFLICT (day, exit, host, app) DO UPDATE SET up = up + excluded.up, down = down + excluded.down",
+    )
+    suspend fun add(day: Int, exit: String, host: String, app: String, up: Long, down: Long)
 
-    @Upsert
-    suspend fun upsert(record: TrafficUsageRecord)
-
-    /** Suma cada fila a la que ya hubiera con la misma clave. */
     @Transaction
     suspend fun add(records: List<TrafficUsageRecord>) {
-        for (record in records) {
-            val old = find(record.day, record.exit, record.host, record.app)
-            upsert(if (old == null) record else record.copy(up = old.up + record.up, down = old.down + record.down))
-        }
+        for (record in records) add(record.day, record.exit, record.host, record.app, record.up, record.down)
     }
 
     @Query("SELECT day, exit, SUM(up) AS up, SUM(down) AS down FROM traffic_usage WHERE day >= :fromDay GROUP BY day, exit ORDER BY day")

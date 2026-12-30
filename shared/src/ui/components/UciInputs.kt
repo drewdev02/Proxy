@@ -90,7 +90,7 @@ fun UciTextField(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.tight)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = ProxyUciTheme.colors.onSurfaceMuted)
         if (ProxyUciTheme.desktop) {
             DesktopFieldBox(
@@ -272,22 +272,6 @@ private fun Modifier.scaledDown(factor: Float) = layout { measurable, constraint
     }
 }
 
-/** Casilla de verificación. Como el interruptor, suele ir dentro de una fila pulsable ([UciCheckboxRow]). */
-@Composable
-fun UciCheckbox(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    Checkbox(
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        modifier = modifier,
-        enabled = enabled,
-        colors = CheckboxDefaults.colors(
-            checkedColor = ProxyUciTheme.colors.switchTrackOn,
-            uncheckedColor = ProxyUciTheme.colors.controlBorder,
-            checkmarkColor = ProxyUciTheme.colors.switchThumb,
-        ),
-    )
-}
-
 /**
  * Selector de una opción entre pocas (2 a 4), como NTLMv2 / Basic / Sin Auth.
  * [label] da el texto de cada opción y [description] una segunda línea opcional, como «Modo inclusivo».
@@ -332,7 +316,7 @@ fun <T> UciSegmentedControl(
                     .padding(horizontal = 8.dp, vertical = if (desktop) 5.dp else 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.tight)) {
                     icon?.invoke(option)?.let { Icon(it, contentDescription = null, tint = content, modifier = Modifier.size(16.dp)) }
                     Text(label(option), style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }

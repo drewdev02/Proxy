@@ -1,33 +1,33 @@
 package org.uci.proxy.core.engine
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
+import org.uci.proxy.core.dns.DnsResponder
+import org.uci.proxy.core.dns.FakeDnsTable
 import org.uci.proxy.core.engine.handler.DnsPacketHandler
 import org.uci.proxy.core.engine.handler.ExitRouterHandler
 import org.uci.proxy.core.engine.handler.LocalDnsHandler
 import org.uci.proxy.core.engine.handler.SplitDnsHandler
 import org.uci.proxy.core.engine.handler.TcpPacketHandler
 import org.uci.proxy.core.engine.handler.UdpRejectHandler
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.channels.Channel
-import org.uci.proxy.core.dns.DnsResponder
-import org.uci.proxy.core.dns.FakeDnsTable
+import org.uci.proxy.core.model.AppSettings
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.packet.Ipv4Packet
 import org.uci.proxy.core.port.ConnectionOwner
 import org.uci.proxy.core.port.Logger
+import org.uci.proxy.core.port.NameServiceReporter
 import org.uci.proxy.core.port.PacketWriter
 import org.uci.proxy.core.port.RandomBytes
 import org.uci.proxy.core.proxy.IpNamer
-import org.uci.proxy.core.proxy.ProxyConnector
-import org.uci.proxy.core.model.AppSettings
-import org.uci.proxy.core.port.NameServiceReporter
+import org.uci.proxy.core.proxy.ProxyConnectors
 import org.uci.proxy.core.tcp.TunTcpStack
 import org.uci.proxy.core.traffic.TrafficMeter
 import kotlin.time.TimeSource
 
 /** Crea el motor de una sesión, que depende del túnel y del perfil concretos. */
 class TunnelEngineFactory(
-    private val connectors: List<ProxyConnector>,
+    private val connectors: ProxyConnectors,
     private val randomBytes: RandomBytes,
     private val timeSource: TimeSource,
     private val logger: Logger,
@@ -56,7 +56,9 @@ class TunnelEngineFactory(
         health: ProxyHealth = ProxyHealth(timeSource),
     ): TunnelEngine {
         val fakeDns = FakeDnsTable(plan.subnetBase)
-        val connector = connectors.first { it.protocol == profile.protocol }
+        // El validador de perfiles solo admite protocolos con conector: si falta, es un error de programación.
+        val connector = connectors.forProtocol(profile.protocol)
+            ?: throw NoSuchElementException("No hay conector de proxy para el protocolo ${profile.protocol}")
         val checks = ConnectivityChecks(settings.answerConnectivityChecks, health)
         val relay = TunnelRelay(
             connector, profile, password, logger, health, checks, IpNamer(settings, nameReporter, timeSource),

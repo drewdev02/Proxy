@@ -10,6 +10,9 @@ dependencies:
   - $libs.jna
   - $libs.jna.platform
 
+test-dependencies:
+  - //coreTesting
+
 settings:
   compose: enabled
   jvm:

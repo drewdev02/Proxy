@@ -10,7 +10,6 @@ object TcpFlags {
     const val ACK = 0x10
 }
 
-private const val IPV4_HEADER = 20
 private const val TCP_MIN_HEADER = 20
 private const val ICMP_HEADER = 8
 private const val PROTOCOL_ICMP = 1
@@ -89,14 +88,7 @@ fun buildTcpPacket(
     val tcpLength = tcpHeader + payload.size
     val packet = ByteArray(IPV4_HEADER + tcpLength)
 
-    packet[0] = 0x45
-    packet.writeU16(2, packet.size)
-    packet.writeU16(6, 0x4000) // no fragmentar
-    packet[8] = 64 // TTL
-    packet[9] = PROTOCOL_TCP.toByte()
-    packet.writeInt(12, source)
-    packet.writeInt(16, destination)
-    packet.writeU16(10, internetChecksum(sumWords(packet, 0, IPV4_HEADER)))
+    packet.writeIpv4Header(PROTOCOL_TCP, source, destination)
 
     packet.writeU16(IPV4_HEADER, sourcePort)
     packet.writeU16(IPV4_HEADER + 2, destinationPort)
@@ -118,6 +110,24 @@ fun buildTcpPacket(
 }
 
 /**
+ * RST con ACK en respuesta a [segment], que llegó en [packet]: invierte direcciones y puertos y reconoce lo que traía el
+ * segmento (más uno si era un SYN), para que la app descarte la conexión enseguida.
+ */
+fun buildTcpReset(packet: Ipv4Packet, segment: TcpSegment): ByteArray {
+    val consumed = segment.payloadLength + if (segment.has(TcpFlags.SYN)) 1 else 0
+    return buildTcpPacket(
+        source = packet.destination,
+        destination = packet.source,
+        sourcePort = segment.destinationPort,
+        destinationPort = segment.sourcePort,
+        sequence = if (segment.has(TcpFlags.ACK)) segment.acknowledgment else 0,
+        acknowledgment = segment.sequence + consumed,
+        flags = TcpFlags.RST or TcpFlags.ACK,
+        window = 0,
+    )
+}
+
+/**
  * Respuesta ICMP "destino inalcanzable, puerto inalcanzable" al paquete [original].
  * Con ella un cliente UDP (QUIC, por ejemplo) falla al instante y recurre a TCP en vez de esperar.
  *
@@ -131,14 +141,7 @@ fun buildIcmpPortUnreachable(original: Ipv4Packet): ByteArray? {
     val quoted = minOf(original.totalLength, original.headerLength + 8)
     val packet = ByteArray(IPV4_HEADER + ICMP_HEADER + quoted)
 
-    packet[0] = 0x45
-    packet.writeU16(2, packet.size)
-    packet.writeU16(6, 0x4000)
-    packet[8] = 64
-    packet[9] = PROTOCOL_ICMP.toByte()
-    packet.writeInt(12, destination)
-    packet.writeInt(16, original.source)
-    packet.writeU16(10, internetChecksum(sumWords(packet, 0, IPV4_HEADER)))
+    packet.writeIpv4Header(PROTOCOL_ICMP, source = destination, destination = original.source)
 
     packet[IPV4_HEADER] = 3 // tipo: destino inalcanzable
     packet[IPV4_HEADER + 1] = 3 // código: puerto inalcanzable

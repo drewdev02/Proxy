@@ -6,28 +6,29 @@ import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.binds
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
-import org.uci.proxy.core.log.BufferedLogger
+import org.uci.proxy.core.common.AppDispatchers
+import org.uci.proxy.core.data.EncryptedSecretStore
 import org.uci.proxy.core.engine.UnavailableTunnel
+import org.uci.proxy.core.log.BufferedLogger
+import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.platform.FileKeyValueStore
 import org.uci.proxy.core.platform.JavaHostResolver
+import org.uci.proxy.core.platform.JavaLocalAddresses
 import org.uci.proxy.core.platform.JavaSecureRandomBytes
-import org.uci.proxy.core.platform.JvmLocalAddresses
 import org.uci.proxy.core.platform.JvmAppDirectories
-import org.uci.proxy.core.port.EngineStateDirectories
 import org.uci.proxy.core.platform.JvmPlatformInfo
-import org.uci.proxy.core.platform.ProcessCommandRunner
-import org.uci.proxy.core.platform.macos.MacLocalDnsSource
-import org.uci.proxy.core.platform.windows.WinLocalDnsSource
-import org.uci.proxy.core.port.LocalDnsSource
 import org.uci.proxy.core.platform.MacKeychainSecretStore
+import org.uci.proxy.core.platform.ProcessCommandRunner
 import org.uci.proxy.core.platform.Slf4jLogger
 import org.uci.proxy.core.platform.WindowsDpapiProtector
-import org.uci.proxy.core.port.GrantedLocalNetworkPermission
+import org.uci.proxy.core.platform.macos.MacLocalDnsSource
+import org.uci.proxy.core.platform.windows.WinLocalDnsSource
+import org.uci.proxy.core.port.EngineStateDirectories
 import org.uci.proxy.core.port.HostResolver
 import org.uci.proxy.core.port.KeyValueStore
 import org.uci.proxy.core.port.LocalAddresses
+import org.uci.proxy.core.port.LocalDnsSource
 import org.uci.proxy.core.port.LocalNetworkPermission
-import org.uci.proxy.core.model.LogLevel
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.PlatformInfo
 import org.uci.proxy.core.port.PlatformKind
@@ -35,14 +36,14 @@ import org.uci.proxy.core.port.RandomBytes
 import org.uci.proxy.core.port.SecretStore
 import org.uci.proxy.core.port.TunnelControl
 import org.uci.proxy.core.port.TunnelMonitor
-import org.uci.proxy.core.common.AppDispatchers
-import org.uci.proxy.core.data.EncryptedSecretStore
 import org.uci.proxy.core.vpn.JcaOpenVpnCrypto
 import org.uci.proxy.core.vpn.OpenVpnCrypto
 import org.uci.proxy.core.vpn.SslEngineTlsSessionFactory
 import org.uci.proxy.core.vpn.TlsSessionFactory
 import org.uci.proxy.core.vpn.tailscale.NativeTailscaleBridge
 import org.uci.proxy.core.vpn.tailscale.TailscaleBridge
+import org.uci.proxy.core.vpn.tailscale.desktopResourceDir
+import org.uci.proxy.core.vpn.tailscale.fromResource
 
 private const val KEYCHAIN_SERVICE = "org.uci.proxy"
 
@@ -65,18 +66,18 @@ actual val platformModule: Module = module {
         val (dir, file) = NativeTailscaleBridge.desktopResourceDir() ?: return@single TailscaleBridge.Unavailable
         NativeTailscaleBridge.fromResource(dir, file, onLoadError = { get<Logger>().log(LogLevel.WARN, "Tailscale", it) })
     }
-    singleOf(::GrantedLocalNetworkPermission) { bind<LocalNetworkPermission>() }
+    single<LocalNetworkPermission> { LocalNetworkPermission.Granted }
     // Sin túnel por defecto. En macOS la app de escritorio lo sustituye en su propio módulo, que es
     // donde se sabe cómo relanzar el programa como motor; el de Windows llega en la capa 6.
     singleOf(::UnavailableTunnel) { binds(listOf(TunnelControl::class, TunnelMonitor::class)) }
     // Lo que necesita el proceso del motor además de tunnelModule.
-    singleOf(::JvmLocalAddresses) { bind<LocalAddresses>() }
+    singleOf(::JavaLocalAddresses) { bind<LocalAddresses>() }
     single<HostResolver> { JavaHostResolver(get<AppDispatchers>().background) }
     // El DNS de la red real, para abrir sin proxy lo interno.
     single<LocalDnsSource> {
         when (get<PlatformInfo>().kind) {
-            PlatformKind.MACOS -> MacLocalDnsSource(ProcessCommandRunner())
-            PlatformKind.WINDOWS -> WinLocalDnsSource(ProcessCommandRunner())
+            PlatformKind.MACOS -> MacLocalDnsSource(ProcessCommandRunner(), get<AppDispatchers>().background)
+            PlatformKind.WINDOWS -> WinLocalDnsSource(ProcessCommandRunner(), get<AppDispatchers>().background)
             else -> LocalDnsSource.None
         }
     }

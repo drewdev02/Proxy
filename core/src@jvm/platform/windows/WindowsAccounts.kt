@@ -17,9 +17,12 @@ object WindowsAccounts {
     fun localNameOf(sid: String): String? = try {
         val account = Advapi32Util.getAccountBySid(sid)
         if (account.domain.isNullOrEmpty()) account.name else "${account.domain}\\${account.name}"
-    } catch (e: Exception) {
+    } catch (_: Exception) {
+        // Cualquier fallo al preguntar (el SID no existe, está mal formado, o JNA falla de otra forma) se trata igual:
+        // sin nombre, quien llama sigue sin esa cuenta (los permisos se ponen con las demás) y decide si eso es un error,
+        // como hace la cuenta SYSTEM. No hay registrador aquí, y el fallo concreto no cambia lo que se hace.
         null
-    } catch (e: LinkageError) {
+    } catch (_: LinkageError) {
         // Sin Advapi32 (fuera de Windows) no hay a quién preguntar.
         null
     }
