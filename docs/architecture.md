@@ -160,8 +160,8 @@ Los iconos de todas las plataformas salen de `assets/icon/proxyuci.svg` (y `prox
 | `shared/test` | View models y borradores |
 | `shared/test@jvm` | Capturas de cada pantalla (`snapshots/`), que sirven de referencia visual; `DesktopSnapshotTest`, las del modo escritorio |
 | `desktopApp/test` | Las reglas del escritorio: ventana, menú del icono, notificaciones |
-| `database/test@jvm`, `database/test@ios` | Room, y en la JVM que el esquema exportado (`database/schemas`, lo escribe KSP al compilar) coincide con el código y que la migración desde la versión 1 llega a él (el CI aún no las ejecuta) |
+| `database/test@jvm`, `database/test@ios` | Room, y en la JVM que el esquema exportado (`database/schemas`, lo escribe KSP al compilar) coincide con el código y que la migración desde la versión 1 llega a él. En Android no hay pruebas locales: ver `database/module.yaml` |
 
-El CI (`.github/workflows/ci.yml`, con los pasos que se repiten en acciones de `.github/actions`: la caché del toolchain y la librería de Tailscale) corre las pruebas de `core`, `desktopEngine` y `shared` en Linux, macOS y Windows, más un
+El CI (`.github/workflows/ci.yml`, con los pasos que se repiten en acciones de `.github/actions`: la caché del toolchain y la librería de Tailscale) corre en la JVM las pruebas de `core`, `desktopEngine`, `shared`, `desktopApp` y `database` en Linux, macOS y Windows, más un
 trabajo de Windows con el túnel real. `tools/check_docs.py` comprueba que los documentos no apunten a rutas que ya no
 existen.

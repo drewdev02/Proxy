@@ -27,8 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 import org.uci.proxy.resources.*
 import org.uci.proxy.resources.Res
@@ -78,72 +76,71 @@ import org.uci.proxy.ui.icons.UciIcons
  * Catálogo de componentes: todos los componentes en todos sus estados, con datos de ejemplo. Vive en las pruebas y no
  * entra en la app: CatalogSnapshotTest y DesktopSnapshotTest dibujan cada sección, y sus capturas (snapshots/…/catalog)
  * sirven para revisarlos de un vistazo y para detectar cambios de aspecto no buscados.
+ *
+ * Los textos de ejemplo van aquí escritos, en español como las capturas, y no en los recursos de la app; solo los de la
+ * navegación salen de ellos, porque son los mismos que usa la app.
  */
 
 /** Una sección del catálogo. */
-enum class CatalogSection(val title: StringResource, val content: @Composable ColumnScope.() -> Unit) {
-    Foundations(Res.string.catalog_section_foundations, { FoundationsSection() }),
-    Containers(Res.string.catalog_section_containers, { ContainersSection() }),
-    Buttons(Res.string.catalog_section_buttons, { ButtonsSection() }),
-    Power(Res.string.catalog_section_power, { PowerSection() }),
-    Status(Res.string.catalog_section_status, { StatusSection() }),
-    Forms(Res.string.catalog_section_forms, { FormsSection() }),
-    Lists(Res.string.catalog_section_lists, { ListsSection() }),
-    Navigation(Res.string.catalog_section_navigation, { NavigationSection() }),
-    Data(Res.string.catalog_section_data, { DataSection() }),
+enum class CatalogSection(val title: String, val content: @Composable ColumnScope.() -> Unit) {
+    Foundations("Colores y tipografía", { FoundationsSection() }),
+    Containers("Contenedores", { ContainersSection() }),
+    Buttons("Botones", { ButtonsSection() }),
+    Power("Botón de conexión", { PowerSection() }),
+    Status("Estado", { StatusSection() }),
+    Forms("Formularios", { FormsSection() }),
+    Lists("Listas", { ListsSection() }),
+    Navigation("Navegación", { NavigationSection() }),
+    Data("Datos", { DataSection() }),
 }
 
 /** Una sección con su título, como la dibujan las pruebas de capturas. */
 @Composable
 fun CatalogSectionView(section: CatalogSection, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.md)) {
-        Text(stringResource(section.title), style = MaterialTheme.typography.headlineSmall)
+        Text(section.title, style = MaterialTheme.typography.headlineSmall)
         section.content(this)
     }
 }
 
 @Composable
-private fun Sub(text: StringResource) = UciSectionHeader(stringResource(text))
-
-/** Abreviatura de [stringResource]: el catálogo tiene muchos textos de ejemplo y así las líneas siguen siendo legibles. */
-@Composable
-private fun s(resource: StringResource): String = stringResource(resource)
+private fun Sub(text: String) = UciSectionHeader(text)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FoundationsSection() {
     val c = ProxyUciTheme.colors
     val scheme = MaterialTheme.colorScheme
-    Sub(Res.string.catalog_surfaces)
+    Sub("Superficies")
     Swatches(
         listOf(
-            s(Res.string.catalog_swatch_background) to c.canvas,
-            s(Res.string.catalog_swatch_card) to c.card,
-            s(Res.string.catalog_swatch_border) to c.cardBorder,
-            s(Res.string.catalog_swatch_control) to c.control,
-            s(Res.string.catalog_swatch_control_border) to c.controlBorder,
+            "Fondo" to c.canvas,
+            "Tarjeta" to c.card,
+            "Borde" to c.cardBorder,
+            "Control" to c.control,
+            "Borde ctrl." to c.controlBorder,
         ),
     )
-    Sub(Res.string.catalog_meaning)
+    Sub("Significado")
     Swatches(
         listOf(
-            s(Res.string.catalog_swatch_active) to c.active,
-            s(Res.string.catalog_connected) to c.connected,
-            s(Res.string.catalog_other_country) to c.routing,
-            s(Res.string.catalog_swatch_idle) to c.idle,
-            s(Res.string.catalog_swatch_warning) to c.warning,
-            s(Res.string.catalog_error) to c.danger,
-            s(Res.string.catalog_swatch_primary) to scheme.primary,
+            "Activo" to c.active,
+            "Conectado" to c.connected,
+            "Otro País" to c.routing,
+            "Reposo" to c.idle,
+            "Aviso" to c.warning,
+            "Error" to c.danger,
+            "Primario" to scheme.primary,
         ),
     )
-    Sub(Res.string.catalog_typography)
+    Sub("Tipografía")
     val t = MaterialTheme.typography
     val m = ProxyUciTheme.mono
     listOf<Pair<String, TextStyle>>(
         "Display 32" to t.displayMedium,
         "Headline 20" to t.headlineSmall,
         "Title 16" to t.titleMedium,
-        s(Res.string.catalog_type_body) to t.bodyMedium,
+        "Body 14 — texto normal de la interfaz" to t.bodyMedium,
         "Label 12" to t.labelMedium,
     ).forEach { (text, style) -> Text(text, style = style) }
     Text("4.82", style = m.metricLarge)
@@ -171,26 +168,26 @@ private fun Swatches(colors: List<Pair<String, Color>>) {
 
 @Composable
 private fun ContainersSection() {
-    Sub(Res.string.catalog_cards_by_tone)
-    UciCard(Modifier.fillMaxWidth()) { Text(s(Res.string.catalog_card_normal)) }
-    UciCard(Modifier.fillMaxWidth(), tone = UciTone.Success) { Text(s(Res.string.catalog_connected)) }
-    UciCard(Modifier.fillMaxWidth(), tone = UciTone.Routing, onClick = {}) { Text(s(Res.string.catalog_card_clickable)) }
-    Sub(Res.string.catalog_section_card)
+    Sub("Tarjetas por tono")
+    UciCard(Modifier.fillMaxWidth()) { Text("Normal") }
+    UciCard(Modifier.fillMaxWidth(), tone = UciTone.Success) { Text("Conectado") }
+    UciCard(Modifier.fillMaxWidth(), tone = UciTone.Routing, onClick = {}) { Text("Otro País (se puede pulsar)") }
+    Sub("Tarjeta de sección")
     var on by remember { mutableStateOf(true) }
     UciSectionCard(
-        title = s(Res.string.catalog_other_country),
-        subtitle = s(Res.string.catalog_other_country_subtitle),
+        title = "Otro País",
+        subtitle = "Canadá · OpenVPN tras el proxy",
         icon = UciIcons.Globe,
         tone = UciTone.Routing,
-        trailing = { UciSwitch(on, { on = it }, contentDescription = s(Res.string.catalog_enable_other_country)) },
+        trailing = { UciSwitch(on, { on = it }, contentDescription = "Activar Otro País") },
     ) {
         Text(
-            s(Res.string.catalog_other_country_body),
+            "El tráfico pasa primero por el proxy para autenticarse y luego sale por la VPN.",
             style = MaterialTheme.typography.bodyMedium,
             color = ProxyUciTheme.colors.onSurfaceMuted,
         )
     }
-    Sub(Res.string.catalog_icon_box)
+    Sub("Caja de icono")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         UciTone.entries.forEach { UciIconBox(UciIcons.Shield, tone = it) }
     }
@@ -198,23 +195,23 @@ private fun ContainersSection() {
 
 @Composable
 private fun ButtonsSection() {
-    Sub(Res.string.catalog_variants)
+    Sub("Variantes")
     UciButtonVariant.entries.forEach { variant ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             UciButton(variant.name, {}, variant = variant, icon = UciIcons.Refresh)
-            UciButton(s(Res.string.catalog_disabled), {}, variant = variant, enabled = false)
+            UciButton("Inactivo", {}, variant = variant, enabled = false)
         }
     }
-    Sub(Res.string.catalog_loading_full_width)
-    UciButton(s(Res.string.catalog_testing_connection), {}, loading = true, modifier = Modifier.fillMaxWidth())
-    UciButton(s(Res.string.catalog_save_changes), {}, icon = UciIcons.Check, modifier = Modifier.fillMaxWidth())
-    Sub(Res.string.catalog_icon_only)
+    Sub("Cargando y ancho completo")
+    UciButton("Probando conexión", {}, loading = true, modifier = Modifier.fillMaxWidth())
+    UciButton("Guardar cambios", {}, icon = UciIcons.Check, modifier = Modifier.fillMaxWidth())
+    Sub("Solo icono")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        UciIconButton(UciIcons.Swap, s(Res.string.catalog_switch_profile), {})
-        UciIconButton(UciIcons.Copy, s(Res.string.catalog_copy), {}, tone = UciTone.Active)
-        UciIconButton(UciIcons.Delete, s(Res.string.catalog_delete), {}, tone = UciTone.Danger)
-        UciIconButton(UciIcons.Terminal, s(Res.string.catalog_logs), {}, bordered = false)
-        UciIconButton(UciIcons.Edit, s(Res.string.catalog_edit), {}, enabled = false)
+        UciIconButton(UciIcons.Swap, "Cambiar perfil", {})
+        UciIconButton(UciIcons.Copy, "Copiar", {}, tone = UciTone.Active)
+        UciIconButton(UciIcons.Delete, "Borrar", {}, tone = UciTone.Danger)
+        UciIconButton(UciIcons.Terminal, "Registros", {}, bordered = false)
+        UciIconButton(UciIcons.Edit, "Editar", {}, enabled = false)
     }
 }
 
@@ -223,51 +220,51 @@ private fun ButtonsSection() {
 private fun PowerSection() {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(
-            UciPowerState.Idle to Res.string.catalog_connect,
-            UciPowerState.Connecting to Res.string.catalog_connecting,
-            UciPowerState.Connected to Res.string.catalog_connected,
-            UciPowerState.Error to Res.string.catalog_retry,
-        ).forEach { (state, label) -> UciPowerButton(state, s(label), {}, diameter = 110.dp) }
+            UciPowerState.Idle to "Conectar",
+            UciPowerState.Connecting to "Conectando",
+            UciPowerState.Connected to "Conectado",
+            UciPowerState.Error to "Reintentar",
+        ).forEach { (state, label) -> UciPowerButton(state, label, {}, diameter = 110.dp) }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StatusSection() {
-    Sub(Res.string.catalog_tags)
+    Sub("Etiquetas")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         UciStatusPill("Direct")
         UciStatusPill("Tunnel", tone = UciTone.Active)
         UciStatusPill("NTLMv2", tone = UciTone.Success, icon = UciIcons.Lock)
-        UciStatusPill(s(Res.string.catalog_other_country), tone = UciTone.Routing)
-        UciStatusPill(s(Res.string.catalog_pill_isolated), tone = UciTone.Warning)
-        UciStatusPill(s(Res.string.catalog_pill_failure), tone = UciTone.Danger)
+        UciStatusPill("Otro País", tone = UciTone.Routing)
+        UciStatusPill("Aislado", tone = UciTone.Warning)
+        UciStatusPill("Falla", tone = UciTone.Danger)
         UciStatusPill("HTTP 200", tone = UciTone.Success, pill = false)
         UciStatusPill("DNS:INTERCEPT", tone = UciTone.Routing, pill = false)
     }
-    Sub(Res.string.catalog_dots_latency)
+    Sub("Puntos de estado")
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
         UciStatusDot(UciTone.Success)
         UciStatusDot(UciTone.Active, pulsing = true)
         UciStatusDot(UciTone.Neutral)
         UciStatusDot(UciTone.Danger)
     }
-    Sub(Res.string.catalog_filters)
-    val all = s(Res.string.catalog_filter_all)
+    Sub("Filtros")
+    val all = "Todos"
     var selected by remember { mutableStateOf(all) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        listOf(Triple(all, 142, null), Triple("DNS", 68, UciTone.Routing), Triple("Proxy", 45, UciTone.Active), Triple(s(Res.string.catalog_filter_errors), 3, UciTone.Danger))
+        listOf(Triple(all, 142, null), Triple("DNS", 68, UciTone.Routing), Triple("Proxy", 45, UciTone.Active), Triple("Errores", 3, UciTone.Danger))
             .forEach { (label, count, dot) -> UciFilterChip(label, selected == label, { selected = label }, count = count, dot = dot) }
     }
-    Sub(Res.string.catalog_alerts)
-    UciInlineAlert(s(Res.string.catalog_alert_info))
-    UciInlineAlert(s(Res.string.catalog_alert_success), tone = UciTone.Success)
-    UciInlineAlert(s(Res.string.catalog_alert_warning), tone = UciTone.Warning, title = s(Res.string.catalog_alert_warning_title), onDismiss = {})
+    Sub("Avisos")
+    UciInlineAlert("Los servicios de nombres se probarán al conectar.")
+    UciInlineAlert("Conectado por sslip.io (42 ms).", tone = UciTone.Success)
+    UciInlineAlert("nip.io falló 3 veces y queda aislado 10 minutos.", tone = UciTone.Warning, title = "Servicio aislado", onDismiss = {})
     UciInlineAlert(
-        s(Res.string.catalog_alert_error),
+        "El proxy rechazó el usuario o la contraseña.",
         tone = UciTone.Danger,
-        title = s(Res.string.catalog_alert_error_title),
-        action = { UciButton(s(Res.string.catalog_retry), {}, variant = UciButtonVariant.Text) },
+        title = "No se pudo conectar",
+        action = { UciButton("Reintentar", {}, variant = UciButtonVariant.Text) },
     )
 }
 
@@ -285,19 +282,19 @@ private fun FormsSection() {
     var s1 by remember { mutableStateOf(true) }
     var s2 by remember { mutableStateOf(false) }
 
-    Sub(Res.string.catalog_fields)
-    UciTextField(host, { host = it }, s(Res.string.catalog_server), leadingIcon = UciIcons.Dns, mono = true, supportingText = s(Res.string.catalog_server_hint))
-    UciTextField(port, { port = it }, s(Res.string.catalog_port), mono = true, error = s(Res.string.catalog_port_error))
-    UciTextField(user, { user = it }, s(Res.string.catalog_user), placeholder = s(Res.string.catalog_user_placeholder), leadingIcon = UciIcons.Person)
-    UciPasswordField(pass, { pass = it }, s(Res.string.catalog_password), supportingText = s(Res.string.catalog_password_hint))
-    UciTextField(s(Res.string.catalog_read_only), {}, s(Res.string.catalog_disabled), enabled = false)
-    UciSearchField(query, { query = it }, s(Res.string.catalog_search_placeholder))
-    Sub(Res.string.catalog_selector)
-    UciSegmentedControl(listOf("NTLMv2", "Basic", s(Res.string.catalog_no_auth)), auth, { auth = it }, label = { it })
-    val inclusive = s(Res.string.catalog_mode_inclusive)
-    val exclusive = s(Res.string.catalog_mode_exclusive)
-    val inclusiveDescription = s(Res.string.catalog_mode_inclusive_description)
-    val exclusiveDescription = s(Res.string.catalog_mode_exclusive_description)
+    Sub("Campos")
+    UciTextField(host, { host = it }, "Servidor", leadingIcon = UciIcons.Dns, mono = true, supportingText = "Nombre o IP del proxy")
+    UciTextField(port, { port = it }, "Puerto", mono = true, error = "Debe ser un número entre 1 y 65535")
+    UciTextField(user, { user = it }, "Usuario", placeholder = "nombre.apellido", leadingIcon = UciIcons.Person)
+    UciPasswordField(pass, { pass = it }, "Contraseña", supportingText = "Se guarda en el almacén seguro del sistema")
+    UciTextField("solo lectura", {}, "Inactivo", enabled = false)
+    UciSearchField(query, { query = it }, "Buscar dominio, IP o etiqueta")
+    Sub("Selector")
+    UciSegmentedControl(listOf("NTLMv2", "Basic", "Sin auth"), auth, { auth = it }, label = { it })
+    val inclusive = "Solo seleccionadas"
+    val exclusive = "Todas excepto"
+    val inclusiveDescription = "Modo Inclusivo"
+    val exclusiveDescription = "Modo Exclusivo"
     UciSegmentedControl(
         CatalogMode.entries,
         mode,
@@ -305,36 +302,36 @@ private fun FormsSection() {
         label = { if (it == CatalogMode.Inclusive) inclusive else exclusive },
         description = { if (it == CatalogMode.Inclusive) inclusiveDescription else exclusiveDescription },
     )
-    Sub(Res.string.catalog_switches_checkboxes)
+    Sub("Interruptores y casillas")
     UciCard(Modifier.fillMaxWidth()) {
         UciSwitchRow(
-            s(Res.string.catalog_answer_network_checks),
+            "Responder comprobaciones de red",
             s1,
             { s1 = it },
-            subtitle = s(Res.string.catalog_answer_network_checks_hint),
+            subtitle = "El túnel contesta en local",
             icon = UciIcons.CheckCircle,
         )
         UciDivider()
-        UciSwitchRow(s(Res.string.catalog_dns_leak_protection), s2, { s2 = it }, icon = UciIcons.Shield)
+        UciSwitchRow("Protección de fugas de DNS", s2, { s2 = it }, icon = UciIcons.Shield)
         UciDivider()
-        UciSwitchRow(s(Res.string.catalog_unavailable_here), false, {}, enabled = false)
+        UciSwitchRow("No disponible aquí", false, {}, enabled = false)
     }
-    Sub(Res.string.catalog_file)
-    UciFileField("canada_udp.ovpn", {}, detail = s(Res.string.catalog_file_detail))
+    Sub("Archivo")
+    UciFileField("canada_udp.ovpn", {}, detail = "14,2 KB · importado")
     UciFileField(null, {})
 }
 
 @Composable
 private fun ListsSection() {
-    Sub(Res.string.catalog_setting_rows)
+    Sub("Filas de ajuste")
     UciCard(Modifier.fillMaxWidth()) {
-        UciSettingRow(s(Res.string.catalog_name_services), subtitle = "sslip.io, nip.io", icon = UciIcons.Dns, onClick = {})
+        UciSettingRow("Servicios de nombres", subtitle = "sslip.io, nip.io", icon = UciIcons.Dns, onClick = {})
         UciDivider()
-        UciSettingRow(s(Res.string.catalog_version), icon = UciIcons.Info) {
+        UciSettingRow("Versión", icon = UciIcons.Info) {
             Text("0.9.4", style = ProxyUciTheme.mono.metricSmall, color = ProxyUciTheme.colors.onSurfaceMuted)
         }
     }
-    Sub(Res.string.catalog_profiles)
+    Sub("Perfiles")
     UciProfileRow(
         name = "UCI Docente",
         address = "proxy.uci.cu:8080",
@@ -344,9 +341,9 @@ private fun ListsSection() {
         tags = {
             UciStatusPill("HTTP")
             UciStatusPill("NTLMv2", tone = UciTone.Success)
-            UciStatusPill(s(Res.string.catalog_other_country), tone = UciTone.Routing)
+            UciStatusPill("Otro País", tone = UciTone.Routing)
         },
-        trailing = { UciIconButton(UciIcons.Edit, s(Res.string.catalog_edit_profile), {}, bordered = false) },
+        trailing = { UciIconButton(UciIcons.Edit, "Editar perfil", {}, bordered = false) },
     )
     UciProfileRow(
         name = "Residencia",
@@ -356,18 +353,18 @@ private fun ListsSection() {
         onClick = {},
         tags = { UciStatusPill("SOCKS5") },
     )
-    Sub(Res.string.catalog_reorderable_list)
+    Sub("Lista ordenable")
     val services = remember { mutableStateListOf("sslip.io", "nip.io", "propio.example.cu") }
     UciReorderableList(services, onMove = { from, to -> services.add(to, services.removeAt(from)) }) { name ->
         Text(name, style = ProxyUciTheme.mono.metricSmall, modifier = Modifier.weight(1f))
     }
-    Sub(Res.string.catalog_empty)
+    Sub("Vacío")
     UciCard(Modifier.fillMaxWidth()) {
         UciEmptyState(
-            title = s(Res.string.catalog_empty_title),
+            title = "Aún no hay perfiles",
             icon = UciIcons.Badge,
-            message = s(Res.string.catalog_empty_message),
-            action = { UciButton(s(Res.string.catalog_add_profile), {}, icon = UciIcons.Add) },
+            message = "Añade el proxy de tu facultad para empezar.",
+            action = { UciButton("Añadir perfil", {}, icon = UciIcons.Add) },
         )
     }
 }
@@ -377,53 +374,53 @@ private enum class Dest { Connection, Logs, Profiles, Settings }
 @Composable
 private fun NavigationSection() {
     val items = listOf(
-        UciNavItem(Dest.Connection, s(Res.string.nav_connection), UciIcons.Shield),
-        UciNavItem(Dest.Logs, s(Res.string.nav_logs), UciIcons.Logs, badge = 12),
-        UciNavItem(Dest.Profiles, s(Res.string.nav_profiles), UciIcons.Badge),
-        UciNavItem(Dest.Settings, s(Res.string.nav_settings), UciIcons.Tune),
+        UciNavItem(Dest.Connection, stringResource(Res.string.nav_connection), UciIcons.Shield),
+        UciNavItem(Dest.Logs, stringResource(Res.string.nav_logs), UciIcons.Logs, badge = 12),
+        UciNavItem(Dest.Profiles, stringResource(Res.string.nav_profiles), UciIcons.Badge),
+        UciNavItem(Dest.Settings, stringResource(Res.string.nav_settings), UciIcons.Tune),
     )
     var dest by remember { mutableStateOf(Dest.Connection) }
     var dialog by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf(false) }
 
-    Sub(Res.string.catalog_header)
+    Sub("Cabecera")
     UciCard(Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-        UciTopBar(s(Res.string.catalog_edit_profile), subtitle = "UCI Docente", onBack = {}, actions = { UciStatusPill("Tunnel", tone = UciTone.Success) })
+        UciTopBar("Editar perfil", subtitle = "UCI Docente", onBack = {}, actions = { UciStatusPill("Tunnel", tone = UciTone.Success) })
     }
-    Sub(Res.string.catalog_bottom_bar)
+    Sub("Barra inferior (móvil)")
     UciBottomNavBar(items, dest, { dest = it })
-    Sub(Res.string.catalog_side_rail)
+    Sub("Barra lateral (tableta y escritorio)")
     Box(Modifier.height(320.dp).border(1.dp, ProxyUciTheme.colors.cardBorder, MaterialTheme.shapes.medium)) {
         UciNavigationRail(items, dest, { dest = it })
     }
-    Sub(Res.string.catalog_dialog_sheet)
+    Sub("Diálogo y hoja inferior")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        UciButton(s(Res.string.catalog_delete_profile), { dialog = true }, variant = UciButtonVariant.Danger)
-        UciButton(s(Res.string.catalog_choose_country), { sheet = true }, variant = UciButtonVariant.Secondary)
+        UciButton("Borrar perfil", { dialog = true }, variant = UciButtonVariant.Danger)
+        UciButton("Elegir país", { sheet = true }, variant = UciButtonVariant.Secondary)
     }
     if (dialog) {
         UciConfirmDialog(
-            title = stringResource(Res.string.catalog_delete_profile_title, "UCI Docente"),
-            message = s(Res.string.catalog_delete_profile_message),
-            confirmLabel = s(Res.string.catalog_delete),
+            title = "¿Borrar «UCI Docente»?",
+            message = "Se borran también su contraseña y su VPN guardadas.",
+            confirmLabel = "Borrar",
             destructive = true,
             onConfirm = { dialog = false },
             onDismiss = { dialog = false },
         )
     }
     if (sheet) {
-        UciBottomSheet(s(Res.string.catalog_choose_country), onDismiss = { sheet = false }) {
-            stringArrayResource(Res.array.catalog_countries).forEach { UciSettingRow(it, icon = UciIcons.Globe, onClick = { sheet = false }) }
+        UciBottomSheet("Elegir país", onDismiss = { sheet = false }) {
+            listOf("Canadá", "Países Bajos", "Japón").forEach { UciSettingRow(it, icon = UciIcons.Globe, onClick = { sheet = false }) }
         }
     }
 }
 
 @Composable
 private fun DataSection() {
-    Sub(Res.string.catalog_figures)
+    Sub("Cifras")
     Row(horizontalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.gutterSmall)) {
         UciMetricTile(
-            s(Res.string.catalog_download),
+            "Descarga",
             "4.8",
             Modifier.weight(1f),
             unit = "MB/s",
@@ -432,7 +429,7 @@ private fun DataSection() {
             chart = { UciSparkline(listOf(1f, 3f, 2f, 5f, 4f, 6f, 4.8f)) },
         )
         UciMetricTile(
-            s(Res.string.catalog_upload),
+            "Subida",
             "820",
             Modifier.weight(1f),
             unit = "KB/s",
@@ -443,24 +440,24 @@ private fun DataSection() {
     }
     Row(horizontalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.gutterSmall)) {
         UciMetricTile(
-            s(Res.string.catalog_connections),
+            "Conexiones",
             "34",
             Modifier.weight(1f),
             icon = UciIcons.Hub,
-            caption = s(Res.string.catalog_connections_caption),
+            caption = "TCP activas",
         )
         UciMetricTile(
-            s(Res.string.catalog_session),
+            "Sesión",
             "02:45",
             Modifier.weight(1f),
             unit = "h",
             icon = UciIcons.Schedule,
-            caption = s(Res.string.catalog_session_caption),
+            caption = "desde las 14:30",
         )
     }
-    Sub(Res.string.catalog_usage)
+    Sub("Consumo")
     val colors = ProxyUciTheme.colors
-    val days = stringArrayResource(Res.array.catalog_days)
+    val days = listOf("Ju", "Vi", "Sá", "Do", "Lu", "Ma", "Mi")
     UciBarChart(
         bars = days.zip(listOf(3f, 5f, 4f, 1f, 0f, 4.5f, 3.2f)).mapIndexed { i, (day, value) ->
             UciBar(day, listOf(UciBarSegment(value * 0.7f, colors.active), UciBarSegment(value * 0.3f, colors.routing)), highlighted = i == 6)

@@ -9,6 +9,11 @@ dependencies:
   - $libs.room.runtime: exported
   - $libs.sqlite.bundled
 
+# Los contratos de test/ (LogDaoContract, TrafficDaoContract) corren en la JVM y en iOS. En Android no hay pruebas
+# locales y `test -p android` dice «no tests were discovered»: no es un fallo. Room en Android pide un Context, y el
+# BundledSQLiteDriver de Android solo trae libsqliteJni.so para el dispositivo (enlazada con libandroid.so y liblog.so),
+# que la JVM del ordenador no carga. Las tablas y las consultas son las mismas en todas las plataformas; en Android solo
+# cambia cómo se abre la base (src@android).
 test-dependencies:
   - $libs.kotlinx.coroutines.test
 
