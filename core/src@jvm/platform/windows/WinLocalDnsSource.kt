@@ -56,8 +56,13 @@ class WinLocalDnsSource(
          * las comillas se pierden por el camino entre Java, la línea de órdenes de Windows y PowerShell.
          */
         val COMMAND: List<String> = listOf(
-            "powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
-            "-EncodedCommand", Base64.getEncoder().encodeToString(SCRIPT.toByteArray(Charsets.UTF_16LE)),
+            "powershell.exe",
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-EncodedCommand",
+            Base64.getEncoder().encodeToString(SCRIPT.toByteArray(Charsets.UTF_16LE)),
         )
 
         fun parse(output: String): LocalDnsConfig {

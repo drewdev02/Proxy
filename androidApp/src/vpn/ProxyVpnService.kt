@@ -38,6 +38,7 @@ class ProxyVpnService : VpnService() {
     private val monitor: TunnelMonitor by inject()
 
     private val scope by lazy { CoroutineScope(SupervisorJob() + dispatchers.background) }
+
     // Lo tocan el hilo principal (órdenes) y el de fondo (fin del túnel).
     @Volatile
     private var tunnelJob: Job? = null

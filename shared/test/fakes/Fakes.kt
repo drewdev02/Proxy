@@ -65,7 +65,9 @@ class FakeLocalNetworkPermission(var granted: Boolean = true) : LocalNetworkPerm
 }
 
 /** Túnel simulado: conectar pasa directamente a conectado. */
-class FakeTunnel(override val isAvailable: Boolean = true) : TunnelControl, TunnelMonitor {
+class FakeTunnel(override val isAvailable: Boolean = true) :
+    TunnelControl,
+    TunnelMonitor {
     private val mutableState = MutableStateFlow<TunnelState>(TunnelState.Disconnected)
     override val state: StateFlow<TunnelState> = mutableState
     val connectRequests = mutableListOf<String>()

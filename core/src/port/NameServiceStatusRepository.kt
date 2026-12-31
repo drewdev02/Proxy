@@ -1,8 +1,8 @@
 package org.uci.proxy.core.port
 
+import kotlinx.coroutines.flow.StateFlow
 import org.uci.proxy.core.model.NameOutcome
 import org.uci.proxy.core.model.NameServiceStatus
-import kotlinx.coroutines.flow.StateFlow
 
 /** Quien se entera de cómo le fue a cada servicio: el túnel avisa y la pantalla de Ajustes lo muestra. */
 fun interface NameServiceReporter {

@@ -57,7 +57,8 @@ class ProxyDialer(
             val target = ProxyTarget(host, port)
             val result = connectNamed(connector, context.proxy, context.proxyPassword, target, namer, connectTimeout) { attempt ->
                 logger.log(
-                    LogLevel.DEBUG, TAG,
+                    LogLevel.DEBUG,
+                    TAG,
                     "Conectando con $host:$port a través del proxy" + if (attempt.host != host) " (vía ${attempt.host})" else "",
                 )
             }

@@ -23,6 +23,30 @@ concurrency:
 # `tar` de GNU que trae Git interpreta «C:\ruta» como «máquina:ruta» y falla. Además se pone System32 el primero
 # del PATH para que gane el `tar` de Windows (bsdtar).
 jobs:
+  # Formato del código Kotlin con ktlint; las reglas están en .editorconfig. Para arreglarlo en local:
+  # `ktlint -F '**/*.kt' '!**/build/**' '!rea/**' '!superproxy/**'`. Versión y suma fijas: subirlas a la vez.
+  ktlint:
+    name: Formato (ktlint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      KTLINT_VERSION: "2.0.0"
+      KTLINT_SHA256: 863fb449dff3d682a28eef9d00efec86e7da80228a413a11d235eda7472478e5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      # La versión para la JVM: el binario nativo de Linux de la 2.0.0 falla al arrancar en el ejecutor.
+      - name: Instalar ktlint
+        run: |
+          curl -sSLf -o ktlint "https://github.com/ktlint/ktlint/releases/download/$KTLINT_VERSION/ktlint"
+          echo "$KTLINT_SHA256  ktlint" | sha256sum -c -
+          chmod +x ktlint && sudo mv ktlint /usr/local/bin/
+      - name: Revisar el formato
+        run: ktlint --relative '**/*.kt' '!**/build/**' '!rea/**' '!superproxy/**'
+
   # Las mismas pruebas del núcleo en los tres sistemas de escritorio. El adaptador de Windows se prueba con
   # órdenes simuladas, así que corre también en Linux y macOS; lo que solo se puede ver en Windows va aparte.
   tests:

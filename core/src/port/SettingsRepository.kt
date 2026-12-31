@@ -1,9 +1,9 @@
 package org.uci.proxy.core.port
 
+import kotlinx.coroutines.flow.StateFlow
 import org.uci.proxy.core.model.AppSettings
 import org.uci.proxy.core.model.IpNameService
 import org.uci.proxy.core.model.QuotaSettings
-import kotlinx.coroutines.flow.StateFlow
 
 interface SettingsRepository {
     val settings: StateFlow<AppSettings>

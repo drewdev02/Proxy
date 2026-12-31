@@ -1,8 +1,8 @@
 package org.uci.proxy.core.port
 
 import kotlinx.coroutines.flow.StateFlow
-import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.CountryExitSecrets
+import org.uci.proxy.core.model.ProxyProfile
 
 interface ProfileRepository {
     /** Perfiles guardados, en el orden en que se crearon. */

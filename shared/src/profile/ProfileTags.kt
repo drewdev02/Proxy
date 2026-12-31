@@ -19,4 +19,3 @@ internal fun ProfileTags(profile: ProxyProfile) {
     }
     if (profile.routing.enabled) UciStatusPill(stringResource(Res.string.profile_list_tag_rules), tone = UciTone.Routing)
 }
-

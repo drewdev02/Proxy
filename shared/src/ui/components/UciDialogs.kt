@@ -43,7 +43,6 @@ import org.uci.proxy.resources.*
 import org.uci.proxy.resources.Res
 import org.uci.proxy.theme.ProxyUciTheme
 
-
 /**
  * Diálogo de confirmación. Con [destructive] el botón de confirmar es rojo (borrar un perfil).
  */

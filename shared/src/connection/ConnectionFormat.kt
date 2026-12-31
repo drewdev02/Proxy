@@ -1,9 +1,9 @@
 package org.uci.proxy.connection
 
-import kotlin.time.Duration
 import org.uci.proxy.core.model.ProxyProfile
 import org.uci.proxy.core.model.RuleKind
 import org.uci.proxy.resources.*
+import kotlin.time.Duration
 
 /** Los nombres que no resolvió el DNS de Otro País, para el aviso: los últimos [ViaProxyHosts.names] y cuántos más hay. */
 internal data class ViaProxyHosts(val names: List<String>, val rest: Int)

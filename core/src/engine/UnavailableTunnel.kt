@@ -7,7 +7,9 @@ import org.uci.proxy.core.port.TunnelControl
 import org.uci.proxy.core.port.TunnelMonitor
 
 /** Para las plataformas donde el túnel todavía no está implementado: la interfaz oculta sus controles. */
-class UnavailableTunnel : TunnelControl, TunnelMonitor {
+class UnavailableTunnel :
+    TunnelControl,
+    TunnelMonitor {
     override val isAvailable = false
     override val state: StateFlow<TunnelState> = MutableStateFlow(TunnelState.Disconnected)
 

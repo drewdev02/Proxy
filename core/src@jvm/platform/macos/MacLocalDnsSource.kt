@@ -60,4 +60,3 @@ internal object ScutilOutput {
         }
     }
 }
-

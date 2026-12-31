@@ -107,7 +107,8 @@ class EngineProtocolTest {
     @Test
     fun `a start order carries the VPN along`() {
         val start = EngineStart(
-            profile, "x",
+            profile,
+            "x",
             countryExit = CountryExitStart(
                 CountryExit.OpenVpn("pais.ovpn", "usuario"),
                 CountryExitSecrets.OpenVpn("client\nremote 192.0.2.1 443\n<ca>\n...\n</ca>\n", "con \"comillas\" y ñ"),
@@ -617,7 +618,10 @@ class DesktopTunnelIntegrationTest {
     @Test
     fun `connecting with an unknown profile fails without launching anything`() = runBlocking<Unit> {
         var launched = false
-        launchBehaviour = { port, file -> launched = true; launchInProcess(port, file) }
+        launchBehaviour = { port, file ->
+            launched = true
+            launchInProcess(port, file)
+        }
 
         controller.connect("no-existe")
 
@@ -629,7 +633,10 @@ class DesktopTunnelIntegrationTest {
     fun `two connects at once launch a single engine`() = runBlocking<Unit> {
         repository.save(profile, "secreta")
         val launches = java.util.concurrent.atomic.AtomicInteger()
-        launchBehaviour = { port, file -> launches.incrementAndGet(); launchInProcess(port, file) }
+        launchBehaviour = { port, file ->
+            launches.incrementAndGet()
+            launchInProcess(port, file)
+        }
 
         List(4) { async(Dispatchers.IO) { controller.connect(profile.id) } }.awaitAll()
 

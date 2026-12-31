@@ -14,12 +14,22 @@ import kotlin.test.Test
 class ProfileListSnapshotTest {
     private val profiles = listOf(
         ProxyProfile(
-            "p1", "UCI Docente", "proxy.uci.cu", 8080, ProxyProtocol.HTTP, "ana.perez",
+            "p1",
+            "UCI Docente",
+            "proxy.uci.cu",
+            8080,
+            ProxyProtocol.HTTP,
+            "ana.perez",
             countryExit = CountryExit.OpenVpn("canada_tcp.ovpn", "vpnuser"),
             routing = RoutingRules(enabled = true),
         ),
         ProxyProfile(
-            "p2", "Residencia", "10.0.0.1", 3128, ProxyProtocol.HTTP, "ana.perez",
+            "p2",
+            "Residencia",
+            "10.0.0.1",
+            3128,
+            ProxyProtocol.HTTP,
+            "ana.perez",
             countryExit = CountryExit.Tailscale(exitNode = "montreal"),
         ),
         ProxyProfile("p3", "Casa (SOCKS)", "192.168.1.10", 1080, ProxyProtocol.SOCKS5, ""),

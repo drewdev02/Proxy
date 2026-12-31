@@ -71,6 +71,7 @@ private val levelFilters = listOf(
 @Composable
 internal fun LogsScreen(onBack: (() -> Unit)? = null, viewModel: LogsViewModel = koinViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+
     // LocalClipboard (con ClipEntry) no tiene un constructor común a todas las plataformas; el gestor clásico sí.
     @Suppress("DEPRECATION")
     val clipboard = LocalClipboardManager.current
@@ -103,6 +104,7 @@ fun LogsScreen(
 ) {
     var confirmingClear by remember { mutableStateOf(false) }
     val spacing = ProxyUciTheme.spacing
+
     // Una vez para toda la lista, no por fila. LocalClipboard (con ClipEntry) no tiene un constructor común a todas las
     // plataformas; el gestor clásico sí.
     @Suppress("DEPRECATION")

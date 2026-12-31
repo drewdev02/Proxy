@@ -63,7 +63,7 @@ class WinNetwork(private val runner: CommandRunner) {
 
     // El nombre viaja como argumento de netsh: solo letras, dígitos, guion y guion bajo.
     private fun requireSafeName(adapter: String) =
-        require(adapter.isNotEmpty() && adapter.all { it.isLetterOrDigit() && it.code < 128 || it in "-_" }) { "Nombre de adaptador no válido: $adapter" }
+        require(adapter.isNotEmpty() && adapter.all { (it.isLetterOrDigit() && it.code < 128) || it in "-_" }) { "Nombre de adaptador no válido: $adapter" }
 
     private fun must(command: List<String>) = runner.mustRun(command, null, ::WindowsNetworkException)
 

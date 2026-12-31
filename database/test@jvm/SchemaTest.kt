@@ -58,7 +58,10 @@ class SchemaTest {
         }
 
         val connection = helper.runMigrationsAndValidate(CURRENT_VERSION, listOf(MIGRATION_1_2))
-        val count = connection.prepare("SELECT COUNT(*) FROM log_record").use { it.step(); it.getLong(0) }
+        val count = connection.prepare("SELECT COUNT(*) FROM log_record").use {
+            it.step()
+            it.getLong(0)
+        }
         connection.close()
         assertEquals(1, count)
     }

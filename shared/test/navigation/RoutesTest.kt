@@ -2,8 +2,8 @@ package org.uci.proxy.navigation
 
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.PolymorphicSerializer
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals

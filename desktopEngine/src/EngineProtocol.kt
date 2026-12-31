@@ -113,12 +113,13 @@ object EngineProtocol {
 
     /** Solo se transmiten los estados que produce el motor; "conectando" lo pone la propia ventana. */
     fun encodeState(state: TunnelState): String? = when (state) {
-        is TunnelState.Connected -> STATE_PREFIX + "connected" +
-            (if (state.vpnDown) " $VPN_DOWN" else "") +
-            (if (state.vpnBlocked) " $VPN_BLOCKED" else "") +
-            // Los nombres no llevan espacios ni comas: van en una sola palabra.
-            (if (state.viaProxy.isNotEmpty()) " $VIA_PROXY" + state.viaProxy.joinToString(",") else "") +
-            (state.proxyProblem?.let { " $PROXY_PROBLEM${it.name}" } ?: "")
+        is TunnelState.Connected ->
+            STATE_PREFIX + "connected" +
+                (if (state.vpnDown) " $VPN_DOWN" else "") +
+                (if (state.vpnBlocked) " $VPN_BLOCKED" else "") +
+                // Los nombres no llevan espacios ni comas: van en una sola palabra.
+                (if (state.viaProxy.isNotEmpty()) " $VIA_PROXY" + state.viaProxy.joinToString(",") else "") +
+                (state.proxyProblem?.let { " $PROXY_PROBLEM${it.name}" } ?: "")
         TunnelState.Disconnected -> STATE_PREFIX + "disconnected"
         // El fallo lleva datos (el servidor, el cifrado…): va en JSON, que no tiene saltos de línea.
         is TunnelState.Failed -> STATE_PREFIX + "failed " + json.encodeToString(TunnelFailure.serializer(), state.failure)

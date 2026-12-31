@@ -267,8 +267,8 @@ class LocalDnsTunnelTest {
         assertEquals(1, session.sent.size, "se pregunta al DNS de la VPN")
     }
 
-    @Test
     // Sin «*» en el nombre: en Windows no vale en el nombre del archivo de la clase.
+    @Test
     fun `with a proxy rule for every uci_cu name an internal site still goes direct and a public one through the proxy`() =
         runTest(UnconfinedTestDispatcher()) {
             connect(rulesProfile, vpn = start)

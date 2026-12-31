@@ -1,11 +1,11 @@
 package org.uci.proxy.settings
 
-import org.uci.proxy.core.proxy.NameServiceTestResult
 import org.uci.proxy.core.model.AppSettings
 import org.uci.proxy.core.model.IpNameService
+import org.uci.proxy.core.proxy.NameServiceTestResult
+import org.uci.proxy.core.proxy.RefusalReason
 import org.uci.proxy.ui.Snapshots
 import kotlin.test.Test
-import org.uci.proxy.core.proxy.RefusalReason
 
 /** Ajustes en sus estados principales, contra sus capturas de referencia (ver [Snapshots]). */
 class SettingsSnapshotTest {

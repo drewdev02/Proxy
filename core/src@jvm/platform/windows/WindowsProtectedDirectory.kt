@@ -118,7 +118,10 @@ object WindowsProtectedDirectory {
                 directory.toString(),
                 AccCtrl.SE_OBJECT_TYPE.SE_FILE_OBJECT,
                 WinNT.DACL_SECURITY_INFORMATION or WinNT.PROTECTED_DACL_SECURITY_INFORMATION,
-                null, null, dacl, null,
+                null,
+                null,
+                dacl,
+                null,
             )
             if (result != 0) throw IOException("SetNamedSecurityInfo falló con el código $result")
         }
@@ -137,7 +140,14 @@ object WindowsProtectedDirectory {
         val dacl = PointerByReference()
         val descriptor = PointerByReference()
         val result = Advapi32.INSTANCE.GetNamedSecurityInfo(
-            directory.toString(), AccCtrl.SE_OBJECT_TYPE.SE_FILE_OBJECT, WinNT.DACL_SECURITY_INFORMATION, null, null, dacl, null, descriptor,
+            directory.toString(),
+            AccCtrl.SE_OBJECT_TYPE.SE_FILE_OBJECT,
+            WinNT.DACL_SECURITY_INFORMATION,
+            null,
+            null,
+            dacl,
+            null,
+            descriptor,
         )
         if (result != 0) throw IOException("GetNamedSecurityInfo falló con el código $result")
         try {

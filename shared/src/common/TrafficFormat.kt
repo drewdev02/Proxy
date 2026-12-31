@@ -1,11 +1,11 @@
 package org.uci.proxy.common
 
 import androidx.compose.runtime.Composable
-import kotlin.math.roundToLong
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
-import org.uci.proxy.resources.Res
 import org.uci.proxy.resources.*
+import org.uci.proxy.resources.Res
+import kotlin.math.roundToLong
 
 /**
  * Una cantidad de bytes legible, separada en cifra y unidad para dibujarlas con estilos distintos: «1,42» «GB».

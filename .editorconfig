@@ -1,0 +1,26 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{kt,kts}]
+indent_style = space
+indent_size = 4
+# Estilo más cercano al formateador de IntelliJ: el que menos cambia el código que ya hay.
+ktlint_code_style = intellij_idea
+# Sin límite de columnas: con uno, ktlint parte los `if (…) return …` de una línea de forma muy rara.
+max_line_length = off
+# Las funciones @Composable se nombran en PascalCase, como componentes.
+ktlint_function_naming_ignore_when_annotated_with = Composable
+# Los recursos generados de Compose (Res.string.*) se importan con comodín.
+ij_kotlin_packages_to_use_import_on_demand = org.uci.proxy.resources.*
+# Reglas apagadas a propósito:
+# - blank-line-between-when-conditions: metería una línea en blanco entre cada rama de casi todos los `when`.
+ktlint_standard_blank-line-between-when-conditions = disabled
+# - function-signature: sin límite de columnas, subiría el cuerpo `= when (…)` a la línea de la firma.
+ktlint_standard_function-signature = disabled
+# - filename: pediría renombrar archivos que ya tienen buen nombre (main.kt, Traffic.kt…).
+ktlint_standard_filename = disabled

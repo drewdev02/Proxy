@@ -4,12 +4,9 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.LocalRippleConfiguration
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
@@ -18,6 +15,9 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -110,17 +110,21 @@ fun ProxyUciTheme(desktop: Boolean = false, uiFont: FontFamily? = null, content:
 /** Acceso a los tokens propios: `ProxyUciTheme.colors.connected`, `ProxyUciTheme.mono.badge`... */
 object ProxyUciTheme {
     val colors: ProxyUciColors
-        @Composable @ReadOnlyComposable get() = LocalProxyUciColors.current
+        @Composable @ReadOnlyComposable
+        get() = LocalProxyUciColors.current
 
     val spacing: ProxyUciSpacing
-        @Composable @ReadOnlyComposable get() = LocalProxyUciSpacing.current
+        @Composable @ReadOnlyComposable
+        get() = LocalProxyUciSpacing.current
 
     val mono: ProxyUciMonoTypography
-        @Composable @ReadOnlyComposable get() = LocalProxyUciMono.current
+        @Composable @ReadOnlyComposable
+        get() = LocalProxyUciMono.current
 
     /** Si es la app de escritorio: los componentes `Uci*` ajustan su forma de responder y la navegación. */
     val desktop: Boolean
-        @Composable @ReadOnlyComposable get() = LocalProxyUciDesktop.current
+        @Composable @ReadOnlyComposable
+        get() = LocalProxyUciDesktop.current
 }
 
 /**

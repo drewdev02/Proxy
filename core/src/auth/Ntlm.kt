@@ -30,8 +30,16 @@ class NtlmChallenge(
 )
 
 object NtlmMessages {
-    private val SIGNATURE = byteArrayOf('N'.code.toByte(), 'T'.code.toByte(), 'L'.code.toByte(), 'M'.code.toByte(),
-        'S'.code.toByte(), 'S'.code.toByte(), 'P'.code.toByte(), 0)
+    private val SIGNATURE = byteArrayOf(
+        'N'.code.toByte(),
+        'T'.code.toByte(),
+        'L'.code.toByte(),
+        'M'.code.toByte(),
+        'S'.code.toByte(),
+        'S'.code.toByte(),
+        'P'.code.toByte(),
+        0,
+    )
 
     private const val NEGOTIATE_FLAGS =
         0x00000001 or // NTLMSSP_NEGOTIATE_UNICODE

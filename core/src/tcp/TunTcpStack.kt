@@ -507,7 +507,7 @@ class TunTcpConnection internal constructor(
      */
     internal fun onTickLocked(now: Long, out: MutableList<ByteArray>): Boolean {
         when {
-            aborted || closed -> return closedAtMs > 0 && now - closedAtMs > CLOSED_LINGER_MS || aborted
+            aborted || closed -> return (closedAtMs > 0 && now - closedAtMs > CLOSED_LINGER_MS) || aborted
             state == State.SYN_RECEIVED -> {
                 if (now - lastSynAckMs >= SYN_ACK_RETRY_MS) {
                     if (synAckRetries >= MAX_SYN_ACK_RETRIES) return resetOnTick(out)

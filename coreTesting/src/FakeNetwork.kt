@@ -28,7 +28,11 @@ class FakeConnection(private val onWrite: (ByteArray) -> ByteArray?) : TcpConnec
         if (closedByServer) throw TcpException(NetFailure.CLOSED, "conexión cerrada por el servidor")
         written += bytes
         val reply = onWrite(bytes)
-        if (reply == null) closedByServer = true else if (reply.isNotEmpty()) pending += reply
+        if (reply == null) {
+            closedByServer = true
+        } else if (reply.isNotEmpty()) {
+            pending += reply
+        }
     }
 
     var outputShutDown = false

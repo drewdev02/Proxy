@@ -1,8 +1,8 @@
 package org.uci.proxy.quota
 
+import kotlinx.coroutines.runBlocking
 import org.uci.proxy.core.model.QuotaAlert
 import org.uci.proxy.core.model.UciQuota
-import kotlinx.coroutines.runBlocking
 import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.Test

@@ -26,7 +26,6 @@ private fun answer(vararg fields: Pair<String, String>) =
   </SOAP-ENV:Body>
 </SOAP-ENV:Envelope>"""
 
-
 /** El fallo del servicio de la UCI con usuario o contraseña malos. */
 private const val FAULT = """<?xml version="1.0" encoding="UTF-8"?>
 <SOAP-ENV:Envelope xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/"><SOAP-ENV:Body><SOAP-ENV:Fault><faultcode>InetCuotas:Cuotas</faultcode><faultstring>El usuario no es válido o lo contraseña es incorrecta</faultstring></SOAP-ENV:Fault></SOAP-ENV:Body></SOAP-ENV:Envelope>"""

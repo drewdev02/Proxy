@@ -2,26 +2,26 @@ package org.uci.proxy.di
 
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
-import org.uci.proxy.usage.UsageViewModel
 import org.koin.dsl.bind
 import org.koin.dsl.module
-import org.uci.proxy.core.quota.QuotaTracker
-import org.uci.proxy.quota.HttpUciQuotaService
-import org.uci.proxy.core.quota.QuotaMonitor
-import org.uci.proxy.core.port.QuotaNotifier
-import org.uci.proxy.core.data.StoredQuotaStore
-import org.uci.proxy.core.port.QuotaStore
-import org.uci.proxy.core.port.UciQuotaService
+import org.uci.proxy.common.SystemSettings
 import org.uci.proxy.connection.ConnectionViewModel
 import org.uci.proxy.connection.TunnelShortcuts
-import org.uci.proxy.navigation.SidebarSettings
-import org.uci.proxy.logs.LogsViewModel
-import org.uci.proxy.profile.ProfileEditorViewModel
-import org.uci.proxy.profile.ProfileListViewModel
-import org.uci.proxy.settings.SettingsViewModel
-import org.uci.proxy.common.SystemSettings
+import org.uci.proxy.core.data.StoredQuotaStore
+import org.uci.proxy.core.port.QuotaNotifier
+import org.uci.proxy.core.port.QuotaStore
+import org.uci.proxy.core.port.UciQuotaService
+import org.uci.proxy.core.quota.QuotaMonitor
+import org.uci.proxy.core.quota.QuotaTracker
 import org.uci.proxy.i18n.AppLanguageSetting
 import org.uci.proxy.i18n.StoredLanguageSetting
+import org.uci.proxy.logs.LogsViewModel
+import org.uci.proxy.navigation.SidebarSettings
+import org.uci.proxy.profile.ProfileEditorViewModel
+import org.uci.proxy.profile.ProfileListViewModel
+import org.uci.proxy.quota.HttpUciQuotaService
+import org.uci.proxy.settings.SettingsViewModel
+import org.uci.proxy.usage.UsageViewModel
 import kotlin.time.TimeSource
 
 val uiModule = module {

@@ -24,7 +24,12 @@ class ProfileEditorRoutingTest : MainDispatcherTest() {
     private val repository = FakeProfileRepository()
 
     private fun newViewModel() = ProfileEditorViewModel(
-        repository, ProfileValidator(), idGenerator = { "nuevo" }, FakeProxyTester(), FakeLocalNetworkPermission(), RecordingLogger(),
+        repository,
+        ProfileValidator(),
+        idGenerator = { "nuevo" },
+        FakeProxyTester(),
+        FakeLocalNetworkPermission(),
+        RecordingLogger(),
     ).also { it.start(null) }
 
     private val ProfileEditorViewModel.rules get() = uiState.value.routing.rules
@@ -146,7 +151,12 @@ class ProfileEditorRoutingTest : MainDispatcherTest() {
         val routing = RoutingRules(enabled = true, rules = listOf(RouteRule(RuleKind.DOMAIN, "x.com", RouteExit.BLOCK)))
         val seeded = FakeProfileRepository(listOf(ProxyProfile("p1", "UCI", "proxy.uci.cu", 3128, ProxyProtocol.HTTP, "", routing = routing)))
         val viewModel = ProfileEditorViewModel(
-            seeded, ProfileValidator(), idGenerator = { "nuevo" }, FakeProxyTester(), FakeLocalNetworkPermission(), RecordingLogger(),
+            seeded,
+            ProfileValidator(),
+            idGenerator = { "nuevo" },
+            FakeProxyTester(),
+            FakeLocalNetworkPermission(),
+            RecordingLogger(),
         ).also { it.start("p1") }
 
         assertEquals(routing, viewModel.rules)
@@ -187,7 +197,12 @@ class ProfileEditorRoutingTest : MainDispatcherTest() {
             listOf(ProxyProfile("p1", "UCI", "proxy.uci.cu", 3128, ProxyProtocol.HTTP, "", countryExit = CountryExit.OpenVpn("ca.ovpn", "u"))),
         )
         val viewModel = ProfileEditorViewModel(
-            seeded, ProfileValidator(), idGenerator = { "nuevo" }, FakeProxyTester(), FakeLocalNetworkPermission(), RecordingLogger(),
+            seeded,
+            ProfileValidator(),
+            idGenerator = { "nuevo" },
+            FakeProxyTester(),
+            FakeLocalNetworkPermission(),
+            RecordingLogger(),
         ).also { it.start("p1") }
 
         assertEquals(RouteExit.VPN, viewModel.newRuleExit)

@@ -177,6 +177,6 @@ fun LocalDnsConfig.Companion.of(servers: List<String>, searchDomains: List<Strin
     servers = servers.map { it.trim() }.filter { parseIpv4(it) != null }.distinct(),
     searchDomains = searchDomains
         .map { it.trim().trim('.').lowercase() }
-        .filter { it.isNotEmpty() && it != "local" && it.all { c -> c.isLetterOrDigit() && c.code < 128 || c in ".-" } }
+        .filter { it.isNotEmpty() && it != "local" && it.all { c -> (c.isLetterOrDigit() && c.code < 128) || c in ".-" } }
         .distinct(),
 )

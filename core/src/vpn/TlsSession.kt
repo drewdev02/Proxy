@@ -41,5 +41,4 @@ open class OpenVpnException(
 ) : Exception(message, cause)
 
 /** El certificado de la autoridad del perfil no se puede leer: el archivo está dañado, no el servidor. */
-class InvalidCertificateException(message: String, cause: Throwable? = null) :
-    OpenVpnException(VpnHandshakeIssue.TLS_FAILED, message, cause)
+class InvalidCertificateException(message: String, cause: Throwable? = null) : OpenVpnException(VpnHandshakeIssue.TLS_FAILED, message, cause)

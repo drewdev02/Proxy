@@ -53,5 +53,4 @@ class SavedWindowBoundsTest {
 
         assertEquals(SavedWindowBounds.DEFAULT_SIZE, SavedWindowBounds(store) { true }.size)
     }
-
 }

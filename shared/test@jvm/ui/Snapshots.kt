@@ -9,6 +9,9 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.IRect
@@ -16,11 +19,8 @@ import org.jetbrains.skia.Image
 import org.uci.proxy.theme.ProxyUciTheme
 import java.io.File
 import java.util.Locale
-import kotlin.math.abs
 import java.util.concurrent.Executors
-import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.yield
+import kotlin.math.abs
 import kotlin.test.fail
 
 /**
