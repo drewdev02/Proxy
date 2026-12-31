@@ -88,6 +88,7 @@ actual val platformModule: Module = module {
         EngineStateDirectories { id -> base.resolve(id).toString() }
     }
     single<KeyValueStore> { FileKeyValueStore(get<JvmAppDirectories>().dataDir.resolve("settings.properties")) }
+    single<KeyValueStore>(CACHE_STORE) { FileKeyValueStore(get<JvmAppDirectories>().dataDir.resolve("cache.properties")) }
     single<SecretStore> {
         when (get<PlatformInfo>().kind) {
             PlatformKind.MACOS -> MacKeychainSecretStore(KEYCHAIN_SERVICE)

@@ -10,6 +10,7 @@ import org.uci.proxy.core.common.IdGenerator
 import org.uci.proxy.core.common.RandomIdGenerator
 import org.uci.proxy.core.data.StoredActiveProfileStore
 import org.uci.proxy.core.data.StoredNameServiceStatusRepository
+import org.uci.proxy.core.data.StoredOvpnAccountStore
 import org.uci.proxy.core.data.StoredProfileRepository
 import org.uci.proxy.core.data.StoredSettingsRepository
 import org.uci.proxy.core.log.LogBuffer
@@ -17,6 +18,7 @@ import org.uci.proxy.core.net.KtorTcpConnector
 import org.uci.proxy.core.port.ActiveProfileStore
 import org.uci.proxy.core.port.NameServiceReporter
 import org.uci.proxy.core.port.NameServiceStatusRepository
+import org.uci.proxy.core.port.OvpnAccountStore
 import org.uci.proxy.core.port.ProfileRepository
 import org.uci.proxy.core.port.SettingsRepository
 import org.uci.proxy.core.port.TcpConnector
@@ -36,6 +38,7 @@ import org.uci.proxy.core.traffic.TrafficMonitor
 import org.uci.proxy.core.traffic.TrafficStore
 import org.uci.proxy.core.vpn.CountryEngineCatalog
 import org.uci.proxy.core.vpn.EngineCatalog
+import org.uci.proxy.core.vpn.LocalProxyGateway
 import org.uci.proxy.core.vpn.ProxyDialer
 import org.uci.proxy.core.vpn.tailscale.TailscaleEngine
 import kotlin.time.Clock
@@ -60,6 +63,8 @@ val coreModule = module {
     singleOf(::StoredActiveProfileStore) { bind<ActiveProfileStore>() }
     // Cómo le fue a cada servicio de nombres para IP públicas, para mostrarlo en Ajustes.
     single<NameServiceStatusRepository> { StoredNameServiceStatusRepository(get(), get()) }
+    // Las cuentas de los proveedores de .ovpn: credenciales en el almacén seguro y listado en el de caché.
+    single<OvpnAccountStore> { StoredOvpnAccountStore(inject(CACHE_STORE), get(), get(), get(), get()) }
     singleOf(::IpNameServiceValidator)
     // Quien se entera de qué servicio de nombres funcionó: por defecto, el repositorio de este mismo proceso. El motor de
     // escritorio, que corre aparte, lo sustituye por uno que avisa a la ventana.
@@ -79,6 +84,8 @@ val coreModule = module {
 
     // Cómo llegan los motores de Otro País a sus servidores: por el proxy del perfil, todos igual.
     single { ProxyDialer(connectors = get(), logger = get(), reporter = get()) }
+    // La misma salida para los clientes HTTP de la app que tienen que pasar por el proxy de un perfil.
+    singleOf(::LocalProxyGateway)
     // Un solo motor Tailscale por proceso: lo comparten la búsqueda de nodos (interfaz) y el túnel. No guarda estado
     // propio; cada sesión lleva el suyo.
     single {

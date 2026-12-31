@@ -32,6 +32,7 @@ import org.uci.proxy.apps.LocalAppCatalog
 import org.uci.proxy.common.pick
 import org.uci.proxy.core.model.CountryEngineKind
 import org.uci.proxy.core.model.RouteExit
+import org.uci.proxy.core.port.OvpnServer
 import org.uci.proxy.core.profile.ProfileDraft
 import org.uci.proxy.core.profile.ProfileField
 import org.uci.proxy.files.LocalFilePicker
@@ -100,6 +101,11 @@ private fun ProfileEditorViewModel.countryExitActions() = object : CountryExitAc
     override fun onTailscaleExitNodeChange(node: String) = selectTailscaleExitNode(node)
     override fun onTailscaleHostnameChange(hostname: String) = updateTailscaleHostname(hostname)
     override fun searchExitNodes() = this@countryExitActions.searchExitNodes()
+    override fun openOvpnSource(source: OvpnSource) = this@countryExitActions.openOvpnSource(source)
+    override fun onOvpnServerChosen(server: OvpnServer) = downloadOvpn(server)
+    override fun refreshOvpnServers() = this@countryExitActions.refreshOvpnServers()
+    override fun forgetOvpnAccount() = this@countryExitActions.forgetOvpnAccount()
+    override fun cancelOvpnImport() = this@countryExitActions.cancelOvpnImport()
 }
 
 private fun ProfileEditorViewModel.routingActions() = object : RoutingActions {

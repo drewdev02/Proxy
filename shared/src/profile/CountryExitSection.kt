@@ -84,6 +84,7 @@ private fun OpenVpnFields(state: ProfileEditorUiState, actions: CountryExitActio
     )
     val fileError = vpn.fileError?.message() ?: state.errorFor(ProfileField.VPN_FILE)
     fileError?.let { UciInlineAlert(it, tone = UciTone.Danger) }
+    OvpnSources(state, actions)
     if (vpn.needsCredentials) {
         UciTextField(
             value = vpn.username,

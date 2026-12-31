@@ -42,6 +42,7 @@ import org.uci.proxy.core.vpn.tailscale.NativeTailscaleBridge
 import org.uci.proxy.core.vpn.tailscale.TailscaleBridge
 
 private const val SETTINGS_FILE = "proxyuci.settings"
+private const val CACHE_FILE = "proxyuci.cache"
 private const val SECRETS_FILE = "proxyuci.secrets"
 private const val SECRETS_KEY_ALIAS = "proxyuci.secrets"
 
@@ -73,6 +74,7 @@ actual val platformModule: Module = module {
     // El DNS de la red real, para abrir sin proxy lo interno.
     single<LocalDnsSource> { AndroidLocalDnsSource(get<Context>()) }
     single<KeyValueStore> { SharedPreferencesKeyValueStore(get<Context>(), SETTINGS_FILE) }
+    single<KeyValueStore>(CACHE_STORE) { SharedPreferencesKeyValueStore(get<Context>(), CACHE_FILE) }
     single<SecretStore> {
         EncryptedSecretStore(
             storage = SharedPreferencesKeyValueStore(get<Context>(), SECRETS_FILE),

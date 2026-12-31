@@ -5,6 +5,8 @@ import org.uci.proxy.core.model.CountryEngineKind
 import org.uci.proxy.core.model.CountryExit
 import org.uci.proxy.core.model.CountryExitSecrets
 import org.uci.proxy.core.model.OvpnConfigError
+import org.uci.proxy.core.port.OvpnCredentials
+import org.uci.proxy.core.port.OvpnFile
 import org.uci.proxy.core.profile.ProfileField
 import org.uci.proxy.core.vpn.OvpnConfigException
 import org.uci.proxy.core.vpn.parseOvpn
@@ -58,12 +60,25 @@ data class VpnDraft(
         copy(fileName = fileName, ovpn = "", fileError = e.error)
     }
 
+    /**
+     * El archivo [file] de un servidor elegido en un proveedor. Entra como uno elegido a mano y, si sirve, trae además el
+     * usuario y la contraseña de ese servidor, que sustituyen a los escritos.
+     */
+    fun withProviderFile(file: OvpnFile, credentials: OvpnCredentials): VpnDraft {
+        val loaded = withOvpnFile(file.fileName, file.text)
+        if (loaded.fileError != null) return loaded
+        return loaded.copy(username = credentials.username + file.usernameSuffix.orEmpty(), password = credentials.password)
+    }
+
     /** Los secretos guardados del perfil, que se leen aparte y llegan después de lo demás. */
     fun withSecrets(secrets: CountryExitSecrets?): VpnDraft = when (secrets) {
         is CountryExitSecrets.OpenVpn -> copy(ovpn = secrets.ovpn, password = secrets.password, needsCredentials = ovpnNeedsCredentials(secrets.ovpn))
         is CountryExitSecrets.Tailscale -> copy(tailscale = tailscale.copy(authKey = secrets.authKey))
         null -> this
     }
+
+    /** Sin los secretos: ni el archivo, ni las credenciales, ni la clave de Tailscale. */
+    override fun toString() = "VpnDraft(enabled=$enabled, engine=$engine, fileName=$fileName, fileError=$fileError, needsCredentials=$needsCredentials)"
 
     companion object {
         /** El borrador de un perfil que ya tiene Otro País. Los secretos llegan después ([withSecrets]). */

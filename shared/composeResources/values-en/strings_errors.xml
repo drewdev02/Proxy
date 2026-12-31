@@ -88,6 +88,16 @@
     <string name="error_ovpn_invalid_ca">The file's certificate authority (&lt;ca&gt;) is damaged.</string>
     <string name="error_exit_search_key_expired">The auth key has expired: create a new one in the Tailscale console.</string>
     <string name="error_exit_search_busy">Another Tailscale session is already open in the app. Disconnect it and search again.</string>
+    <string name="error_ovpn_import_login">Could not open the %1$s sign-in. You can import the .ovpn file by hand.</string>
+    <string name="error_ovpn_import_no_servers_in_plan">Your %1$s plan does not include any server available now.</string>
+    <string name="error_ovpn_import_invalid_session">The %1$s session has expired or is not valid. Sign in again.</string>
+    <string name="error_ovpn_import_forget">Could not delete the %1$s account from this device. Try again.</string>
+    <string name="error_ovpn_import_no_server">%1$s no longer offers that server. Choose another one.</string>
+    <string name="error_ovpn_import_timeout">%1$s did not answer in time. Try again.</string>
+    <string name="error_ovpn_import_unreachable">Could not reach %1$s through the proxy. Check the proxy and try again.</string>
+    <string name="error_ovpn_import_blocked">The proxy does not allow reaching %1$s. You can import an .ovpn file downloaded from another network.</string>
+    <string name="error_ovpn_import_unusable">That server's file cannot be used. %1$s</string>
+    <string name="error_ovpn_import_unexpected">%1$s gave an answer the app does not understand. Try later or import the .ovpn file by hand.</string>
     <string name="failure_details_show">Details</string>
     <string name="failure_details_hide">Hide details</string>
     <string name="failure_details_code">Code: %1$s</string>

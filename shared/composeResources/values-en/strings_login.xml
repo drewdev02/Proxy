@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- La pantalla con la web de un proveedor de .ovpn, para iniciar sesión en ella. -->
+<resources>
+    <string name="login_title">Sign in</string>
+    <string name="login_close">Close</string>
+</resources>

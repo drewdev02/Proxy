@@ -8,9 +8,11 @@ import org.uci.proxy.core.model.OvpnConfigError
 import org.uci.proxy.core.model.ProtocolIssue
 import org.uci.proxy.core.model.TunnelFailure
 import org.uci.proxy.core.model.VpnHandshakeIssue
+import org.uci.proxy.core.port.OvpnFetch
 import org.uci.proxy.core.proxy.ProxyFailure
 import org.uci.proxy.core.proxy.ProxyTestResult
 import org.uci.proxy.core.proxy.RefusalReason
+import org.uci.proxy.profile.OvpnImportFailure
 import org.uci.proxy.resources.*
 import org.uci.proxy.resources.Res
 import org.uci.proxy.ui.components.UciTone
@@ -230,6 +232,28 @@ internal fun OvpnConfigError.message(): String = when (this) {
     OvpnConfigError.MissingTlsCrypt -> stringResource(Res.string.error_ovpn_missing_tls_crypt)
     OvpnConfigError.BadTlsCryptKey -> stringResource(Res.string.error_ovpn_bad_tls_crypt_key)
     OvpnConfigError.InvalidCa -> stringResource(Res.string.error_ovpn_invalid_ca)
+}
+
+/** Qué falló al pedir un `.ovpn` a [provider] o al olvidar su cuenta. [provider] es su nombre comercial. */
+@Composable
+internal fun OvpnImportFailure.message(provider: String): String = when (this) {
+    OvpnImportFailure.LocalNetworkDenied -> stringResource(Res.string.error_tunnel_local_network_denied)
+    OvpnImportFailure.LoginFailed -> stringResource(Res.string.error_ovpn_import_login, provider)
+    OvpnImportFailure.NoServersInPlan -> stringResource(Res.string.error_ovpn_import_no_servers_in_plan, provider)
+    OvpnImportFailure.ForgetFailed -> stringResource(Res.string.error_ovpn_import_forget, provider)
+    is OvpnImportFailure.Fetch -> when (val failure = failure) {
+        is OvpnFetch.InvalidSession -> stringResource(Res.string.error_ovpn_import_invalid_session, provider)
+        is OvpnFetch.NoServer -> stringResource(Res.string.error_ovpn_import_no_server, provider)
+        is OvpnFetch.Unreachable -> when (failure.kind) {
+            NetFailure.NO_NETWORK -> stringResource(Res.string.error_net_no_network)
+            NetFailure.TIMEOUT -> stringResource(Res.string.error_ovpn_import_timeout, provider)
+            else -> stringResource(Res.string.error_ovpn_import_unreachable, provider)
+        }
+        is OvpnFetch.ProxyAuthFailed -> stringResource(Res.string.error_exit_search_proxy_auth_failed)
+        is OvpnFetch.BlockedByProxy -> stringResource(Res.string.error_ovpn_import_blocked, provider)
+        is OvpnFetch.UnusableFile -> stringResource(Res.string.error_ovpn_import_unusable, failure.error.message())
+        is OvpnFetch.UnexpectedAnswer -> stringResource(Res.string.error_ovpn_import_unexpected, provider)
+    }
 }
 
 /** El código de un resultado fallido de la prueba del proxy, para «Detalles»; null si fue bien. */

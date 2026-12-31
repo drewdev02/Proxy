@@ -20,6 +20,7 @@ import org.uci.proxy.core.net.asTcpConnection
 import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.RandomBytes
 import org.uci.proxy.core.port.TcpConnection
+import org.uci.proxy.core.vpn.LocalProxyGateway
 import org.uci.proxy.core.vpn.ProxyDialResult
 import org.uci.proxy.core.vpn.ProxyDialer
 import kotlin.concurrent.Volatile
@@ -28,12 +29,14 @@ import kotlin.io.encoding.Base64
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Un proxy HTTP en 127.0.0.1 solo para la librería de Tailscale: lo que ella abre (servidor de control, relés DERP) sale
+ * Un proxy HTTP en 127.0.0.1 para la librería de Tailscale (y, con [LocalProxyGateway], para los clientes HTTP de la app): lo
+ * que ella abre (servidor de control, relés DERP) sale
  * por el [ProxyDialer] del perfil, con su NTLM, sus nombres sslip.io y su forma de distinguir rechazos. Así Tailscale no
  * necesita saber nada del proxy institucional.
  *
  * Solo acepta peticiones con el usuario `ts` y un [token] aleatorio de un solo uso: otro programa del equipo no puede usarlo
- * para salir por el proxy del perfil. Atiende `CONNECT host:puerto` y, para un servidor de control `http://`, peticiones
+ * para salir por el proxy del perfil. El token vale también como `Bearer`, porque el cliente HTTP de Java no manda `Basic` al
+ * abrir un túnel (`jdk.http.auth.tunneling.disabledSchemes`). Atiende `CONNECT host:puerto` y, para un servidor de control `http://`, peticiones
  * normales con URL absoluta (que lleva tal cual al destino).
  */
 class LocalConnectProxy(
@@ -42,9 +45,11 @@ class LocalConnectProxy(
     private val logger: Logger,
     random: RandomBytes,
     context: CoroutineContext,
+    /** Para quién trabaja, en el registro. */
+    private val tag: String = "Tailscale",
 ) {
     val token: String = random.next(16).joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
-    private val expectedAuth = "Basic " + Base64.encode("$USER:$token".encodeToByteArray())
+    private val acceptedAuth = setOf("Basic " + Base64.encode("$USER:$token".encodeToByteArray()), "Bearer $token")
     private val scope = CoroutineScope(context + SupervisorJob())
     private var server: ServerSocket? = null
 
@@ -110,7 +115,7 @@ class LocalConnectProxy(
             if (parts.size < 3) return reply(client, "400 Bad Request")
             val auth = lines.drop(1).firstOrNull { it.startsWith("Proxy-Authorization:", ignoreCase = true) }
                 ?.substringAfter(':')?.trim()
-            if (auth != expectedAuth) return reply(client, "407 Proxy Authentication Required")
+            if (auth !in acceptedAuth) return reply(client, "407 Proxy Authentication Required")
 
             val (method, target) = parts
             val (host, port) = if (method == "CONNECT") {
@@ -126,7 +131,7 @@ class LocalConnectProxy(
                 is ProxyDialResult.Connected -> result.connection
                 is ProxyDialResult.Failed -> {
                     note(result.reason)
-                    logger.log(LogLevel.WARN, TAG, "El proxy no abrió $host:$port para Tailscale: ${result.detail}")
+                    logger.log(LogLevel.WARN, tag, "El proxy no abrió $host:$port para $tag: ${result.detail}")
                     return reply(client, if (result.reason == ProxyDialResult.Reason.UNREACHABLE) "502 Bad Gateway" else "403 Forbidden")
                 }
             }
@@ -146,7 +151,7 @@ class LocalConnectProxy(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            logger.log(LogLevel.DEBUG, TAG, "Conexión local de Tailscale terminada: ${e.message}")
+            logger.log(LogLevel.DEBUG, tag, "Conexión local de $tag terminada: ${e.message}")
         } finally {
             opened?.close() ?: socket.close()
         }
@@ -221,7 +226,6 @@ class LocalConnectProxy(
     }
 
     private companion object {
-        const val TAG = "Tailscale"
         const val USER = "ts"
         const val MAX_HEADER = 16 * 1024
         const val CR = '\r'.code.toByte()

@@ -30,6 +30,7 @@ import org.uci.proxy.core.vpn.UnavailableTlsSessionFactory
 import platform.Foundation.NSUserDefaults
 
 private const val KEYCHAIN_SERVICE = "org.uci.proxy"
+private const val CACHE_SUITE = "org.uci.proxy.cache"
 
 // Cuando exista la extensión de red (capa 7), ambos almacenes pasarán a un App Group y a un
 // grupo de llavero compartidos para que app y extensión lean los mismos datos.
@@ -48,5 +49,6 @@ actual val platformModule: Module = module {
     // El túnel de iOS llega en la capa 7, con la extensión de red.
     singleOf(::UnavailableTunnel) { binds(listOf(TunnelControl::class, TunnelMonitor::class)) }
     single<KeyValueStore> { UserDefaultsKeyValueStore(NSUserDefaults.standardUserDefaults) }
+    single<KeyValueStore>(CACHE_STORE) { UserDefaultsKeyValueStore(NSUserDefaults(suiteName = CACHE_SUITE)) }
     single<SecretStore> { KeychainSecretStore(KEYCHAIN_SERVICE) }
 }

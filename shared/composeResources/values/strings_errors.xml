@@ -96,6 +96,18 @@
     <string name="error_ovpn_invalid_ca">El certificado de la autoridad (&lt;ca&gt;) del archivo está dañado.</string>
     <string name="error_exit_search_key_expired">La clave de autenticación caducó: crea una nueva en la consola de Tailscale.</string>
     <string name="error_exit_search_busy">Ya hay otra sesión de Tailscale abierta en la app. Desconéctala y vuelve a buscar.</string>
+
+    <!-- Obtener un .ovpn de un proveedor. %1$s: su nombre comercial (en «unusable», por qué no sirve el archivo). -->
+    <string name="error_ovpn_import_login">No se pudo abrir el inicio de sesión de %1$s. Puedes importar el archivo .ovpn a mano.</string>
+    <string name="error_ovpn_import_no_servers_in_plan">Tu plan de %1$s no incluye ningún servidor disponible ahora.</string>
+    <string name="error_ovpn_import_invalid_session">La sesión de %1$s caducó o no vale. Vuelve a iniciarla.</string>
+    <string name="error_ovpn_import_forget">No se pudo borrar del dispositivo la cuenta de %1$s. Vuelve a intentarlo.</string>
+    <string name="error_ovpn_import_no_server">%1$s ya no ofrece ese servidor. Elige otro.</string>
+    <string name="error_ovpn_import_timeout">%1$s no respondió a tiempo. Vuelve a intentarlo.</string>
+    <string name="error_ovpn_import_unreachable">No se pudo llegar a %1$s a través del proxy. Comprueba el proxy y vuelve a intentarlo.</string>
+    <string name="error_ovpn_import_blocked">El proxy no deja llegar a %1$s. Puedes importar un archivo .ovpn bajado desde otra red.</string>
+    <string name="error_ovpn_import_unusable">El archivo de ese servidor no sirve. %1$s</string>
+    <string name="error_ovpn_import_unexpected">%1$s contestó algo que la app no entiende. Inténtalo más tarde o importa el archivo .ovpn a mano.</string>
     <string name="failure_details_show">Detalles</string>
     <string name="failure_details_hide">Ocultar detalles</string>
     <string name="failure_details_code">Código: %1$s</string>

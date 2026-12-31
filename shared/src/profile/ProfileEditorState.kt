@@ -35,6 +35,9 @@ data class ProfileEditorUiState(
     val engines: List<CountryEngineKind> = listOf(CountryEngineKind.OPENVPN),
     /** Consultar la cuota de la UCI con este perfil; null: según el proxy (sí, si es de la UCI). */
     val uciQuota: Boolean? = null,
+    /** Los proveedores de los que se puede obtener un `.ovpn`. */
+    val ovpnSources: List<OvpnSource> = emptyList(),
+    val ovpnImport: OvpnImport = OvpnImport.Idle,
 ) {
     val saveFailed: Boolean get() = saveFailure != null
 
@@ -42,4 +45,8 @@ data class ProfileEditorUiState(
 
     /** Lo que se hará con la cuota, con lo escrito ahora en el formulario. */
     val checksUciQuota: Boolean get() = uciQuota ?: ProxyProfile("", "", draft.host.trim(), 0, draft.protocol, "").isUciProxy
+
+    /** Sin la contraseña del proxy. */
+    override fun toString() = "ProfileEditorUiState(isNew=$isNew, draft=$draft, errors=$errors, isSaving=$isSaving, saveFailure=$saveFailure, " +
+        "saved=$saved, test=$test, vpn=$vpn, routing=$routing, uciQuota=$uciQuota, ovpnImport=$ovpnImport)"
 }

@@ -11,19 +11,29 @@ import org.uci.proxy.core.port.SecretStore
 
 /** Un [KeyValueStore] en memoria. Se puede usar desde varios hilos a la vez. */
 class InMemoryKeyValueStore : KeyValueStore {
+    /** Con ellos, el almacén falla como si el disco no respondiera. */
+    var failOnGet = false
+    var failOnPut = false
+    var failOnRemove = false
+
     private val lock = SynchronizedObject()
     private val stored = mutableMapOf<String, String>()
 
     /** Copia de lo guardado ahora. */
     val values: Map<String, String> get() = synchronized(lock) { stored.toMap() }
 
-    override fun getString(key: String): String? = synchronized(lock) { stored[key] }
+    override fun getString(key: String): String? = synchronized(lock) {
+        check(!failOnGet) { "almacén no disponible" }
+        stored[key]
+    }
 
     override fun putString(key: String, value: String) = synchronized(lock) {
+        check(!failOnPut) { "almacén no disponible" }
         stored[key] = value
     }
 
     override fun remove(key: String) {
+        check(!failOnRemove) { "almacén no disponible" }
         synchronized(lock) { stored.remove(key) }
     }
 }
@@ -31,15 +41,21 @@ class InMemoryKeyValueStore : KeyValueStore {
 class InMemorySecretStore : SecretStore {
     val secrets = mutableMapOf<String, String>()
     var failOnPut = false
+    var failOnGet = false
+    var failOnRemove = false
 
     override fun put(key: String, value: String) {
         check(!failOnPut) { "almacén seguro no disponible" }
         secrets[key] = value
     }
 
-    override fun get(key: String): String? = secrets[key]
+    override fun get(key: String): String? {
+        check(!failOnGet) { "almacén seguro no disponible" }
+        return secrets[key]
+    }
 
     override fun remove(key: String) {
+        check(!failOnRemove) { "almacén seguro no disponible" }
         secrets.remove(key)
     }
 }

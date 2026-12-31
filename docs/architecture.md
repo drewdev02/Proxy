@@ -45,7 +45,7 @@ flowchart BT
     port["port"] --> base
     data["data"] --> port
     proto["protocolos: routing, dns, tcp, net, proxy, vpn"] --> port
-    feat["funciones: log, profile, settings, traffic, quota"] --> proto
+    feat["funciones: log, profile, settings, traffic, quota, ovpn"] --> proto
     engine["engine"] --> feat
     di["di"] --> engine
     di --> data
@@ -57,7 +57,7 @@ flowchart BT
 | `port` | `port` | Las interfaces hacia fuera: almacenes, repositorios, red, túnel, avisos | base |
 | `data` | `data` | Las implementaciones que guardan en esos almacenes (`Stored*`, `EncryptedSecretStore`) | base y `port` |
 | protocolos | `routing`, `dns`, `tcp`, `net`, `proxy`, `vpn` | Lo que habla con la red | base, `port` y entre ellos |
-| funciones | `log`, `profile`, `settings`, `traffic`, `quota` | La lógica de cada parte de la app | lo anterior, sin `data` |
+| funciones | `log`, `profile`, `settings`, `traffic`, `quota`, `ovpn` | La lógica de cada parte de la app | lo anterior, sin `data` |
 | `engine` | `engine`, `engine/handler` | Monta el túnel con todo lo anterior | lo anterior, sin `data` |
 | `di` | `di` | Lo conecta todo con Koin | todo |
 
@@ -83,12 +83,12 @@ Con Koin, siempre por constructor. Los adaptadores son interfaces (puertos) y el
 
 | Módulo de Koin | Dónde | Qué enlaza |
 |---|---|---|
-| `platformModule` (`expect`) | `core/src@<plataforma>/di` | Dispatchers, `PlatformInfo`, `Logger`, almacenes, aleatoriedad, criptografía de OpenVPN, direcciones locales |
-| `coreModule` | `core/src/di` | Reloj, `LogBuffer`, `TrafficStore`, repositorios, conectores de proxy (`ProxyConnectors`), `ProxyDialer`, `TailscaleEngine`, `CountryEngineCatalog`, `ProxyTester` |
+| `platformModule` (`expect`) | `core/src@<plataforma>/di` | Dispatchers, `PlatformInfo`, `Logger`, almacenes (el de caché, aparte, con `CACHE_STORE`), aleatoriedad, criptografía de OpenVPN, direcciones locales |
+| `coreModule` | `core/src/di` | Reloj, `LogBuffer`, `TrafficStore`, repositorios, `OvpnAccountStore`, conectores de proxy (`ProxyConnectors`), `ProxyDialer`, `LocalProxyGateway`, `TailscaleEngine`, `CountryEngineCatalog`, `ProxyTester` |
 | `tunnelModule` | `core/src/di` | Solo procesos que ejecutan el túnel: `TunnelRunner`, `TunnelEngineFactory`, `OpenVpnEngine`, `CountryEngines`, `DnsTransport` y `PublicRoutes` (todo el IPv4 público; el motor de escritorio lo sobrescribe con `--routes`) |
 | `databaseModule` | `database/src/di` | Room, `LogHistory`, `TrafficHistory` y sus grabadores |
-| `uiModule` | `shared/src/di` | View models, `QuotaMonitor`, el servicio de la cuota, `TunnelShortcuts` y `SidebarSettings` |
-| `androidAppModule`, `desktopAppModule` | las apps | El `TunnelControl` real de cada sistema; en escritorio, también `DesktopNotices` como `QuotaNotifier` |
+| `uiModule` | `shared/src/di` | View models, `QuotaMonitor`, el servicio de la cuota, los proveedores de `.ovpn` (`OvpnProviders`) y `OvpnImporter` (uno por editor), `TunnelShortcuts` y `SidebarSettings` |
+| `androidAppModule`, `desktopAppModule` | las apps | El `TunnelControl` real de cada sistema; en Android, también el `OvpnLogin` con WebView; en escritorio, también `DesktopNotices` como `QuotaNotifier` y el `OvpnLogin` con el navegador de la persona |
 
 El túnel corre en un proceso distinto de la interfaz en escritorio (y lo hará en iOS), así que cada proceso arranca su
 propio Koin:
@@ -117,10 +117,10 @@ grafo: `KoinVerifyTest` (dependencias sin enlazar en los módulos de la interfaz
 ## La interfaz (`shared`)
 
 Un paquete por pantalla (`connection`, `profile`, `settings`, `usage`, `logs`) más `quota` (la tarjeta y el cliente HTTP de
-la cuota), `navigation`, `i18n`, `theme` y `ui` (componentes `Uci*` e iconos; el catálogo de componentes está en `shared/test@jvm`, fuera de la app). Cada pantalla tiene su
+la cuota), `ovpn` (los clientes HTTP de los proveedores de `.ovpn`, ver [ADR 0010](adr/0010-proveedores-de-ovpn.md)), `navigation`, `i18n`, `theme` y `ui` (componentes `Uci*` e iconos; el catálogo de componentes está en `shared/test@jvm`, fuera de la app). Cada pantalla tiene su
 `ViewModel` y recibe sus eventos como contratos `on…` (`ProfileEditorActions`), no el `ViewModel` entero. El editor de
 perfil guarda cada sección en un borrador con funciones puras (`RoutingDraft`, `VpnDraft`, `TailscaleDraft`); el
-`ViewModel` solo decide cuándo llamarlas. Ver [ADR 0006](adr/0006-borradores-con-funciones-puras.md).
+`ViewModel` solo decide cuándo llamarlas; lo que se pide a un proveedor de `.ovpn` está en `OvpnImporter`. Ver [ADR 0006](adr/0006-borradores-con-funciones-puras.md).
 
 ## El escritorio
 

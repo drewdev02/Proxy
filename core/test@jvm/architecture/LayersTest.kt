@@ -13,8 +13,8 @@ import kotlin.test.fail
  * - `port`: las interfaces hacia fuera (almacenes, red, túnel, avisos). Solo conocen el modelo.
  * - `data`: las implementaciones que guardan en los almacenes de los puertos.
  * - Protocolos (`routing`, `dns`, `tcp`, `net`, `proxy`, `vpn`): hablan con la red; entre ellos se usan libremente.
- * - Funciones (`log`, `profile`, `settings`, `traffic`, `quota`): la lógica de cada parte de la app; usan los puertos,
- *   nunca las implementaciones de `data`.
+ * - Funciones (`log`, `profile`, `settings`, `traffic`, `quota`, `ovpn`): la lógica de cada parte de la app; usan los
+ *   puertos, nunca las implementaciones de `data`.
  * - `engine`: monta el túnel con todo lo anterior salvo `data`.
  * - `di`: lo conecta todo.
  *
@@ -23,7 +23,7 @@ import kotlin.test.fail
 class LayersTest {
     private val base = setOf("model", "common", "packet", "auth")
     private val protocols = setOf("routing", "dns", "tcp", "net", "proxy", "vpn")
-    private val features = setOf("log", "profile", "settings", "traffic", "quota")
+    private val features = setOf("log", "profile", "settings", "traffic", "quota", "ovpn")
 
     private val allowed: Map<String, Set<String>> = buildMap {
         base.forEach { put(it, emptySet()) }

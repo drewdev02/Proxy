@@ -79,6 +79,29 @@
     <string name="profile_ovpn_empty">Ningún archivo .ovpn elegido</string>
     <string name="profile_ovpn_choose">Elegir .ovpn</string>
     <string name="profile_ovpn_change">Cambiar</string>
+    <!-- Obtener el archivo de un proveedor. %1$s: su nombre comercial. -->
+    <string name="profile_ovpn_source_get">Obtener de %1$s</string>
+    <string name="profile_ovpn_source_web">Abrir la web de %1$s</string>
+    <string name="profile_ovpn_source_web_failed">No se pudo abrir la página: %1$s</string>
+    <string name="profile_ovpn_source_loading">Conectando con %1$s…</string>
+    <string name="profile_ovpn_source_storage">Las credenciales de la VPN se guardan en el almacén seguro del sistema. La sesión no se guarda.</string>
+    <string name="profile_ovpn_refresh">Actualizar</string>
+    <string name="profile_ovpn_forget">Olvidar cuenta</string>
+    <string name="profile_ovpn_country_title">Elige un país</string>
+    <string name="profile_ovpn_country_search">Buscar país</string>
+    <string name="profile_ovpn_country_none">Ningún país coincide</string>
+    <plurals name="profile_ovpn_country_servers">
+        <item quantity="one">%1$d servidor</item>
+        <item quantity="many">%1$d servidores</item>
+        <item quantity="other">%1$d servidores</item>
+    </plurals>
+    <string name="profile_ovpn_server_search">Buscar servidor o ciudad</string>
+    <string name="profile_ovpn_server_none">Ningún servidor coincide</string>
+    <string name="profile_ovpn_server_load">%1$d % de carga</string>
+    <string name="profile_ovpn_server_downloading">Descargando el archivo…</string>
+    <string name="profile_ovpn_server_back">Volver a los países</string>
+    <!-- El idioma de estos textos (BCP 47), para los nombres de los países. -->
+    <string name="app_text_language">es</string>
     <string name="profile_vpn_username_label">Usuario de la VPN</string>
     <string name="profile_vpn_username_error">Escribe el usuario de la VPN.</string>
     <string name="profile_vpn_password_label">Contraseña de la VPN</string>

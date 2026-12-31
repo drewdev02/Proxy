@@ -15,6 +15,7 @@ la sustituya y se marca la vieja como «sustituida».
 | [0007](0007-modulos-coretesting-y-desktopengine.md) | Los módulos `coreTesting` y `desktopEngine` | Aceptada |
 | [0008](0008-modo-escritorio-en-el-tema.md) | El aspecto de escritorio como un modo del tema | Aceptada |
 | [0009](0009-appkit-por-jna.md) | Lo que Java no da en macOS, con AppKit por JNA | Aceptada |
+| [0010](0010-proveedores-de-ovpn.md) | Proveedores de `.ovpn`, con Proton VPN como primero | Aceptada |
 
 ## Formato
 
