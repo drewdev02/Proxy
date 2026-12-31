@@ -2,6 +2,8 @@ package org.uci.proxy.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +22,9 @@ import org.uci.proxy.core.model.RouteExit
 import org.uci.proxy.core.model.RoutingRules
 import org.uci.proxy.core.port.LocalNetworkPermission
 import org.uci.proxy.core.port.Logger
+import org.uci.proxy.core.port.OvpnFetch
+import org.uci.proxy.core.port.OvpnRoute
+import org.uci.proxy.core.port.OvpnServer
 import org.uci.proxy.core.port.ProfileRepository
 import org.uci.proxy.core.port.SettingsRepository
 import org.uci.proxy.core.profile.ProfileDraft
@@ -43,6 +48,8 @@ class ProfileEditorViewModel(
     private val catalog: CountryEngineCatalog = CountryEngineCatalog.OpenVpnOnly,
     /** Los ajustes con los que se busca: cómo pedirle al proxy las IP públicas. */
     private val settings: SettingsRepository? = null,
+    /** De dónde se puede obtener un `.ovpn`; null: solo a mano. */
+    private val ovpnImporter: OvpnImporter? = null,
 ) : ViewModel() {
     private val state = MutableStateFlow(ProfileEditorUiState())
     val uiState: StateFlow<ProfileEditorUiState> = state.asStateFlow()
@@ -54,6 +61,9 @@ class ProfileEditorViewModel(
 
     private data class Started(val profileId: String?)
 
+    /** Lo que se está pidiendo a un proveedor de `.ovpn`. */
+    private var ovpnJob: Job? = null
+
     /**
      * Prepara el formulario: vacío si [profileId] es null, o con los datos del perfil a editar.
      *
@@ -63,6 +73,8 @@ class ProfileEditorViewModel(
     fun start(profileId: String?) {
         if (started == Started(profileId)) return
         started = Started(profileId)
+        ovpnJob?.cancel()
+        ovpnImporter?.forget()
         val existing = profileId?.let { id -> repository.profiles.value.firstOrNull { it.id == id } }
         editingId = existing?.id
         val engines = catalog.available.ifEmpty { listOf(CountryEngineKind.OPENVPN) }
@@ -77,6 +89,7 @@ class ProfileEditorViewModel(
             ),
             engines = engines,
             uciQuota = existing?.uciQuota,
+            ovpnSources = ovpnImporter?.sources.orEmpty(),
         )
         if (existing != null) {
             viewModelScope.launch {
@@ -108,11 +121,13 @@ class ProfileEditorViewModel(
     }
 
     fun setCountryExitEnabled(enabled: Boolean) {
+        cancelOvpnImport()
         edit { it.copy(vpn = it.vpn.copy(enabled = enabled), routing = it.routing.withNewRuleExitFor(enabled), errors = it.errors - VPN_FIELDS) }
     }
 
     fun selectEngine(engine: CountryEngineKind) {
         if (engine !in state.value.engines) return
+        cancelOvpnImport()
         edit { it.copy(vpn = it.vpn.copy(engine = engine), errors = it.errors - VPN_FIELDS) }
     }
 
@@ -139,13 +154,7 @@ class ProfileEditorViewModel(
         val current = state.value
         if (current.vpn.tailscale.search == ExitNodeSearch.Running) return
         val tailscale = current.vpn.tailscale
-        val errors = tailscale.errors()
-        val validation = validator.validate(editingId ?: TEST_PROFILE_ID, current.draft)
-        if (validation is ProfileValidation.Invalid || errors.isNotEmpty()) {
-            state.update { it.copy(errors = (validation as? ProfileValidation.Invalid)?.errors.orEmpty() + errors) }
-            return
-        }
-        val profile = (validation as ProfileValidation.Valid).profile
+        val profile = formProxy(current, tailscale.errors()) ?: return
         updateTailscale(null) { it.copy(search = ExitNodeSearch.Running) }
         viewModelScope.launch {
             val outcome = if (!localNetworkPermission.request()) {
@@ -155,7 +164,7 @@ class ProfileEditorViewModel(
                     catalog.listTailscaleExitNodes(
                         proxy = profile,
                         proxyPassword = current.password,
-                        settings = settings?.settings?.value ?: AppSettings(),
+                        settings = currentSettings(),
                         exit = tailscale.toExit(),
                         secrets = CountryExitSecrets.Tailscale(tailscale.authKey.trim()),
                     )
@@ -171,10 +180,95 @@ class ProfileEditorViewModel(
         }
     }
 
+    /**
+     * El proxy del formulario, sin guardarlo, para salir por él. Si le faltan datos o hay [otherErrors], marca los errores
+     * y devuelve null.
+     */
+    private fun formProxy(current: ProfileEditorUiState, otherErrors: Set<ProfileField> = emptySet()): ProxyProfile? {
+        val validation = validator.validate(editingId ?: TEST_PROFILE_ID, current.draft)
+        if (validation is ProfileValidation.Valid && otherErrors.isEmpty()) return validation.profile
+        state.update { it.copy(errors = (validation as? ProfileValidation.Invalid)?.errors.orEmpty() + otherErrors) }
+        return null
+    }
+
+    private fun currentSettings(): AppSettings = settings?.settings?.value ?: AppSettings()
+
     /** La persona eligió un archivo `.ovpn`: se comprueba enseguida, para avisar antes de guardar y no al conectar. */
     fun loadOvpnFile(fileName: String, text: String) {
-        val vpn = state.value.vpn.withOvpnFile(fileName, text)
-        edit { it.copy(vpn = vpn, routing = it.routing.withNewRuleExitFor(vpn.enabled), errors = it.errors - ProfileField.VPN_FILE) }
+        cancelOvpnImport()
+        setOvpn { it.withOvpnFile(fileName, text) }
+    }
+
+    private fun setOvpn(change: (VpnDraft) -> VpnDraft) = edit {
+        val vpn = change(it.vpn)
+        it.copy(vpn = vpn, routing = it.routing.withNewRuleExitFor(vpn.enabled), errors = it.errors - ProfileField.VPN_FILE)
+    }
+
+    /** Pide los servidores de [source] a través del proxy del formulario (sin guardarlo) y los ofrece para elegir. */
+    fun openOvpnSource(source: OvpnSource) {
+        val current = state.value
+        val importer = ovpnImporter ?: return
+        if (current.isBusy || current.ovpnImport is OvpnImport.Loading || source.pageUrl != null) return
+        requestOvpn(current, OvpnImport.Loading(source), denied = { OvpnImport.Failed(source, it) }) { route ->
+            when (val listing = importer.list(source, route)) {
+                is OvpnListing.Ready -> OvpnImport.Choosing(source, listing.servers)
+                is OvpnListing.Failed -> OvpnImport.Failed(source, listing.failure)
+                OvpnListing.Cancelled -> OvpnImport.Idle
+            }
+        }
+    }
+
+    /** Baja el archivo de [server] y lo pone en el formulario con sus credenciales, en lugar de las que hubiera. */
+    fun downloadOvpn(server: OvpnServer) {
+        val current = state.value
+        val importer = ovpnImporter ?: return
+        val choosing = current.ovpnImport as? OvpnImport.Choosing ?: return
+        if (choosing.downloading != null) return
+        requestOvpn(current, choosing.copy(downloading = server, failure = null), denied = { choosing.copy(failure = it) }) { route ->
+            when (val download = importer.download(choosing.source, server, route)) {
+                is OvpnDownload.Ready -> {
+                    setOvpn { it.withProviderFile(download.file, download.credentials) }
+                    state.update { it.copy(errors = it.errors - ProfileField.VPN_USERNAME) }
+                    OvpnImport.Idle
+                }
+                is OvpnDownload.Failed -> {
+                    val failure = OvpnImportFailure.Fetch(download.failure)
+                    if (download.failure is OvpnFetch.InvalidSession) OvpnImport.Failed(choosing.source, failure) else choosing.copy(failure = failure)
+                }
+            }
+        }
+    }
+
+    /**
+     * Muestra [running] mientras [request] pide algo a un proveedor, y después lo que devuelva. Si se cancela, [request] no
+     * vuelve y no cambia nada.
+     */
+    private fun requestOvpn(
+        current: ProfileEditorUiState,
+        running: OvpnImport,
+        denied: (OvpnImportFailure) -> OvpnImport,
+        request: suspend (OvpnRoute) -> OvpnImport,
+    ) {
+        val proxy = formProxy(current)
+        if (proxy == null) {
+            // Los errores están en el formulario, detrás de la lista.
+            cancelOvpnImport()
+            return
+        }
+        val route = OvpnRoute.Profile(proxy, current.password, currentSettings())
+        state.update { it.copy(ovpnImport = running) }
+        ovpnJob = viewModelScope.launch {
+            val granted = localNetworkPermission.request()
+            ensureActive()
+            val outcome = if (granted) request(route) else denied(OvpnImportFailure.LocalNetworkDenied)
+            state.update { it.copy(ovpnImport = outcome) }
+        }
+    }
+
+    /** Deja lo que se esté pidiendo a un proveedor y cierra la lista de servidores, que se conserva para otra vez. */
+    fun cancelOvpnImport() {
+        ovpnJob?.cancel()
+        state.update { it.copy(ovpnImport = OvpnImport.Idle) }
     }
 
     fun updateVpnUsername(username: String) {

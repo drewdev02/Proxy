@@ -2,6 +2,7 @@ package org.uci.proxy.profile
 
 import org.uci.proxy.core.model.CountryEngineKind
 import org.uci.proxy.core.model.RouteExit
+import org.uci.proxy.core.port.OvpnServer
 
 /*
  * Lo que las secciones del editor pueden pedir, como contratos de la interfaz (nombres «on…», como recomienda Google
@@ -65,6 +66,15 @@ interface CountryExitActions {
 
     fun searchExitNodes()
 
+    /** Pide los servidores de [source], con inicio de sesión si hace falta. */
+    fun openOvpnSource(source: OvpnSource)
+
+    /** Baja el archivo de [server] y lo pone en el formulario. */
+    fun onOvpnServerChosen(server: OvpnServer)
+
+    /** Deja lo que se esté haciendo con el proveedor y cierra la lista de servidores. */
+    fun cancelOvpnImport()
+
     /** Para vistas previas. */
     object None : CountryExitActions {
         override fun onVpnEnabledChange(enabled: Boolean) = Unit
@@ -76,5 +86,8 @@ interface CountryExitActions {
         override fun onTailscaleExitNodeChange(node: String) = Unit
         override fun onTailscaleHostnameChange(hostname: String) = Unit
         override fun searchExitNodes() = Unit
+        override fun openOvpnSource(source: OvpnSource) = Unit
+        override fun onOvpnServerChosen(server: OvpnServer) = Unit
+        override fun cancelOvpnImport() = Unit
     }
 }

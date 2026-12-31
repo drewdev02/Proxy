@@ -21,6 +21,9 @@ da el archivo sin sesión, pero el listado de servidores y las credenciales de O
   mensajes de error no citan la respuesta y no se sigue ninguna redirección.
 - **La ruta va en cada petición:** `Direct` o por el proxy de un perfil. Para lo segundo se reutiliza `LocalConnectProxy`,
   que ya sabía salir con NTLM para Tailscale; `LocalProxyGateway` lo abre solo mientras dura la petición.
+- **El editor lo pide con `OvpnImporter`**, uno por formulario: inicia sesión, lee credenciales y servidores y cierra
+  siempre la sesión, también al fallar o cancelar. El listado y las credenciales quedan en memoria mientras el editor siga
+  abierto; el archivo se baja después sin sesión, así que el usuario va sin el sufijo que Proton añade por servidor.
 
 ## Descartado
 

@@ -71,6 +71,23 @@
     <string name="profile_ovpn_empty">No .ovpn file chosen</string>
     <string name="profile_ovpn_choose">Choose .ovpn</string>
     <string name="profile_ovpn_change">Change</string>
+    <string name="profile_ovpn_source_get">Get from %1$s</string>
+    <string name="profile_ovpn_source_web">Open the %1$s website</string>
+    <string name="profile_ovpn_source_web_failed">Could not open the page: %1$s</string>
+    <string name="profile_ovpn_source_loading">Connecting to %1$s…</string>
+    <string name="profile_ovpn_country_title">Choose a country</string>
+    <string name="profile_ovpn_country_search">Search country</string>
+    <string name="profile_ovpn_country_none">No matching country</string>
+    <plurals name="profile_ovpn_country_servers">
+        <item quantity="one">%1$d server</item>
+        <item quantity="other">%1$d servers</item>
+    </plurals>
+    <string name="profile_ovpn_server_search">Search server or city</string>
+    <string name="profile_ovpn_server_none">No matching server</string>
+    <string name="profile_ovpn_server_load">%1$d% load</string>
+    <string name="profile_ovpn_server_downloading">Downloading the file…</string>
+    <string name="profile_ovpn_server_back">Back to countries</string>
+    <string name="app_text_language">en</string>
     <string name="profile_vpn_username_label">VPN username</string>
     <string name="profile_vpn_username_error">Enter the VPN username.</string>
     <string name="profile_vpn_password_label">VPN password</string>

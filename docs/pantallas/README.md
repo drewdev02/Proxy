@@ -84,6 +84,12 @@ Cómo se ve la app de escritorio, con su barra lateral y sus controles: [Escrito
 |---|---|---|---|
 | ![](../../shared/test@jvm/snapshots/macos/profile-editor/phone-new-with-errors.png) | ![](../../shared/test@jvm/snapshots/macos/profile-editor/phone-openvpn-rules.png) | ![](../../shared/test@jvm/snapshots/macos/profile-editor/phone-rules-without-country.png) | ![](../../shared/test@jvm/snapshots/macos/profile-editor/phone-tailscale-nodes.png) |
 
+Obtener el `.ovpn` de un proveedor:
+
+| Los proveedores | El proxy no deja llegar | Elegir país | Descargando de un servidor |
+|---|---|---|---|
+| ![](../../shared/test@jvm/snapshots/macos/profile-editor/phone-providers.png) | ![](../../shared/test@jvm/snapshots/macos/profile-editor/phone-providers-failed.png) | ![](../../shared/test@jvm/snapshots/macos/profile-editor/phone-ovpn-countries.png) | ![](../../shared/test@jvm/snapshots/macos/profile-editor/phone-ovpn-servers-downloading.png) |
+
 ## Registro
 
 | En vivo | En pausa, solo avisos y errores | Vacío |
