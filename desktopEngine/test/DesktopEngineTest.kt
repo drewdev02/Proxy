@@ -660,6 +660,25 @@ class DesktopTunnelIntegrationTest {
     }
 
     @Test
+    fun `connecting as soon as the end is published is not ignored`() = runBlocking<Unit> {
+        repository.save(profile, "secreta")
+        controller.connect(profile.id)
+        awaitState { it is TunnelState.Connected }
+        // Unconfined: conecta en el mismo hilo que publica «Desconectado», cuando esa sesión aún no ha terminado.
+        val again = launch(Dispatchers.Unconfined) {
+            controller.state.first { it == TunnelState.Disconnected }
+            controller.connect(profile.id)
+        }
+
+        controller.disconnect()
+        again.join()
+
+        awaitState { it is TunnelState.Connected }
+        controller.disconnect()
+        awaitState { it == TunnelState.Disconnected }
+    }
+
+    @Test
     fun `after a session ends a new one can be started`() = runBlocking<Unit> {
         repository.save(profile, "secreta")
         controller.connect(profile.id)

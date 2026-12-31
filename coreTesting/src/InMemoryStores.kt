@@ -60,11 +60,16 @@ class InMemorySecretStore : SecretStore {
     }
 }
 
+/** Guarda lo que se registra. Se puede usar desde varios hilos a la vez. */
 class RecordingLogger : Logger {
-    val entries = mutableListOf<Pair<LogLevel, String>>()
+    private val lock = SynchronizedObject()
+    private val recorded = mutableListOf<Pair<LogLevel, String>>()
+
+    /** Lo registrado hasta ahora. */
+    val entries: List<Pair<LogLevel, String>> get() = synchronized(lock) { recorded.toList() }
 
     override fun log(level: LogLevel, tag: String, message: String) {
-        entries += level to message
+        synchronized(lock) { recorded += level to message }
     }
 }
 
