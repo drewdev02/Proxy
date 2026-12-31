@@ -47,8 +47,14 @@ class TunnelFailureCodeTest {
         assertEquals(protocol.map { "PX-PROTO-$it" }, ProtocolIssue.entries.map { TunnelFailure.ProxyProtocolMismatch(it).code })
 
         val handshake = listOf(
-            "TIMEOUT", "CLOSED", "SERVER_CERTIFICATE", "TLS_FAILED", "UNSUPPORTED_CIPHER", "UNSUPPORTED_SERVER",
-            "SESSION_ENDED", "UNAVAILABLE",
+            "TIMEOUT",
+            "CLOSED",
+            "SERVER_CERTIFICATE",
+            "TLS_FAILED",
+            "UNSUPPORTED_CIPHER",
+            "UNSUPPORTED_SERVER",
+            "SESSION_ENDED",
+            "UNAVAILABLE",
         )
         assertEquals(handshake.map { "VPN-HANDSHAKE-$it" }, VpnHandshakeIssue.entries.map { TunnelFailure.VpnHandshakeFailed(it).code })
     }

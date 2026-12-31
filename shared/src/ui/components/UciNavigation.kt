@@ -167,7 +167,6 @@ private fun <K> NavIcon(item: UciNavItem<K>, modifier: Modifier = Modifier) {
 /** Ancho a partir del cual se usa la barra lateral en lugar de la inferior. */
 internal val WideLayoutBreakpoint = 600.dp
 
-
 /**
  * Estructura de las pantallas principales: barra inferior en móvil y barra lateral cuando la ventana es ancha
  * (tableta, escritorio). [content] recibe si se está en modo ancho, para ajustar márgenes.

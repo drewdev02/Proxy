@@ -53,7 +53,12 @@ class ProfileEditorTailscaleTest : MainDispatcherTest() {
 
     private fun newViewModel(catalog: CountryEngineCatalog = this.catalog, repository: FakeProfileRepository = this.repository, id: String? = null) =
         ProfileEditorViewModel(
-            repository, ProfileValidator(), idGenerator = { "nuevo" }, FakeProxyTester(), FakeLocalNetworkPermission(), RecordingLogger(),
+            repository,
+            ProfileValidator(),
+            idGenerator = { "nuevo" },
+            FakeProxyTester(),
+            FakeLocalNetworkPermission(),
+            RecordingLogger(),
             catalog = catalog,
         ).also { it.start(id) }
 

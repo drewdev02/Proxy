@@ -240,5 +240,4 @@ class TunnelVpnTest {
         assertTrue(exitCalls.isEmpty())
         assertNull(platformTunnel.config, "no debe caer al modo directo en silencio")
     }
-
 }

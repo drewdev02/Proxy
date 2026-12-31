@@ -350,6 +350,9 @@ class TailscaleEngine(
         /** Cada cuánto mira el arranque si el proxy rechazó las credenciales. */
         const val AUTH_WATCH_POLL_MS = 200L
 
-        val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+        val json = Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+        }
     }
 }

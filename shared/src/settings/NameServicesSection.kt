@@ -219,14 +219,20 @@ internal fun AddServiceSheet(
     UciBottomSheet(stringResource(Res.string.settings_add_service), onDismiss = onDismiss) {
         UciTextField(
             value = name,
-            onValueChange = { name = it; errors = errors - ServiceError.NAME_EMPTY },
+            onValueChange = {
+                name = it
+                errors = errors - ServiceError.NAME_EMPTY
+            },
             label = stringResource(Res.string.settings_add_name_label),
             placeholder = stringResource(Res.string.settings_add_name_placeholder),
             error = ServiceError.NAME_EMPTY.takeIf { it in errors }?.let { stringResource(it.message) },
         )
         UciTextField(
             value = template,
-            onValueChange = { template = it; errors = errors - TEMPLATE_ERRORS },
+            onValueChange = {
+                template = it
+                errors = errors - TEMPLATE_ERRORS
+            },
             label = stringResource(Res.string.settings_add_template_label),
             placeholder = "{ip-}.mi-dominio.com",
             mono = true,
@@ -251,7 +257,10 @@ internal fun AddServiceSheet(
 }
 
 private val TEMPLATE_ERRORS = setOf(
-    ServiceError.NO_PLACEHOLDER, ServiceError.INVALID_HOST, ServiceError.LOCAL_DOMAIN, ServiceError.DUPLICATE,
+    ServiceError.NO_PLACEHOLDER,
+    ServiceError.INVALID_HOST,
+    ServiceError.LOCAL_DOMAIN,
+    ServiceError.DUPLICATE,
 )
 
 /** Por qué no vale el servicio, para mostrarlo bajo el campo que lo causa. */

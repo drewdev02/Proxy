@@ -223,7 +223,14 @@ class SettingsViewModelTest : MainDispatcherTest() {
         val other = uci.copy(id = "b2", name = "Casa", host = "10.0.0.9")
         val two = FakeProfileRepository(listOf(uci, other))
         val model = SettingsViewModel(
-            StoredSettingsRepository(store), two, tunnel, statusRepository, tester, IpNameServiceValidator(), { "x" }, localNetwork,
+            StoredSettingsRepository(store),
+            two,
+            tunnel,
+            statusRepository,
+            tester,
+            IpNameServiceValidator(),
+            { "x" },
+            localNetwork,
         )
         tunnel.connect("b2")
 
@@ -256,7 +263,14 @@ class SettingsViewModelTest : MainDispatcherTest() {
     @Test
     fun `without any profile there is nothing to test with`() {
         val model = SettingsViewModel(
-            StoredSettingsRepository(store), FakeProfileRepository(), tunnel, statusRepository, tester, IpNameServiceValidator(), { "x" }, localNetwork,
+            StoredSettingsRepository(store),
+            FakeProfileRepository(),
+            tunnel,
+            statusRepository,
+            tester,
+            IpNameServiceValidator(),
+            { "x" },
+            localNetwork,
         ).also { it.uiState.keepSubscribed() }
 
         model.testService("sslip")

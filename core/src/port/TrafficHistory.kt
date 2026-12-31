@@ -1,9 +1,9 @@
 package org.uci.proxy.core.port
 
+import kotlinx.coroutines.flow.Flow
 import org.uci.proxy.core.model.DailyTraffic
 import org.uci.proxy.core.model.NamedTraffic
 import org.uci.proxy.core.model.TrafficUsage
-import kotlinx.coroutines.flow.Flow
 
 /** El consumo guardado en disco, sumado por día, salida, destino y app. */
 interface TrafficHistory {

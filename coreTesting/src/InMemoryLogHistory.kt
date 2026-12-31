@@ -13,11 +13,17 @@ class InMemoryLogHistory : LogHistory {
     /** Copia de lo guardado, del más antiguo al más reciente. */
     suspend fun all(): List<LogEntry> = lock.withLock { stored.toList() }
 
-    override suspend fun append(entries: List<LogEntry>) = lock.withLock { stored += entries; Unit }
+    override suspend fun append(entries: List<LogEntry>) = lock.withLock {
+        stored += entries
+        Unit
+    }
 
     override suspend fun latest(limit: Int): List<LogEntry> = lock.withLock { stored.takeLast(limit) }
 
-    override suspend fun deleteBefore(epochMillis: Long) = lock.withLock { stored.removeAll { it.epochMillis < epochMillis }; Unit }
+    override suspend fun deleteBefore(epochMillis: Long) = lock.withLock {
+        stored.removeAll { it.epochMillis < epochMillis }
+        Unit
+    }
 
     override suspend fun trimTo(maxEntries: Int) = lock.withLock {
         if (stored.size > maxEntries) stored.subList(0, stored.size - maxEntries).clear()

@@ -108,14 +108,20 @@ internal object Xml {
             }
             if (open > i) stack.last().appendText(decode(xml.substring(i, open)))
             when {
-                xml.startsWith("<!--", open) -> i = xml.indexOf("-->", open).let { require(it >= 0) { "comentario sin cerrar" }; it + 3 }
+                xml.startsWith("<!--", open) -> i = xml.indexOf("-->", open).let {
+                    require(it >= 0) { "comentario sin cerrar" }
+                    it + 3
+                }
                 xml.startsWith("<![CDATA[", open) -> {
                     val end = xml.indexOf("]]>", open)
                     require(end >= 0) { "CDATA sin cerrar" }
                     stack.last().appendText(xml.substring(open + 9, end))
                     i = end + 3
                 }
-                xml.startsWith("<?", open) || xml.startsWith("<!", open) -> i = xml.indexOf('>', open).let { require(it >= 0) { "declaración sin cerrar" }; it + 1 }
+                xml.startsWith("<?", open) || xml.startsWith("<!", open) -> i = xml.indexOf('>', open).let {
+                    require(it >= 0) { "declaración sin cerrar" }
+                    it + 1
+                }
                 xml.startsWith("</", open) -> {
                     val end = xml.indexOf('>', open)
                     require(end >= 0) { "etiqueta sin cerrar" }

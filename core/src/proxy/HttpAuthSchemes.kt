@@ -1,9 +1,9 @@
 package org.uci.proxy.core.proxy
 
-import org.uci.proxy.core.model.ProtocolIssue
 import org.uci.proxy.core.auth.NtlmFormatException
 import org.uci.proxy.core.auth.NtlmMessages
 import org.uci.proxy.core.auth.NtlmUser
+import org.uci.proxy.core.model.ProtocolIssue
 import org.uci.proxy.core.port.RandomBytes
 import kotlin.io.encoding.Base64
 import kotlin.time.Clock

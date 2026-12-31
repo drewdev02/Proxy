@@ -32,7 +32,12 @@ class ProfileEditorVpnTest : MainDispatcherTest() {
     private val udpOvpn = goodOvpn.replace("proto tcp", "proto udp")
 
     private fun newViewModel() = ProfileEditorViewModel(
-        repository, ProfileValidator(), idGenerator = { "nuevo" }, FakeProxyTester(), FakeLocalNetworkPermission(), RecordingLogger(),
+        repository,
+        ProfileValidator(),
+        idGenerator = { "nuevo" },
+        FakeProxyTester(),
+        FakeLocalNetworkPermission(),
+        RecordingLogger(),
     ).also { it.start(null) }
 
     private fun ProfileEditorViewModel.fillValidProfile() = updateDraft(validDraft)
@@ -145,7 +150,12 @@ class ProfileEditorVpnTest : MainDispatcherTest() {
         val stored = ProxyProfile("a1", "UCI", "proxy.uci.cu", 3128, ProxyProtocol.HTTP, "andrey", CountryExit.OpenVpn("pais.ovpn", "vpnuser"))
         val withVpn = FakeProfileRepository(listOf(stored)).apply { vpnSecrets["a1"] = CountryExitSecrets.OpenVpn(goodOvpn, "vpnpass") }
         val viewModel = ProfileEditorViewModel(
-            withVpn, ProfileValidator(), { "nuevo" }, FakeProxyTester(), FakeLocalNetworkPermission(), RecordingLogger(),
+            withVpn,
+            ProfileValidator(),
+            { "nuevo" },
+            FakeProxyTester(),
+            FakeLocalNetworkPermission(),
+            RecordingLogger(),
         )
 
         viewModel.start("a1")

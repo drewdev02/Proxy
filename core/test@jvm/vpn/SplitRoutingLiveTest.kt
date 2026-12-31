@@ -90,7 +90,12 @@ class SplitRoutingLiveTest {
             engines = CountryEngines(listOf(OpenVpnEngine(client, ProxyDialer(connectors, logger), randomBytes, logger))),
         )
         val profile = ProxyProfile(
-            "p1", "Pruebas", proxyHost, proxyPort.toInt(), ProxyProtocol.HTTP, System.getenv("SPLIT_PROXY_USER").orEmpty(),
+            "p1",
+            "Pruebas",
+            proxyHost,
+            proxyPort.toInt(),
+            ProxyProtocol.HTTP,
+            System.getenv("SPLIT_PROXY_USER").orEmpty(),
             CountryExit.OpenVpn("pais.ovpn", auth[0]),
             RoutingRules(enabled = true, rules = listOf(RouteRule(RuleKind.DOMAIN, "ifconfig.me", RouteExit.VPN))),
         )
@@ -121,7 +126,8 @@ class SplitRoutingLiveTest {
                     seen = snapshot.size
                     delay(100)
                 }
-                @Suppress("UNREACHABLE_CODE") error("")
+                @Suppress("UNREACHABLE_CODE")
+                error("")
             }
 
             fun dnsQuery(name: String, id: Int): ByteArray {

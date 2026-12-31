@@ -57,7 +57,13 @@ data class RoutingSummary(
 
 fun ProxyProfile.routingSummary(): RoutingSummary = RoutingSummary(
     enabled = routing.enabled,
-    defaultExit = if (routing.enabled) routing.defaultExit else if (countryExit != null) RouteExit.VPN else RouteExit.PROXY,
+    defaultExit = if (routing.enabled) {
+        routing.defaultExit
+    } else if (countryExit != null) {
+        RouteExit.VPN
+    } else {
+        RouteExit.PROXY
+    },
     hasVpn = countryExit != null,
     rules = if (!routing.enabled) {
         emptyMap()

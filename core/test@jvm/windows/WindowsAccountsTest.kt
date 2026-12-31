@@ -1,8 +1,7 @@
 package org.uci.proxy.core.windows
 
-import org.uci.proxy.core.platform.windows.WindowsAccounts
-
 import com.sun.jna.platform.win32.Advapi32Util
+import org.uci.proxy.core.platform.windows.WindowsAccounts
 import java.nio.file.FileSystems
 import java.nio.file.attribute.GroupPrincipal
 import java.nio.file.attribute.UserPrincipal

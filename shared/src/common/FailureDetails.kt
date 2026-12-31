@@ -34,6 +34,7 @@ import org.uci.proxy.ui.icons.UciIcons
 @Composable
 internal fun FailureDetails(code: String, detail: String? = null, modifier: Modifier = Modifier) {
     var open by rememberSaveable(code) { mutableStateOf(false) }
+
     // LocalClipboard (con ClipEntry) no tiene un constructor común a todas las plataformas; el gestor clásico sí.
     @Suppress("DEPRECATION")
     val clipboard = LocalClipboardManager.current

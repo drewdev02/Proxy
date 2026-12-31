@@ -3,12 +3,12 @@ package org.uci.proxy.core
 import io.ktor.network.selector.SelectorManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import org.uci.proxy.core.common.AppDispatchers
 import org.uci.proxy.core.dns.DnsResponder
 import org.uci.proxy.core.dns.buildDnsQuery
 import org.uci.proxy.core.dns.dnsAnswerAddresses
 import org.uci.proxy.core.net.KtorDnsTransport
 import org.uci.proxy.core.packet.parseIpv4
-import org.uci.proxy.core.common.AppDispatchers
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress

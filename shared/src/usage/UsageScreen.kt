@@ -196,7 +196,13 @@ private fun DailyCard(state: UsageUiState) {
             bars = state.days.mapIndexed { index, day ->
                 UciBar(
                     // Con 30 días no caben todas las etiquetas: una por semana, contando hacia atrás desde hoy.
-                    label = if (!many) stringResource(weekdayOf(day.day)) else if ((state.days.lastIndex - index) % 7 == 0) dayOfMonth(day.day) else "",
+                    label = if (!many) {
+                        stringResource(weekdayOf(day.day))
+                    } else if ((state.days.lastIndex - index) % 7 == 0) {
+                        dayOfMonth(day.day)
+                    } else {
+                        ""
+                    },
                     segments = listOf(UciBarSegment(day.proxy.toFloat(), proxyColor), UciBarSegment(day.country.toFloat(), countryColor)),
                     highlighted = day.day == state.today,
                 )

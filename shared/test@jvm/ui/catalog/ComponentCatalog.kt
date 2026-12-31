@@ -30,9 +30,12 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
-import org.uci.proxy.resources.Res
 import org.uci.proxy.resources.*
+import org.uci.proxy.resources.Res
 import org.uci.proxy.theme.ProxyUciTheme
+import org.uci.proxy.ui.components.UciBar
+import org.uci.proxy.ui.components.UciBarChart
+import org.uci.proxy.ui.components.UciBarSegment
 import org.uci.proxy.ui.components.UciBottomNavBar
 import org.uci.proxy.ui.components.UciBottomSheet
 import org.uci.proxy.ui.components.UciButton
@@ -47,17 +50,14 @@ import org.uci.proxy.ui.components.UciIconBox
 import org.uci.proxy.ui.components.UciIconButton
 import org.uci.proxy.ui.components.UciInlineAlert
 import org.uci.proxy.ui.components.UciMetricTile
-import org.uci.proxy.ui.components.UciQuotaRing
-import org.uci.proxy.ui.components.UciProportionBar
-import org.uci.proxy.ui.components.UciBarSegment
-import org.uci.proxy.ui.components.UciBar
-import org.uci.proxy.ui.components.UciBarChart
 import org.uci.proxy.ui.components.UciNavItem
 import org.uci.proxy.ui.components.UciNavigationRail
 import org.uci.proxy.ui.components.UciPasswordField
 import org.uci.proxy.ui.components.UciPowerButton
 import org.uci.proxy.ui.components.UciPowerState
 import org.uci.proxy.ui.components.UciProfileRow
+import org.uci.proxy.ui.components.UciProportionBar
+import org.uci.proxy.ui.components.UciQuotaRing
 import org.uci.proxy.ui.components.UciReorderableList
 import org.uci.proxy.ui.components.UciSearchField
 import org.uci.proxy.ui.components.UciSectionCard
@@ -117,17 +117,22 @@ private fun FoundationsSection() {
     Sub(Res.string.catalog_surfaces)
     Swatches(
         listOf(
-            s(Res.string.catalog_swatch_background) to c.canvas, s(Res.string.catalog_swatch_card) to c.card,
-            s(Res.string.catalog_swatch_border) to c.cardBorder, s(Res.string.catalog_swatch_control) to c.control,
+            s(Res.string.catalog_swatch_background) to c.canvas,
+            s(Res.string.catalog_swatch_card) to c.card,
+            s(Res.string.catalog_swatch_border) to c.cardBorder,
+            s(Res.string.catalog_swatch_control) to c.control,
             s(Res.string.catalog_swatch_control_border) to c.controlBorder,
         ),
     )
     Sub(Res.string.catalog_meaning)
     Swatches(
         listOf(
-            s(Res.string.catalog_swatch_active) to c.active, s(Res.string.catalog_connected) to c.connected,
-            s(Res.string.catalog_other_country) to c.routing, s(Res.string.catalog_swatch_idle) to c.idle,
-            s(Res.string.catalog_swatch_warning) to c.warning, s(Res.string.catalog_error) to c.danger,
+            s(Res.string.catalog_swatch_active) to c.active,
+            s(Res.string.catalog_connected) to c.connected,
+            s(Res.string.catalog_other_country) to c.routing,
+            s(Res.string.catalog_swatch_idle) to c.idle,
+            s(Res.string.catalog_swatch_warning) to c.warning,
+            s(Res.string.catalog_error) to c.danger,
             s(Res.string.catalog_swatch_primary) to scheme.primary,
         ),
     )
@@ -303,8 +308,11 @@ private fun FormsSection() {
     Sub(Res.string.catalog_switches_checkboxes)
     UciCard(Modifier.fillMaxWidth()) {
         UciSwitchRow(
-            s(Res.string.catalog_answer_network_checks), s1, { s1 = it },
-            subtitle = s(Res.string.catalog_answer_network_checks_hint), icon = UciIcons.CheckCircle,
+            s(Res.string.catalog_answer_network_checks),
+            s1,
+            { s1 = it },
+            subtitle = s(Res.string.catalog_answer_network_checks_hint),
+            icon = UciIcons.CheckCircle,
         )
         UciDivider()
         UciSwitchRow(s(Res.string.catalog_dns_leak_protection), s2, { s2 = it }, icon = UciIcons.Shield)
@@ -415,21 +423,38 @@ private fun DataSection() {
     Sub(Res.string.catalog_figures)
     Row(horizontalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.gutterSmall)) {
         UciMetricTile(
-            s(Res.string.catalog_download), "4.8", Modifier.weight(1f), unit = "MB/s", icon = UciIcons.ArrowDown, accent = UciTone.Active,
+            s(Res.string.catalog_download),
+            "4.8",
+            Modifier.weight(1f),
+            unit = "MB/s",
+            icon = UciIcons.ArrowDown,
+            accent = UciTone.Active,
             chart = { UciSparkline(listOf(1f, 3f, 2f, 5f, 4f, 6f, 4.8f)) },
         )
         UciMetricTile(
-            s(Res.string.catalog_upload), "820", Modifier.weight(1f), unit = "KB/s", icon = UciIcons.ArrowUp, accent = UciTone.Success,
+            s(Res.string.catalog_upload),
+            "820",
+            Modifier.weight(1f),
+            unit = "KB/s",
+            icon = UciIcons.ArrowUp,
+            accent = UciTone.Success,
             chart = { UciSparkline(listOf(2f, 2f, 3f, 2.5f, 4f, 3f, 3.5f), color = ProxyUciTheme.colors.connected) },
         )
     }
     Row(horizontalArrangement = Arrangement.spacedBy(ProxyUciTheme.spacing.gutterSmall)) {
         UciMetricTile(
-            s(Res.string.catalog_connections), "34", Modifier.weight(1f), icon = UciIcons.Hub,
+            s(Res.string.catalog_connections),
+            "34",
+            Modifier.weight(1f),
+            icon = UciIcons.Hub,
             caption = s(Res.string.catalog_connections_caption),
         )
         UciMetricTile(
-            s(Res.string.catalog_session), "02:45", Modifier.weight(1f), unit = "h", icon = UciIcons.Schedule,
+            s(Res.string.catalog_session),
+            "02:45",
+            Modifier.weight(1f),
+            unit = "h",
+            icon = UciIcons.Schedule,
             caption = s(Res.string.catalog_session_caption),
         )
     }

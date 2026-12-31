@@ -71,7 +71,7 @@ class MacNetwork(private val runner: CommandRunner) {
     }
 
     // Los dominios se intercalan en un guion de scutil: solo letras, dígitos, puntos y guiones.
-    private fun isSafeDomain(domain: String): Boolean = domain.all { it.isLetterOrDigit() && it.code < 128 || it in ".-" }
+    private fun isSafeDomain(domain: String): Boolean = domain.all { (it.isLetterOrDigit() && it.code < 128) || it in ".-" }
 
     private fun must(command: List<String>, input: String? = null) = runner.mustRun(command, input, ::MacNetworkException)
 

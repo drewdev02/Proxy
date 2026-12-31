@@ -24,11 +24,16 @@ import org.slf4j.LoggerFactory
 @Structure.FieldOrder("x", "y", "width", "height")
 open class NSRect : Structure() {
     @JvmField var x = 0.0
+
     @JvmField var y = 0.0
+
     @JvmField var width = 0.0
+
     @JvmField var height = 0.0
 
-    class ByValue : NSRect(), Structure.ByValue
+    class ByValue :
+        NSRect(),
+        Structure.ByValue
 }
 
 /** objc_msgSend para los métodos que devuelven un NSRect (en arm64 vuelve en registros, como cualquier estructura). */

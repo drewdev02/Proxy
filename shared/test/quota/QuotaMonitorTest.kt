@@ -58,7 +58,10 @@ class QuotaMonitorTest {
     private val keyValues = InMemoryKeyValueStore()
     private val settings = StoredSettingsRepository(InMemoryKeyValueStore())
     private val tunnel = FakeTunnel()
-    private val profiles = FakeProfileRepository(listOf(uci, home)).apply { passwords["p1"] = "clave1"; passwords["p2"] = "clave2" }
+    private val profiles = FakeProfileRepository(listOf(uci, home)).apply {
+        passwords["p1"] = "clave1"
+        passwords["p2"] = "clave2"
+    }
     private val active = StoredActiveProfileStore(InMemoryKeyValueStore())
 
     private fun TestScope.monitor(): QuotaMonitor {

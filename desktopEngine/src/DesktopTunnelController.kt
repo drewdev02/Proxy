@@ -76,7 +76,9 @@ class DesktopTunnelController(
     private val launchTimeout: Duration = 3.minutes,
     private val tokenTimeout: Duration = TOKEN_TIMEOUT,
     private val stopGrace: Duration = STOP_GRACE,
-) : TunnelControl, TunnelMonitor, Closeable {
+) : TunnelControl,
+    TunnelMonitor,
+    Closeable {
     override val isAvailable = true
 
     private val mutableState = MutableStateFlow<TunnelState>(TunnelState.Disconnected)

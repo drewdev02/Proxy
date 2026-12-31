@@ -27,7 +27,7 @@ class TranslationsTest {
 
     private fun check(resources: File) {
         val base = texts(File(resources, "values"))
-        assertTrue(base.isNotEmpty(), "No hay textos en ${resources}/values")
+        assertTrue(base.isNotEmpty(), "No hay textos en $resources/values")
         val languages = resources.listFiles { f -> f.isDirectory && f.name.startsWith("values-") }.orEmpty()
         assertTrue(languages.isNotEmpty(), "No hay ningún idioma además del español en $resources")
         val problems = mutableListOf<String>()

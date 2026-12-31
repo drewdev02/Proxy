@@ -1,14 +1,14 @@
 package org.uci.proxy.core.proxy
 
-import org.uci.proxy.core.packet.NON_PUBLIC_RANGES
-import org.uci.proxy.core.packet.parseIpv4
 import org.uci.proxy.core.model.AppSettings
 import org.uci.proxy.core.model.IpNameService
 import org.uci.proxy.core.model.NameOutcome
+import org.uci.proxy.core.packet.NON_PUBLIC_RANGES
+import org.uci.proxy.core.packet.parseIpv4
 import org.uci.proxy.core.port.NameServiceReporter
-import kotlin.time.TimeMark
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
 /** Una forma de pedirle al proxy un destino: con qué nombre, y de qué servicio salió (null si es el destino tal cual). */

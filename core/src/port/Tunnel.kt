@@ -15,7 +15,9 @@ fun interface PacketWriter {
 }
 
 /** La interfaz de red virtual por la que pasa el tráfico capturado. */
-interface TunDevice : PacketReader, PacketWriter {
+interface TunDevice :
+    PacketReader,
+    PacketWriter {
     /** Desbloquea cualquier lectura en curso y libera la interfaz. Se puede llamar más de una vez. */
     fun close()
 }

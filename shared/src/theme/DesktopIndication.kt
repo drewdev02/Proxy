@@ -39,7 +39,8 @@ internal class DesktopIndication(
         private val interactionSource: InteractionSource,
         private val shape: Shape,
         private val focusColor: Color,
-    ) : Modifier.Node(), DrawModifierNode {
+    ) : Modifier.Node(),
+        DrawModifierNode {
         private var hovers = 0
         private var presses = 0
         private var focuses = 0

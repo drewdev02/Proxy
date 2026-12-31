@@ -106,7 +106,7 @@ class MacKeychainSecretStore(private val service: String) : SecretStore {
 
     // Las claves y el servicio se intercalan en una orden: se limitan a caracteres que no necesitan escape.
     private fun requireSafe(text: String) {
-        require(text.isNotEmpty() && text.all { it.isLetterOrDigit() && it.code < 128 || it in "._-" }) {
+        require(text.isNotEmpty() && text.all { (it.isLetterOrDigit() && it.code < 128) || it in "._-" }) {
             "Identificador no válido para el llavero: '$text'"
         }
     }

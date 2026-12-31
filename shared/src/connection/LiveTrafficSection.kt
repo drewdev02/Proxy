@@ -12,8 +12,8 @@ import org.uci.proxy.common.decimalSeparator
 import org.uci.proxy.common.formatBytes
 import org.uci.proxy.common.formatRate
 import org.uci.proxy.core.traffic.LiveTraffic
-import org.uci.proxy.resources.Res
 import org.uci.proxy.resources.*
+import org.uci.proxy.resources.Res
 import org.uci.proxy.theme.ProxyUciTheme
 import org.uci.proxy.ui.components.UciButton
 import org.uci.proxy.ui.components.UciButtonVariant

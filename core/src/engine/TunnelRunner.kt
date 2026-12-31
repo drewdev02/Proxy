@@ -177,8 +177,12 @@ class TunnelRunner(
 
         val meter = TrafficMeter()
         val link = VpnLink(
-            plan.tunAddress, logger, onViaProxy = { host -> noteViaProxy(host) }, meter = meter,
-            fallbackToProxy = settings.vpnFallbackToProxy, timeSource = timeSource,
+            plan.tunAddress,
+            logger,
+            onViaProxy = { host -> noteViaProxy(host) },
+            meter = meter,
+            fallbackToProxy = settings.vpnFallbackToProxy,
+            timeSource = timeSource,
         )
         val split = rules?.let { SplitRouting(it, link) }
         val localDns = localDnsFor(localDnsConfig, settings, rules, reserved = listOf(plan.subnet))

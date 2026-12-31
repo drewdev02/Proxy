@@ -32,10 +32,9 @@ destination: default
 private const val REMOVE_RESOLVER = "scutil: remove State:/Network/Service/ProxyUCI/DNS"
 
 /**
- * Anota cada orden y responde con salidas enlatadas; [failOn] hace fallar la primera que lo contenga.
- * Las órdenes de scutil que llevan guion se anotan como "scutil: <guion en una línea>".
+ * Las órdenes de macOS, con lo que `scutil` recibe por su entrada en lugar de la orden:
+ * se anotan como "scutil: <guion en una línea>".
  */
-/** Las órdenes de macOS, con lo que `scutil` recibe por su entrada en lugar de la orden. */
 private fun fakeRunner() = ScriptedCommandRunner(
     responses = mapOf("get default" to CommandResult(0, ROUTE_GET_DEFAULT)),
     failure = CommandResult(1, "route: writing to routing socket: Operation not permitted"),

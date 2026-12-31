@@ -1,12 +1,12 @@
 package org.uci.proxy.core.log
 
-import org.uci.proxy.core.model.LogEntry
-import kotlin.concurrent.Volatile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import org.uci.proxy.core.model.LogEntry
 import org.uci.proxy.core.model.LogLevel
+import kotlin.concurrent.Volatile
 
 /**
  * Los últimos mensajes de registro, en memoria y para verlos en vivo. Al llenarse descarta los más antiguos.

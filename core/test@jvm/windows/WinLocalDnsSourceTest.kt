@@ -16,7 +16,10 @@ class WinLocalDnsSourceTest {
         val output = "server=10.0.0.3\r\nserver=10.0.0.4\r\nserver=fec0:0:0:ffff::1\r\ndomain=uci.cu\r\ndomain=UCI.CU\r\n\r\n"
         var command = emptyList<String>()
 
-        val config = WinLocalDnsSource({ cmd, _ -> command = cmd; CommandResult(0, output) }, Dispatchers.IO).read()
+        val config = WinLocalDnsSource({ cmd, _ ->
+            command = cmd
+            CommandResult(0, output)
+        }, Dispatchers.IO).read()
 
         assertEquals(LocalDnsConfig(listOf("10.0.0.3", "10.0.0.4"), listOf("uci.cu")), config)
         assertEquals("powershell.exe", command.first())

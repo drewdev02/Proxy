@@ -1,7 +1,7 @@
 package org.uci.proxy.quota
 
-import org.uci.proxy.core.port.QuotaFetch
 import kotlinx.coroutines.runBlocking
+import org.uci.proxy.core.port.QuotaFetch
 import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest

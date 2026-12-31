@@ -3,7 +3,6 @@ package org.uci.proxy.core.port
 import org.uci.proxy.core.model.LocalDnsConfig
 import org.uci.proxy.core.model.NetFailure
 
-
 /** Una conexión TCP abierta. Las implementaciones lanzan [TcpException] ante cualquier fallo de red. */
 interface TcpConnection {
     /** Lee hasta [maxBytes]. Devuelve null cuando el otro extremo cerró. */

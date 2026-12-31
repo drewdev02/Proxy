@@ -55,8 +55,8 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.uci.proxy.navigation.SidebarMode
 import org.uci.proxy.navigation.SidebarState
-import org.uci.proxy.resources.Res
 import org.uci.proxy.resources.*
+import org.uci.proxy.resources.Res
 import org.uci.proxy.theme.ProxyUciTheme
 import org.uci.proxy.ui.icons.UciIcons
 import kotlin.math.roundToInt
@@ -116,17 +116,19 @@ internal fun <K> DesktopNavigationScaffold(
                 // Mientras se arrastra, el borde sigue ahí aunque la barra llegue a cero: si desapareciera bajo el ratón,
                 // el arrastre se cortaría a medias y no se guardaría.
                 if (width > 0.dp || dragged != null) {
-                    if (width > 0.dp) SidebarColumn(
-                        items = items,
-                        selected = selected,
-                        onSelect = onSelect,
-                        compact = shown == SidebarMode.ICONS,
-                        topInset = topInset,
-                        toggle = if (nativeToggle) null else ({ SidebarToggle(sidebar, onSidebarChange) }),
-                        sidebar = sidebar,
-                        onSidebarChange = onSidebarChange,
-                        modifier = Modifier.width(width),
-                    )
+                    if (width > 0.dp) {
+                        SidebarColumn(
+                            items = items,
+                            selected = selected,
+                            onSelect = onSelect,
+                            compact = shown == SidebarMode.ICONS,
+                            topInset = topInset,
+                            toggle = if (nativeToggle) null else ({ SidebarToggle(sidebar, onSidebarChange) }),
+                            sidebar = sidebar,
+                            onSidebarChange = onSidebarChange,
+                            modifier = Modifier.width(width),
+                        )
+                    }
                     SidebarEdge(
                         onDrag = { delta -> dragged = (dragged ?: target.value) + delta },
                         onDragEnd = {

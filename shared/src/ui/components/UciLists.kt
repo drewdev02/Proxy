@@ -197,8 +197,22 @@ fun <T> UciReorderableList(
             }
             val animatedShift by animateFloatAsState(shift)
             val actions = buildList {
-                if (index > 0) add(CustomAccessibilityAction(moveUp) { onMove(index, index - 1); true })
-                if (index < items.lastIndex) add(CustomAccessibilityAction(moveDown) { onMove(index, index + 1); true })
+                if (index > 0) {
+                    add(
+                        CustomAccessibilityAction(moveUp) {
+                            onMove(index, index - 1)
+                            true
+                        },
+                    )
+                }
+                if (index < items.lastIndex) {
+                    add(
+                        CustomAccessibilityAction(moveDown) {
+                            onMove(index, index + 1)
+                            true
+                        },
+                    )
+                }
             }
             UciCard(
                 modifier = Modifier
@@ -226,15 +240,24 @@ fun <T> UciReorderableList(
                             .padding(8.dp)
                             .pointerInput(index, items.size) {
                                 detectDragGestures(
-                                    onDragStart = { dragging = index; offset = 0f },
+                                    onDragStart = {
+                                        dragging = index
+                                        offset = 0f
+                                    },
                                     onDragEnd = {
                                         val to = reorderTarget(index, offset, heights, spacingPx)
                                         dragging = null
                                         offset = 0f
                                         if (to != index) currentOnMove(index, to)
                                     },
-                                    onDragCancel = { dragging = null; offset = 0f },
-                                    onDrag = { change, amount -> change.consume(); offset += amount.y },
+                                    onDragCancel = {
+                                        dragging = null
+                                        offset = 0f
+                                    },
+                                    onDrag = { change, amount ->
+                                        change.consume()
+                                        offset += amount.y
+                                    },
                                 )
                             },
                     )
