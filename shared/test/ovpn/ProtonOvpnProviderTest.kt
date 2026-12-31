@@ -157,4 +157,117 @@ class ProtonOvpnProviderTest {
 
         assertNull(result)
     }
+
+    // Dos sesiones: la que Proton da antes de iniciar sesión y la buena.
+
+    private val account = """{"VPN":{"Name":"ana123","Password":"inventada","MaxTier":0}}"""
+    private val forbidden = HttpStatusCode.Forbidden to """{"Code":9999,"Error":"Sin permiso"}"""
+    private val unauthorized = HttpStatusCode.Unauthorized to """{"Code":401,"Error":"Sin iniciar"}"""
+
+    private fun sessions(vararg uids: String) = OvpnSession(uids.associate { "AUTH-$it" to "valor-$it" })
+
+    /** Contesta a cada sesión, por su uid, con lo que diga [answers]. */
+    private fun answeringEach(vararg answers: Pair<String, Pair<HttpStatusCode, String>>) = provider {
+        MockEngine { request ->
+            requests += request
+            val (status, body) = answers.toMap().getValue(request.headers["x-pm-uid"]!!)
+            respond(body, status)
+        }
+    }
+
+    private fun askedUids() = requests.map { it.headers["x-pm-uid"] }
+
+    @Test
+    fun `the good session is found whatever the order and however the other is rejected`() = runTest {
+        for (rejection in listOf(unauthorized, forbidden)) {
+            for (session in listOf(sessions("vieja", "buena"), sessions("buena", "vieja"))) {
+                val provider = answeringEach("vieja" to rejection, "buena" to (HttpStatusCode.OK to account))
+
+                assertEquals("ana123", assertIs<OvpnFetch.Success<OvpnCredentials>>(provider.credentials(session, OvpnRoute.Direct)).value.username)
+                assertEquals("AUTH-buena=valor-buena", requests.last().headers[HttpHeaders.Cookie])
+            }
+        }
+    }
+
+    @Test
+    fun `the list also tries every session`() = runTest {
+        val provider = answeringEach("buena" to (HttpStatusCode.OK to """{"LogicalServers":[]}"""), "vieja" to unauthorized)
+
+        assertEquals(OvpnFetch.Success(emptyList()), provider.servers(sessions("buena", "vieja"), OvpnRoute.Direct))
+        assertEquals(listOf<String?>("vieja", "buena"), askedUids())
+    }
+
+    @Test
+    fun `if no session works it is invalid and nothing of them is shown`() = runTest {
+        val session = sessions("una", "otra")
+        val result = answeringEach("una" to unauthorized, "otra" to forbidden).credentials(session, OvpnRoute.Direct)
+
+        assertIs<OvpnFetch.InvalidSession>(result)
+        assertEquals(2, requests.size)
+        assertTrue(listOf("una", "otra", "valor", "AUTH").none { it in "$result $session" }, result.toString())
+    }
+
+    @Test
+    fun `only a few sessions are tried`() = runTest {
+        val uids = (1..20).map { "u$it" }
+        val provider = answeringEach(*uids.map { it to unauthorized }.toTypedArray())
+
+        assertIs<OvpnFetch.InvalidSession>(provider.credentials(sessions(*uids.toTypedArray()), OvpnRoute.Direct))
+        assertEquals(listOf<String?>("u20", "u19", "u18", "u17"), askedUids())
+    }
+
+    @Test
+    fun `another failure does not try the next session`() = runTest {
+        val broken = answeringEach("a" to unauthorized, "b" to (HttpStatusCode.ServiceUnavailable to ""))
+        assertIs<OvpnFetch.UnexpectedAnswer>(broken.credentials(sessions("a", "b"), OvpnRoute.Direct))
+        assertEquals(1, requests.size)
+
+        // El 403 de un proxy o un cortafuegos no lleva el código de Proton.
+        requests.clear()
+        val blocked = answeringEach("a" to unauthorized, "b" to (HttpStatusCode.Forbidden to "<html></html>"))
+        assertIs<OvpnFetch.UnexpectedAnswer>(blocked.credentials(sessions("a", "b"), OvpnRoute.Direct))
+        assertEquals(1, requests.size)
+
+        var tries = 0
+        val offline = provider {
+            MockEngine {
+                tries++
+                throw RuntimeException("connection refused")
+            }
+        }
+        assertIs<OvpnFetch.Unreachable>(offline.credentials(sessions("a", "b"), OvpnRoute.Direct))
+        assertEquals(1, tries)
+    }
+
+    @Test
+    fun `the download prefers the session that brings the user name`() = runTest {
+        val anonymous = HttpStatusCode.OK to ovpn.substringAfter('\n')
+        val both = answeringEach("buena" to (HttpStatusCode.OK to ovpn), "vieja" to anonymous)
+        assertEquals("ana123+b:0", assertIs<OvpnFetch.Success<OvpnFile>>(both.download(server, sessions("buena", "vieja"), OvpnRoute.Direct)).value.username)
+
+        // Si ninguna lo trae, el archivo sigue valiendo.
+        val none = answeringEach("caducada" to unauthorized, "vieja" to anonymous)
+        assertNull(assertIs<OvpnFetch.Success<OvpnFile>>(none.download(server, sessions("caducada", "vieja"), OvpnRoute.Direct)).value.username)
+    }
+
+    @Test
+    fun `signing out closes every session even if one is no longer valid`() = runTest {
+        for (rejection in listOf(unauthorized, forbidden)) {
+            requests.clear()
+            val provider = answeringEach("buena" to (HttpStatusCode.OK to """{"Code":1000}"""), "vieja" to rejection)
+
+            assertEquals(OvpnFetch.Success(Unit), provider.signOut(sessions("buena", "vieja"), OvpnRoute.Direct))
+            assertEquals(listOf<String?>("vieja", "buena"), askedUids())
+            assertTrue(requests.all { it.method == HttpMethod.Delete })
+        }
+    }
+
+    @Test
+    fun `signing out tells a real failure after trying them all`() = runTest {
+        val provider = answeringEach("a" to (HttpStatusCode.OK to """{"Code":1000}"""), "b" to (HttpStatusCode.ServiceUnavailable to ""))
+
+        assertIs<OvpnFetch.UnexpectedAnswer>(provider.signOut(sessions("a", "b"), OvpnRoute.Direct))
+        assertEquals(2, requests.size)
+        assertIs<OvpnFetch.InvalidSession>(provider.signOut(OvpnSession(emptyMap()), OvpnRoute.Direct))
+    }
 }

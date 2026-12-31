@@ -120,13 +120,33 @@ class ProtonApiTest {
     fun `the session headers come from the AUTH cookie`() {
         val headers = ProtonApi.sessionHeaders(OvpnSession(mapOf("Session-Id" to "z", "AUTH-uid1" to "valor")))
 
-        assertEquals(mapOf("Cookie" to "AUTH-uid1=valor", "x-pm-uid" to "uid1", "x-pm-appversion" to "Other"), headers)
+        assertEquals(listOf(mapOf("Cookie" to "AUTH-uid1=valor", "x-pm-uid" to "uid1", "x-pm-appversion" to "Other")), headers)
     }
 
     @Test
     fun `a session without a usable AUTH cookie gives no headers`() {
         for (cookies in listOf(emptyMap(), mapOf("Session-Id" to "z"), mapOf("AUTH-" to "v"), mapOf("AUTH-u" to ""), mapOf("AUTH-u" to "a\r\nb"), mapOf("AUTH-u" to "a; b=c"))) {
-            assertNull(ProtonApi.sessionHeaders(OvpnSession(cookies)), cookies.toString())
+            assertEquals(emptyList(), ProtonApi.sessionHeaders(OvpnSession(cookies)), cookies.toString())
+        }
+    }
+
+    @Test
+    fun `each usable AUTH cookie is a session and the last ones go first`() {
+        val cookies = mapOf("AUTH-vieja" to "a", "Tag" to "x", "AUTH-rota" to "a b", "AUTH-nueva" to "b")
+
+        assertEquals(listOf("nueva", "vieja"), ProtonApi.sessionHeaders(OvpnSession(cookies)).map { it["x-pm-uid"] })
+    }
+
+    @Test
+    fun `a 403 of Proton is a session without permission and one of a proxy is not`() {
+        val proton = """{"Code":9999,"Error":"Sin permiso"}"""
+        assertIs<OvpnFetch.InvalidSession>(ProtonApi.servers(403, proton))
+        assertIs<OvpnFetch.InvalidSession>(ProtonApi.credentials(403, proton))
+        assertIs<OvpnFetch.InvalidSession>(ProtonApi.signedOut(403, proton))
+        // El plan puede no llegar a ese servidor: no es la sesión.
+        assertIs<OvpnFetch.UnexpectedAnswer>(ProtonApi.file(server, 403, proton))
+        for (body in listOf("", "<html>Access Denied</html>", "{}")) {
+            assertIs<OvpnFetch.UnexpectedAnswer>(ProtonApi.credentials(403, body), body)
         }
     }
 

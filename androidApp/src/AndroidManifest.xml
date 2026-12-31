@@ -39,6 +39,11 @@
             </intent-filter>
         </activity>
 
+        <!-- La web de un proveedor de .ovpn, para iniciar sesión: solo la abre la propia app. -->
+        <activity
+                android:name=".ovpn.OvpnLoginActivity"
+                android:exported="false" />
+
         <!-- Solo el sistema puede enlazarse a un servicio de VPN: lo garantiza BIND_VPN_SERVICE. -->
         <service
                 android:name=".vpn.ProxyVpnService"

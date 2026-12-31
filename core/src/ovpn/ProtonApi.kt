@@ -41,14 +41,15 @@ object ProtonApi {
         mapOf("LogicalID" to server.id, "Country" to server.country, "Platform" to "Linux", "Protocol" to "tcp")
 
     /**
-     * Las cabeceras que identifican la sesión, o null si [session] no trae una cookie `AUTH-<UID>` que sirva. Se mira que
-     * quepa en una cabecera porque el cliente HTTP, si no, la rechazaría con un error que incluye su valor.
+     * Las cabeceras de cada sesión que haya en [session]: una por cookie `AUTH-<UID>` que sirva. Proton da una antes de
+     * iniciar sesión y puede quedar junto a la buena; cuál es solo lo dice el servicio. Primero las últimas, porque el
+     * navegador las da por antigüedad. Se mira que quepan en una cabecera porque el cliente HTTP, si no, las rechazaría con
+     * un error que incluye su valor.
      */
-    fun sessionHeaders(session: OvpnSession): Map<String, String>? {
-        val (name, value) = session.cookies.entries.firstOrNull { it.key.startsWith(AUTH_COOKIE) } ?: return null
+    fun sessionHeaders(session: OvpnSession): List<Map<String, String>> = session.cookies.entries.reversed().mapNotNull { (name, value) ->
         val uid = name.removePrefix(AUTH_COOKIE)
-        if (!isCookieSafe(uid) || !isCookieSafe(value)) return null
-        return mapOf(
+        if (!name.startsWith(AUTH_COOKIE) || !isCookieSafe(uid) || !isCookieSafe(value)) return@mapNotNull null
+        mapOf(
             "Cookie" to "$name=$value",
             "x-pm-uid" to uid,
             // Obligatoria. «Other» es un valor admitido: no hace falta hacerse pasar por una app oficial.
@@ -56,22 +57,22 @@ object ProtonApi {
         )
     }
 
-    fun servers(status: Int, body: String): OvpnFetch<List<OvpnServer>> = answer(status, body) {
+    fun servers(status: Int, body: String): OvpnFetch<List<OvpnServer>> = accountAnswer(status, body) {
         val list = json.decodeFromString<LogicalsReply>(body).servers
         val usable = list.filter { it.id.isNotBlank() && it.exitCountry.isNotBlank() }
-        if (list.isNotEmpty() && usable.isEmpty()) return@answer null
+        if (list.isNotEmpty() && usable.isEmpty()) return@accountAnswer null
         usable.filter { it.status == ACTIVE }
             // Un Score más bajo es mejor.
             .sortedBy { it.score }
             .map { OvpnServer(it.id, it.name.ifBlank { it.exitCountry }, it.exitCountry, it.city, it.tier, it.load) }
     }
 
-    fun credentials(status: Int, body: String): OvpnFetch<OvpnCredentials> = answer(status, body) {
+    fun credentials(status: Int, body: String): OvpnFetch<OvpnCredentials> = accountAnswer(status, body) {
         val vpn = json.decodeFromString<AccountReply>(body).vpn
         if (vpn.name.isBlank() || vpn.password.isBlank()) null else OvpnCredentials(vpn.name, vpn.password, vpn.maxTier)
     }
 
-    fun signedOut(status: Int, body: String): OvpnFetch<Unit> = answer(status, body) { }
+    fun signedOut(status: Int, body: String): OvpnFetch<Unit> = accountAnswer(status, body) { }
 
     /** El `.ovpn` de [server]: solo se da por bueno si [parseOvpn] lo entiende. */
     fun file(server: OvpnServer, status: Int, body: String): OvpnFetch<OvpnFile> = try {
@@ -114,12 +115,24 @@ object ProtonApi {
         return if (value == null) OvpnFetch.UnexpectedAnswer("No se entiende la respuesta de Proton") else OvpnFetch.Success(value)
     }
 
+    /**
+     * [answer] para lo que solo depende de la cuenta: ahí un 403 de Proton es una sesión sin permiso, como la que da antes
+     * de iniciarla. Se reconoce por su código en el JSON; el de un proxy o un cortafuegos no lo trae y no dice nada de la
+     * sesión. Al bajar un archivo no se aplica: podría ser por el plan.
+     */
+    private fun <T : Any> accountAnswer(status: Int, body: String, read: () -> T?): OvpnFetch<T> {
+        val result = answer(status, body, read)
+        return if (status == 403 && result is OvpnFetch.Failure && errorReply(body).code != 0) OvpnFetch.InvalidSession(result.message) else result
+    }
+
+    private fun errorReply(body: String): ErrorReply = try {
+        json.decodeFromString<ErrorReply>(body)
+    } catch (_: IllegalArgumentException) {
+        ErrorReply()
+    }
+
     private fun failure(status: Int, body: String): OvpnFetch.Failure {
-        val error = try {
-            json.decodeFromString<ErrorReply>(body)
-        } catch (_: IllegalArgumentException) {
-            ErrorReply()
-        }
+        val error = errorReply(body)
         val message = "HTTP $status, código ${error.code}: ${error.error.take(MAX_ERROR_LENGTH)}"
         return when {
             status == 401 -> OvpnFetch.InvalidSession(message)
