@@ -11,6 +11,7 @@ import org.uci.proxy.core.di.coreModule
 import org.uci.proxy.core.di.platformModule
 import org.uci.proxy.core.di.tunnelModule
 import org.uci.proxy.core.engine.PublicRoutes
+import org.uci.proxy.core.ovpn.OvpnProviders
 import org.uci.proxy.core.proxy.ConnectingProxyTester
 import org.uci.proxy.core.proxy.HttpConnectConnector
 import org.uci.proxy.core.proxy.ProxyConnectors
@@ -47,6 +48,7 @@ class KoinVerifyTest {
                 definition<OpenVpnEngine>(OpenVpnClient::class),
                 definition<CountryEngines>(List::class),
                 definition<PublicRoutes>(List::class),
+                definition<OvpnProviders>(List::class),
             ),
         )
     }

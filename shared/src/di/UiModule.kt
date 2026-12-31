@@ -1,5 +1,6 @@
 package org.uci.proxy.di
 
+import org.koin.core.module.dsl.singleOf
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.bind
@@ -8,6 +9,7 @@ import org.uci.proxy.common.SystemSettings
 import org.uci.proxy.connection.ConnectionViewModel
 import org.uci.proxy.connection.TunnelShortcuts
 import org.uci.proxy.core.data.StoredQuotaStore
+import org.uci.proxy.core.ovpn.OvpnProviders
 import org.uci.proxy.core.port.QuotaNotifier
 import org.uci.proxy.core.port.QuotaStore
 import org.uci.proxy.core.port.UciQuotaService
@@ -17,6 +19,8 @@ import org.uci.proxy.i18n.AppLanguageSetting
 import org.uci.proxy.i18n.StoredLanguageSetting
 import org.uci.proxy.logs.LogsViewModel
 import org.uci.proxy.navigation.SidebarSettings
+import org.uci.proxy.ovpn.OvpnHttp
+import org.uci.proxy.ovpn.ProtonOvpnProvider
 import org.uci.proxy.profile.ProfileEditorViewModel
 import org.uci.proxy.profile.ProfileListViewModel
 import org.uci.proxy.quota.HttpUciQuotaService
@@ -49,6 +53,10 @@ val uiModule = module {
             logger = get(),
         )
     } bind QuotaTracker::class
+    // Los servicios de los que se puede obtener un .ovpn. Añadir uno es una clase y su línea aquí.
+    single { OvpnHttp(get(), get()) }
+    singleOf(::ProtonOvpnProvider)
+    single { OvpnProviders(listOf(get<ProtonOvpnProvider>())) }
     // Cómo dejó la persona la barra lateral del escritorio (completa, en iconos u oculta, y su ancho).
     single { SidebarSettings(get()) }
     // Conectar y desconectar desde el menú de la app en el escritorio.

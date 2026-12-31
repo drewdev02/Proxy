@@ -36,6 +36,7 @@ import org.uci.proxy.core.traffic.TrafficMonitor
 import org.uci.proxy.core.traffic.TrafficStore
 import org.uci.proxy.core.vpn.CountryEngineCatalog
 import org.uci.proxy.core.vpn.EngineCatalog
+import org.uci.proxy.core.vpn.LocalProxyGateway
 import org.uci.proxy.core.vpn.ProxyDialer
 import org.uci.proxy.core.vpn.tailscale.TailscaleEngine
 import kotlin.time.Clock
@@ -79,6 +80,8 @@ val coreModule = module {
 
     // Cómo llegan los motores de Otro País a sus servidores: por el proxy del perfil, todos igual.
     single { ProxyDialer(connectors = get(), logger = get(), reporter = get()) }
+    // La misma salida para los clientes HTTP de la app que tienen que pasar por el proxy de un perfil.
+    singleOf(::LocalProxyGateway)
     // Un solo motor Tailscale por proceso: lo comparten la búsqueda de nodos (interfaz) y el túnel. No guarda estado
     // propio; cada sesión lleva el suyo.
     single {

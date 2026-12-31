@@ -1,0 +1,37 @@
+# 0010. Proveedores de `.ovpn`, con Proton VPN como primero
+
+Estado: aceptada
+Fecha: 2026-12-31
+
+## Contexto
+
+Para usar «Otro País» con OpenVPN hay que entrar en la página del servicio, encontrar el archivo y elegirlo en el editor.
+Se quiere que la app lo consiga sola, hoy de Proton VPN y mañana de otro. La API de la web de Proton no está documentada:
+da el archivo sin sesión, pero el listado de servidores y las credenciales de OpenVPN la piden.
+
+## Decisión
+
+- **Un proveedor solo consigue el texto de un `.ovpn`.** No es un motor: el archivo sigue el camino del elegido a mano, y
+  ni el túnel ni los perfiles guardados cambian.
+- **`OvpnProvider`** (puerto) tiene id, nombre y forma de acceso: `Web` (se importa a mano), `Catalog` (API abierta) o
+  `BrowserLogin` (API tras iniciar sesión en un navegador). Solo las dos últimas llevan un `OvpnCatalog`.
+- **Mismo reparto que la cuota ([ADR 0005](0005-cuota-uci-en-core-y-cliente-http-en-shared.md)):** `ProtonApi` (rutas,
+  cabeceras y lectura) en `core`, y `ProtonOvpnProvider` y `OvpnHttp`, con Ktor, en `shared`.
+- **La sesión son las cookies del navegador y vive solo en memoria.** `toString()` no enseña sesión ni credenciales, los
+  mensajes de error no citan la respuesta y no se sigue ninguna redirección.
+- **La ruta va en cada petición:** `Direct` o por el proxy de un perfil. Para lo segundo se reutiliza `LocalConnectProxy`,
+  que ya sabía salir con NTLM para Tailscale; `LocalProxyGateway` lo abre solo mientras dura la petición.
+
+## Descartado
+
+- **Iniciar sesión desde la app con usuario y contraseña:** obliga a implementar SRP, el segundo factor y la verificación
+  humana de Proton, y a pedir la contraseña de la cuenta.
+- **Hacerse pasar por una app oficial** en `x-pm-appversion`: `Other` funciona.
+- **Que Ktor hable con el proxy del perfil:** sus motores no hacen NTLM ni piden las IP por nombre.
+
+## Consecuencias
+
+- Otro servicio es una clase y una línea en `uiModule`.
+- Proton puede cambiar su API sin aviso: se vería como `UnexpectedAnswer`, y queda la importación a mano.
+- El proxy local acepta su token también como `Bearer`, porque Java no manda `Basic` al abrir un túnel.
+- En iOS solo hay ruta directa: Ktor no admite HTTPS por un proxy HTTP con Darwin. Allí tampoco hay cliente OpenVPN.
