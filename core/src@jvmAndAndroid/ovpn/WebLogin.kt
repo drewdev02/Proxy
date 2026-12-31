@@ -51,7 +51,7 @@ interface LoginBrowser {
     suspend fun awaitEnd(): OvpnLoginResult
 
     /** La cabecera `Cookie` que mandaría a [url], incluidas las `httpOnly`. */
-    fun cookies(url: String): String?
+    suspend fun cookies(url: String): String?
 }
 
 /**

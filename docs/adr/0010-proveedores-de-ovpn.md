@@ -65,6 +65,25 @@ Con `OvpnAccountStore` (puerto; `StoredOvpnAccountStore` en `data`), para no ini
 - **Solo https y solo el dominio del servicio;** el resto se abre en el navegador del sistema. Los iframes no se tocan: el
   CAPTCHA es uno. Un certificado no válido no se puede aceptar, y la pantalla no admite capturas.
 
+### El inicio de sesión en el escritorio
+
+- **El Chrome, Edge o Chromium que la persona ya tenga** (`DesktopOvpnLogin` y `DesktopLoginBrowser`), en un proceso aparte y
+  con un perfil temporal: el suyo ni se lee. Cuándo termina lo decide el mismo `WebLogin`. Sin navegador compatible queda la
+  importación a mano. En Linux no valen los de snap y flatpak, porque su encierro no les deja usar ese perfil.
+- **Se maneja con CDP, por un puerto y no por `--remote-debugging-pipe`:** Java no puede dar a un proceso los descriptores 3 y
+  4 que pide el pipe sin una shell o código nativo. El navegador elige un puerto libre de 127.0.0.1 y lo escribe en
+  `DevToolsActivePort`. Mientras dura el inicio de sesión, otro programa del equipo podría conectarse a ese puerto y leer la
+  sesión; los permisos del perfil temporal no lo impiden.
+- **De CDP solo se usa** abrir la dirección, saber que la página cambió o se cerró, pedir las cookies de una dirección y
+  contestar al proxy. No se lee la página ni se inyecta nada. El navegador se declara automatizado (`navigator.webdriver`) y
+  no se oculta: si un servicio lo rechaza, queda importar a mano.
+- **Con un perfil, todo sale por un `LocalConnectProxy`** abierto mientras dura, sin excepciones, sin QUIC y sin UDP de
+  WebRTC. Su token no va en los argumentos, que otros usuarios pueden ver: se da por CDP, y solo a ese proxy. CDP avisa de la
+  autenticación solo en lo que intercepta, así que se intercepta la primera petición; después el navegador recuerda la
+  respuesta. Si una política de la organización impone otro proxy, el `LocalConnectProxy` no ve pasar nada y da `Failed`.
+- **Al terminar se cierra el navegador con sus hijos y se borra el perfil,** también si se cierra la app. Si la app muere de
+  golpe, lo borra el siguiente inicio de sesión, cuando ni esa app ni ese navegador sigan vivos.
+
 ## Descartado
 
 - **Iniciar sesión desde la app con usuario y contraseña:** obliga a implementar SRP, el segundo factor y la verificación

@@ -77,7 +77,7 @@ class WebLoginTest {
 
         override suspend fun awaitEnd() = end.await()
 
-        override fun cookies(url: String) = header.takeIf { url == COOKIES_URL }
+        override suspend fun cookies(url: String) = header.takeIf { url == COOKIES_URL }
     }
 
     /** Un [accept] que recuerda cuándo se le preguntó y falla si se le pregunta dos veces a la vez. */

@@ -88,7 +88,7 @@ Con Koin, siempre por constructor. Los adaptadores son interfaces (puertos) y el
 | `tunnelModule` | `core/src/di` | Solo procesos que ejecutan el túnel: `TunnelRunner`, `TunnelEngineFactory`, `OpenVpnEngine`, `CountryEngines`, `DnsTransport` y `PublicRoutes` (todo el IPv4 público; el motor de escritorio lo sobrescribe con `--routes`) |
 | `databaseModule` | `database/src/di` | Room, `LogHistory`, `TrafficHistory` y sus grabadores |
 | `uiModule` | `shared/src/di` | View models, `QuotaMonitor`, el servicio de la cuota, los proveedores de `.ovpn` (`OvpnProviders`) y `OvpnImporter` (uno por editor), `TunnelShortcuts` y `SidebarSettings` |
-| `androidAppModule`, `desktopAppModule` | las apps | El `TunnelControl` real de cada sistema; en Android, también el `OvpnLogin` con WebView; en escritorio, también `DesktopNotices` como `QuotaNotifier` |
+| `androidAppModule`, `desktopAppModule` | las apps | El `TunnelControl` real de cada sistema; en Android, también el `OvpnLogin` con WebView; en escritorio, también `DesktopNotices` como `QuotaNotifier` y el `OvpnLogin` con el navegador de la persona |
 
 El túnel corre en un proceso distinto de la interfaz en escritorio (y lo hará en iOS), así que cada proceso arranca su
 propio Koin:

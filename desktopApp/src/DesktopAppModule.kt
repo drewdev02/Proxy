@@ -6,7 +6,9 @@ import org.koin.core.module.dsl.withOptions
 import org.koin.dsl.bind
 import org.koin.dsl.binds
 import org.koin.dsl.module
+import org.uci.proxy.core.ovpn.DesktopOvpnLogin
 import org.uci.proxy.core.port.NameServiceStatusRepository
+import org.uci.proxy.core.port.OvpnLogin
 import org.uci.proxy.core.port.PlatformInfo
 import org.uci.proxy.core.port.PlatformKind
 import org.uci.proxy.core.port.QuotaNotifier
@@ -29,6 +31,7 @@ internal const val MAIN_CLASS = "org.uci.proxy.MainKt"
 fun desktopAppModule(platformInfo: PlatformInfo) = module {
     // Las notificaciones del sistema (TrayIcon.kt): también las alertas de la cuota, que en el resto solo salían en la app.
     single { DesktopNotices() } bind QuotaNotifier::class
+    single<OvpnLogin> { DesktopOvpnLogin(platformInfo.kind, get(), get(), get()) }
     val launcher: EngineLauncher? = when (platformInfo.kind) {
         // Los recursos leen el idioma de Locale.getDefault(), que la app cambia al elegir otro en Ajustes.
         PlatformKind.MACOS -> MacElevatedEngineLauncher.forCurrentProcess(MAIN_CLASS) { getString(Res.string.connection_admin_prompt) }

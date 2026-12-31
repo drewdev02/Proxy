@@ -158,7 +158,7 @@ class WebViewLoginBrowser(
 
     override suspend fun awaitEnd(): OvpnLoginResult = end.await()
 
-    override fun cookies(url: String): String? = CookieManager.getInstance().getCookie(url)
+    override suspend fun cookies(url: String): String? = CookieManager.getInstance().getCookie(url)
 
     /** La persona cerró la pantalla. */
     fun cancel() {
