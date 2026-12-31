@@ -33,6 +33,7 @@ class OvpnImportTextTest {
         OvpnImportFailure.LocalNetworkDenied,
         OvpnImportFailure.LoginFailed,
         OvpnImportFailure.NoServersInPlan,
+        OvpnImportFailure.ForgetFailed,
     ) + listOf(
         OvpnFetch.InvalidSession("detalle"),
         OvpnFetch.NoServer("detalle"),

@@ -1,5 +1,6 @@
 package org.uci.proxy.core.di
 
+import kotlinx.coroutines.test.runTest
 import org.koin.core.Koin
 import org.koin.core.KoinApplication
 import org.koin.core.module.Module
@@ -14,6 +15,10 @@ import org.uci.proxy.core.packet.Ipv4Route
 import org.uci.proxy.core.port.KeyValueStore
 import org.uci.proxy.core.port.NameServiceReporter
 import org.uci.proxy.core.port.NameServiceStatusRepository
+import org.uci.proxy.core.port.OvpnAccount
+import org.uci.proxy.core.port.OvpnAccountStore
+import org.uci.proxy.core.port.OvpnCredentials
+import org.uci.proxy.core.port.OvpnServer
 import org.uci.proxy.core.port.SecretStore
 import org.uci.proxy.core.proxy.HttpConnectConnector
 import org.uci.proxy.core.proxy.ProxyConnectors
@@ -30,6 +35,8 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 /**
  * El grafo de un proceso que ejecuta el túnel (Android, el motor de escritorio): core y túnel juntos. Cada pieza que
@@ -72,6 +79,18 @@ class CoreGraphTest {
         assertSame(engine, (koin.get<CountryEngineCatalog>() as EngineCatalog).tailscale)
         assertSame(engine, koin.get<CountryEngines>()[CountryEngineKind.TAILSCALE])
         assertEquals(listOf(CountryEngineKind.OPENVPN, CountryEngineKind.TAILSCALE), koin.get<CountryEngineCatalog>().available)
+    }
+
+    @Test
+    fun `provider accounts do not go to the settings file`() = runTest {
+        val cache = InMemoryKeyValueStore()
+        val koin = graph(module { single<KeyValueStore>(CACHE_STORE) { cache } })
+        val account = OvpnAccount(OvpnCredentials("u", "p", 0), listOf(OvpnServer("1", "NL#1", "NL")), Instant.fromEpochMilliseconds(0))
+
+        assertTrue(koin.get<OvpnAccountStore>().save("vpn", account))
+
+        assertEquals(1, cache.values.size)
+        assertTrue((koin.get<KeyValueStore>() as InMemoryKeyValueStore).values.isEmpty())
     }
 
     @Test

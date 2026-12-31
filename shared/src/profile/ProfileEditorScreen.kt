@@ -103,6 +103,8 @@ private fun ProfileEditorViewModel.countryExitActions() = object : CountryExitAc
     override fun searchExitNodes() = this@countryExitActions.searchExitNodes()
     override fun openOvpnSource(source: OvpnSource) = this@countryExitActions.openOvpnSource(source)
     override fun onOvpnServerChosen(server: OvpnServer) = downloadOvpn(server)
+    override fun refreshOvpnServers() = this@countryExitActions.refreshOvpnServers()
+    override fun forgetOvpnAccount() = this@countryExitActions.forgetOvpnAccount()
     override fun cancelOvpnImport() = this@countryExitActions.cancelOvpnImport()
 }
 

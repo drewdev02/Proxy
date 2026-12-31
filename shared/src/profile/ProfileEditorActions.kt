@@ -72,6 +72,12 @@ interface CountryExitActions {
     /** Baja el archivo de [server] y lo pone en el formulario. */
     fun onOvpnServerChosen(server: OvpnServer)
 
+    /** Pide otra vez la lista abierta, con inicio de sesión si el proveedor lo necesita. */
+    fun refreshOvpnServers()
+
+    /** Borra del dispositivo la cuenta del proveedor de la lista abierta. */
+    fun forgetOvpnAccount()
+
     /** Deja lo que se esté haciendo con el proveedor y cierra la lista de servidores. */
     fun cancelOvpnImport()
 
@@ -88,6 +94,8 @@ interface CountryExitActions {
         override fun searchExitNodes() = Unit
         override fun openOvpnSource(source: OvpnSource) = Unit
         override fun onOvpnServerChosen(server: OvpnServer) = Unit
+        override fun refreshOvpnServers() = Unit
+        override fun forgetOvpnAccount() = Unit
         override fun cancelOvpnImport() = Unit
     }
 }

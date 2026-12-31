@@ -1,5 +1,6 @@
 package org.uci.proxy.profile
 
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -16,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -60,6 +62,7 @@ internal fun OvpnSources(state: ProfileEditorUiState, actions: CountryExitAction
             UciInlineAlert(import.failure.message(source.name), tone = UciTone.Danger)
         }
     }
+    if (state.ovpnSources.any { it.hasAccount }) MutedText(stringResource(Res.string.profile_ovpn_source_storage), MaterialTheme.typography.bodySmall)
     if (import is OvpnImport.Choosing) OvpnServerSheet(import, actions)
 }
 
@@ -93,9 +96,11 @@ private fun CancelButton(onCancel: () -> Unit) =
 
 @Composable
 private fun OvpnServerSheet(choosing: OvpnImport.Choosing, actions: CountryExitActions) {
-    var country by rememberSaveable { mutableStateOf<String?>(null) }
+    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+    // Al actualizar la lista, el país elegido puede haber desaparecido.
+    val country = chosen?.takeIf { code -> choosing.servers.any { it.country == code } }
     UciBottomSheet(ovpnPickerTitle(country), onDismiss = actions::cancelOvpnImport) {
-        OvpnServerPicker(choosing, country, { country = it }, actions)
+        OvpnServerPicker(choosing, country, { chosen = it }, actions)
     }
 }
 
@@ -109,10 +114,12 @@ internal fun ovpnPickerTitle(country: String?): String =
 internal fun OvpnServerPicker(choosing: OvpnImport.Choosing, country: String?, onCountryChange: (String?) -> Unit, actions: CountryExitActions) {
     choosing.failure?.let { UciInlineAlert(it.message(choosing.source.name), tone = UciTone.Danger) }
     if (country == null) {
-        CountryList(choosing.servers, onCountryChange)
+        if (choosing.refreshing) MutedText(stringResource(Res.string.profile_ovpn_source_loading, choosing.source.name))
+        CountryList(choosing, onCountryChange)
+        AccountActions(choosing, actions)
     } else {
         ServerList(choosing, country, actions::onOvpnServerChosen)
-        if (choosing.downloading == null) {
+        if (!choosing.isBusy) {
             UciButton(
                 stringResource(Res.string.profile_ovpn_server_back),
                 { onCountryChange(null) },
@@ -125,8 +132,37 @@ internal fun OvpnServerPicker(choosing: OvpnImport.Choosing, country: String?, o
     CancelButton(actions::cancelOvpnImport)
 }
 
+/** Lo que se puede hacer con lo guardado del proveedor. */
 @Composable
-private fun CountryList(servers: List<OvpnServer>, onPick: (String) -> Unit) {
+private fun AccountActions(choosing: OvpnImport.Choosing, actions: CountryExitActions) {
+    FlowRow {
+        UciButton(
+            stringResource(Res.string.profile_ovpn_refresh),
+            actions::refreshOvpnServers,
+            variant = UciButtonVariant.Text,
+            icon = UciIcons.Refresh,
+            loading = choosing.refreshing,
+            enabled = !choosing.isBusy,
+        )
+        if (choosing.source.hasAccount) {
+            UciButton(
+                stringResource(Res.string.profile_ovpn_forget),
+                actions::forgetOvpnAccount,
+                variant = UciButtonVariant.Text,
+                icon = UciIcons.Delete,
+                enabled = !choosing.isBusy,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MutedText(text: String, style: TextStyle = MaterialTheme.typography.bodyMedium) =
+    Text(text, style = style, color = ProxyUciTheme.colors.onSurfaceMuted)
+
+@Composable
+private fun CountryList(choosing: OvpnImport.Choosing, onPick: (String) -> Unit) {
+    val servers = choosing.servers
     val language = textLanguage()
     val countries = remember(servers, language) { ovpnCountries(servers, language) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -139,6 +175,7 @@ private fun CountryList(servers: List<OvpnServer>, onPick: (String) -> Unit) {
                 title = country.name,
                 subtitle = pluralStringResource(Res.plurals.profile_ovpn_country_servers, country.servers, country.servers),
                 onClick = { onPick(country.code) },
+                enabled = !choosing.isBusy,
             )
         }
     }
@@ -148,13 +185,7 @@ private fun CountryList(servers: List<OvpnServer>, onPick: (String) -> Unit) {
 private fun ServerList(choosing: OvpnImport.Choosing, country: String, onPick: (OvpnServer) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     val matches = remember(choosing.servers, country, query) { choosing.servers.filter { it.country == country && it.matches(query) } }
-    if (choosing.downloading != null) {
-        Text(
-            stringResource(Res.string.profile_ovpn_server_downloading),
-            style = MaterialTheme.typography.bodyMedium,
-            color = ProxyUciTheme.colors.onSurfaceMuted,
-        )
-    }
+    if (choosing.downloading != null) MutedText(stringResource(Res.string.profile_ovpn_server_downloading))
     UciSearchField(query, { query = it }, stringResource(Res.string.profile_ovpn_server_search))
     if (matches.isEmpty()) UciEmptyState(title = stringResource(Res.string.profile_ovpn_server_none), icon = UciIcons.Search)
     LazyColumn(Modifier.heightIn(max = LIST_MAX_HEIGHT)) {
@@ -164,7 +195,7 @@ private fun ServerList(choosing: OvpnImport.Choosing, country: String, onPick: (
                 title = server.name,
                 subtitle = listOfNotNull(server.city?.ifBlank { null }, load).joinToString(" · ").ifEmpty { null },
                 onClick = { onPick(server) },
-                enabled = choosing.downloading == null,
+                enabled = !choosing.isBusy,
                 trailing = if (choosing.downloading != server) {
                     null
                 } else {

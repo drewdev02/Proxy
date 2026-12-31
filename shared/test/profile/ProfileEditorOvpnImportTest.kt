@@ -3,6 +3,7 @@ package org.uci.proxy.profile
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
+import org.uci.proxy.core.fakes.MutableClock
 import org.uci.proxy.core.fakes.RecordingLogger
 import org.uci.proxy.core.model.CountryEngineKind
 import org.uci.proxy.core.model.CountryExitSecrets
@@ -36,9 +37,13 @@ class ProfileEditorOvpnImportTest : MainDispatcherTest() {
     private val logger = RecordingLogger()
     private val stored = ProxyProfile("a1", "Otro", "otro.uci.cu", 3128, ProxyProtocol.HTTP, "ana")
     private val repository = FakeProfileRepository(listOf(stored))
-    private val source = OvpnSource("vpn", "Mi VPN")
+    private val source = OvpnSource("vpn", "Mi VPN", hasAccount = true)
 
-    private val viewModel = ProfileEditorViewModel(
+    private val storage = OvpnStorage(logger)
+    private val clock = MutableClock()
+    private val viewModel = editor()
+
+    private fun editor() = ProfileEditorViewModel(
         repository,
         ProfileValidator(),
         idGenerator = { "nuevo" },
@@ -48,12 +53,14 @@ class ProfileEditorOvpnImportTest : MainDispatcherTest() {
         ovpnImporter = OvpnImporter(
             OvpnProviders(listOf(TestProvider("vpn", "Mi VPN", OvpnAccess.BrowserLogin("https://vpn.example/login", "https://vpn.example/api", catalog)))),
             login,
+            storage.store,
+            clock,
             logger,
         ),
     )
     private val state get() = viewModel.uiState.value
 
-    private fun fillForm() {
+    private fun fillForm(viewModel: ProfileEditorViewModel = this.viewModel) {
         viewModel.start(null)
         viewModel.updateDraft(ProfileDraft("UCI", "proxy.uci.cu", "3128", ProxyProtocol.HTTP, "ana"))
         viewModel.updatePassword("clave-proxy-secreta")
@@ -198,6 +205,99 @@ class ProfileEditorOvpnImportTest : MainDispatcherTest() {
 
         assertIs<OvpnImport.Choosing>(state.ovpnImport)
         assertEquals(1, login.logins)
+    }
+
+    @Test
+    fun `the next editor opens the list without signing in or network or permission`() {
+        openList()
+        permission.granted = false
+        val requests = catalog.calls.size
+
+        val next = editor()
+        fillForm(next)
+        next.openOvpnSource(source)
+
+        assertEquals(OvpnImport.Choosing(source, listOf(freeServer)), next.uiState.value.ovpnImport)
+        assertEquals(1, login.logins)
+        assertEquals(requests, catalog.calls.size)
+        next.downloadOvpn(freeServer)
+        assertEquals(
+            OvpnImport.Choosing(source, listOf(freeServer), failure = OvpnImportFailure.LocalNetworkDenied),
+            next.uiState.value.ovpnImport,
+            "descargar sí sale a la red",
+        )
+    }
+
+    @Test
+    fun `refreshing shows the previous list until the new one arrives`() {
+        openList()
+        val gate = CompletableDeferred<Unit>()
+        catalog.serversGate = gate
+        val another = freeServer.copy(id = "nuevo")
+        catalog.servers = { OvpnFetch.Success(listOf(another)) }
+
+        viewModel.refreshOvpnServers()
+        assertEquals(OvpnImport.Choosing(source, listOf(freeServer), refreshing = true), state.ovpnImport)
+        viewModel.downloadOvpn(freeServer)
+        assertTrue(catalog.downloads.isEmpty(), "mientras tanto no se elige")
+        gate.complete(Unit)
+
+        assertEquals(OvpnImport.Choosing(source, listOf(another)), state.ovpnImport)
+        assertEquals(2, login.logins)
+    }
+
+    @Test
+    fun `a refresh that is closed or fails goes back to the list`() {
+        openList()
+        val failure = OvpnFetch.BlockedByProxy("403")
+        catalog.servers = { failure }
+        viewModel.refreshOvpnServers()
+        assertEquals(OvpnImport.Choosing(source, listOf(freeServer), failure = OvpnImportFailure.Fetch(failure)), state.ovpnImport)
+
+        login.candidates = emptyList()
+        viewModel.refreshOvpnServers()
+        assertEquals(OvpnImport.Choosing(source, listOf(freeServer)), state.ovpnImport)
+    }
+
+    @Test
+    fun `forgetting the account closes the list and leaves the form and the profiles`() {
+        openList()
+        viewModel.downloadOvpn(freeServer)
+        val filled = state.vpn
+        viewModel.openOvpnSource(source)
+
+        viewModel.forgetOvpnAccount()
+
+        assertEquals(OvpnImport.Idle, state.ovpnImport)
+        assertEquals(filled, state.vpn)
+        assertEquals(listOf(stored), repository.profiles.value)
+        assertTrue(storage.isEmpty)
+        viewModel.openOvpnSource(source)
+        assertEquals(2, login.logins)
+    }
+
+    @Test
+    fun `if the account cannot be deleted it says so`() {
+        openList()
+        storage.secrets.failOnRemove = true
+
+        viewModel.forgetOvpnAccount()
+
+        assertEquals(OvpnImport.Choosing(source, listOf(freeServer), failure = OvpnImportFailure.ForgetFailed), state.ovpnImport)
+    }
+
+    @Test
+    fun `an account the service rejects is deleted and asks to sign in`() {
+        val failure = OvpnFetch.InvalidSession("401")
+        catalog.file = { failure }
+        openList()
+
+        viewModel.downloadOvpn(freeServer)
+
+        assertEquals(OvpnImport.Failed(source, OvpnImportFailure.Fetch(failure)), state.ovpnImport)
+        assertTrue(storage.isEmpty)
+        viewModel.openOvpnSource(source)
+        assertEquals(2, login.logins)
     }
 
     @Test

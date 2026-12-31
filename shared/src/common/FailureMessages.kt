@@ -234,12 +234,13 @@ internal fun OvpnConfigError.message(): String = when (this) {
     OvpnConfigError.InvalidCa -> stringResource(Res.string.error_ovpn_invalid_ca)
 }
 
-/** Por qué no se obtuvo un `.ovpn` de [provider], que es su nombre comercial. */
+/** Qué falló al pedir un `.ovpn` a [provider] o al olvidar su cuenta. [provider] es su nombre comercial. */
 @Composable
 internal fun OvpnImportFailure.message(provider: String): String = when (this) {
     OvpnImportFailure.LocalNetworkDenied -> stringResource(Res.string.error_tunnel_local_network_denied)
     OvpnImportFailure.LoginFailed -> stringResource(Res.string.error_ovpn_import_login, provider)
     OvpnImportFailure.NoServersInPlan -> stringResource(Res.string.error_ovpn_import_no_servers_in_plan, provider)
+    OvpnImportFailure.ForgetFailed -> stringResource(Res.string.error_ovpn_import_forget, provider)
     is OvpnImportFailure.Fetch -> when (val failure = failure) {
         is OvpnFetch.InvalidSession -> stringResource(Res.string.error_ovpn_import_invalid_session, provider)
         is OvpnFetch.NoServer -> stringResource(Res.string.error_ovpn_import_no_server, provider)

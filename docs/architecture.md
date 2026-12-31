@@ -83,8 +83,8 @@ Con Koin, siempre por constructor. Los adaptadores son interfaces (puertos) y el
 
 | Módulo de Koin | Dónde | Qué enlaza |
 |---|---|---|
-| `platformModule` (`expect`) | `core/src@<plataforma>/di` | Dispatchers, `PlatformInfo`, `Logger`, almacenes, aleatoriedad, criptografía de OpenVPN, direcciones locales |
-| `coreModule` | `core/src/di` | Reloj, `LogBuffer`, `TrafficStore`, repositorios, conectores de proxy (`ProxyConnectors`), `ProxyDialer`, `LocalProxyGateway`, `TailscaleEngine`, `CountryEngineCatalog`, `ProxyTester` |
+| `platformModule` (`expect`) | `core/src@<plataforma>/di` | Dispatchers, `PlatformInfo`, `Logger`, almacenes (el de caché, aparte, con `CACHE_STORE`), aleatoriedad, criptografía de OpenVPN, direcciones locales |
+| `coreModule` | `core/src/di` | Reloj, `LogBuffer`, `TrafficStore`, repositorios, `OvpnAccountStore`, conectores de proxy (`ProxyConnectors`), `ProxyDialer`, `LocalProxyGateway`, `TailscaleEngine`, `CountryEngineCatalog`, `ProxyTester` |
 | `tunnelModule` | `core/src/di` | Solo procesos que ejecutan el túnel: `TunnelRunner`, `TunnelEngineFactory`, `OpenVpnEngine`, `CountryEngines`, `DnsTransport` y `PublicRoutes` (todo el IPv4 público; el motor de escritorio lo sobrescribe con `--routes`) |
 | `databaseModule` | `database/src/di` | Room, `LogHistory`, `TrafficHistory` y sus grabadores |
 | `uiModule` | `shared/src/di` | View models, `QuotaMonitor`, el servicio de la cuota, los proveedores de `.ovpn` (`OvpnProviders`) y `OvpnImporter` (uno por editor), `TunnelShortcuts` y `SidebarSettings` |

@@ -10,6 +10,8 @@ data class OvpnSource(
     val name: String,
     /** La página donde la persona baja el archivo, si el servicio no deja obtenerlo desde la app. */
     val pageUrl: String? = null,
+    /** Si pide iniciar sesión con una cuenta de la persona, que queda guardada en el dispositivo. */
+    val hasAccount: Boolean = false,
 )
 
 /**
@@ -28,14 +30,18 @@ sealed interface OvpnImport {
         val servers: List<OvpnServer>,
         /** El servidor cuyo archivo se está bajando. */
         val downloading: OvpnServer? = null,
-        /** Por qué falló la última descarga; se puede elegir otro servidor. */
+        /** Pidiendo la lista otra vez; mientras tanto se ve la anterior. */
+        val refreshing: Boolean = false,
+        /** Por qué falló lo último que se pidió desde la lista, que sigue valiendo. */
         val failure: OvpnImportFailure? = null,
-    ) : OvpnImport
+    ) : OvpnImport {
+        val isBusy: Boolean get() = downloading != null || refreshing
+    }
 
     data class Failed(val source: OvpnSource, val failure: OvpnImportFailure) : OvpnImport
 }
 
-/** Por qué no se obtuvo el archivo. */
+/** Qué falló con un proveedor. */
 sealed interface OvpnImportFailure {
     /** La persona no concedió el acceso a la red local, donde está el proxy. */
     data object LocalNetworkDenied : OvpnImportFailure
@@ -45,6 +51,9 @@ sealed interface OvpnImportFailure {
 
     /** El plan de la cuenta no llega a ningún servidor. */
     data object NoServersInPlan : OvpnImportFailure
+
+    /** No se pudo borrar del dispositivo la cuenta guardada. */
+    data object ForgetFailed : OvpnImportFailure
 
     data class Fetch(val failure: OvpnFetch.Failure) : OvpnImportFailure
 }

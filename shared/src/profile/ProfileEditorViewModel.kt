@@ -204,13 +204,21 @@ class ProfileEditorViewModel(
         it.copy(vpn = vpn, routing = it.routing.withNewRuleExitFor(vpn.enabled), errors = it.errors - ProfileField.VPN_FILE)
     }
 
-    /** Pide los servidores de [source] a través del proxy del formulario (sin guardarlo) y los ofrece para elegir. */
+    /**
+     * Ofrece los servidores de [source] para elegir: los de la cuenta guardada si sigue vigente, sin red, o los que dé el
+     * proveedor a través del proxy del formulario (sin guardarlo).
+     */
     fun openOvpnSource(source: OvpnSource) {
         val current = state.value
         val importer = ovpnImporter ?: return
         if (current.isBusy || current.ovpnImport is OvpnImport.Loading || source.pageUrl != null) return
-        requestOvpn(current, OvpnImport.Loading(source), denied = { OvpnImport.Failed(source, it) }) { route ->
-            when (val listing = importer.list(source, route)) {
+        requestOvpn(
+            current,
+            OvpnImport.Loading(source),
+            offline = { importer.remembered(source)?.let { OvpnImport.Choosing(source, it.servers) } },
+            denied = { OvpnImport.Failed(source, it) },
+        ) { route ->
+            when (val listing = importer.refresh(source, route)) {
                 is OvpnListing.Ready -> OvpnImport.Choosing(source, listing.servers)
                 is OvpnListing.Failed -> OvpnImport.Failed(source, listing.failure)
                 OvpnListing.Cancelled -> OvpnImport.Idle
@@ -218,12 +226,44 @@ class ProfileEditorViewModel(
         }
     }
 
+    /** Pide otra vez la lista abierta. Si falla o se cierra el inicio de sesión, sigue la que había. */
+    fun refreshOvpnServers() {
+        val current = state.value
+        val importer = ovpnImporter ?: return
+        val choosing = current.idleChoosing() ?: return
+        requestOvpn(current, choosing.copy(refreshing = true, failure = null), denied = { choosing.copy(failure = it) }) { route ->
+            when (val listing = importer.refresh(choosing.source, route)) {
+                is OvpnListing.Ready -> OvpnImport.Choosing(choosing.source, listing.servers)
+                is OvpnListing.Failed -> choosing.copy(failure = listing.failure)
+                OvpnListing.Cancelled -> choosing.copy(failure = null)
+            }
+        }
+    }
+
+    /** Borra del dispositivo la cuenta del proveedor de la lista abierta y la cierra. El formulario y los perfiles no cambian. */
+    fun forgetOvpnAccount() {
+        val importer = ovpnImporter ?: return
+        val choosing = state.value.idleChoosing() ?: return
+        state.update { it.copy(ovpnImport = OvpnImport.Idle) }
+        ovpnJob = viewModelScope.launch {
+            val forgotten = importer.forgetAccount(choosing.source)
+            ensureActive()
+            if (forgotten) return@launch
+            // Se vuelve a la lista, para intentarlo otra vez, salvo que ya se esté pidiendo otra cosa.
+            state.update {
+                if (it.ovpnImport == OvpnImport.Idle) it.copy(ovpnImport = choosing.copy(failure = OvpnImportFailure.ForgetFailed)) else it
+            }
+        }
+    }
+
+    /** La lista abierta, si no hay nada pidiéndose desde ella. */
+    private fun ProfileEditorUiState.idleChoosing(): OvpnImport.Choosing? = (ovpnImport as? OvpnImport.Choosing)?.takeUnless { it.isBusy }
+
     /** Baja el archivo de [server] y lo pone en el formulario con sus credenciales, en lugar de las que hubiera. */
     fun downloadOvpn(server: OvpnServer) {
         val current = state.value
         val importer = ovpnImporter ?: return
-        val choosing = current.ovpnImport as? OvpnImport.Choosing ?: return
-        if (choosing.downloading != null) return
+        val choosing = current.idleChoosing() ?: return
         requestOvpn(current, choosing.copy(downloading = server, failure = null), denied = { choosing.copy(failure = it) }) { route ->
             when (val download = importer.download(choosing.source, server, route)) {
                 is OvpnDownload.Ready -> {
@@ -241,11 +281,12 @@ class ProfileEditorViewModel(
 
     /**
      * Muestra [running] mientras [request] pide algo a un proveedor, y después lo que devuelva. Si se cancela, [request] no
-     * vuelve y no cambia nada.
+     * vuelve y no cambia nada. Lo que dé [offline] se muestra sin pedir nada: ni red ni permiso para la red local.
      */
     private fun requestOvpn(
         current: ProfileEditorUiState,
         running: OvpnImport,
+        offline: suspend () -> OvpnImport? = { null },
         denied: (OvpnImportFailure) -> OvpnImport,
         request: suspend (OvpnRoute) -> OvpnImport,
     ) {
@@ -258,9 +299,11 @@ class ProfileEditorViewModel(
         val route = OvpnRoute.Profile(proxy, current.password, currentSettings())
         state.update { it.copy(ovpnImport = running) }
         ovpnJob = viewModelScope.launch {
-            val granted = localNetworkPermission.request()
-            ensureActive()
-            val outcome = if (granted) request(route) else denied(OvpnImportFailure.LocalNetworkDenied)
+            val outcome = offline() ?: run {
+                val granted = localNetworkPermission.request()
+                ensureActive()
+                if (granted) request(route) else denied(OvpnImportFailure.LocalNetworkDenied)
+            }
             state.update { it.copy(ovpnImport = outcome) }
         }
     }

@@ -90,6 +90,12 @@ Obtener el `.ovpn` de un proveedor:
 |---|---|---|---|
 | ![](../../shared/test@jvm/snapshots/macos/profile-editor/phone-providers.png) | ![](../../shared/test@jvm/snapshots/macos/profile-editor/phone-providers-failed.png) | ![](../../shared/test@jvm/snapshots/macos/profile-editor/phone-ovpn-countries.png) | ![](../../shared/test@jvm/snapshots/macos/profile-editor/phone-ovpn-servers-downloading.png) |
 
+Con la cuenta guardada, la lista se abre sin iniciar sesión:
+
+| Actualizando la lista | Sin la carga, que caduca a la hora |
+|---|---|
+| ![](../../shared/test@jvm/snapshots/macos/profile-editor/phone-ovpn-countries-refreshing.png) | ![](../../shared/test@jvm/snapshots/macos/profile-editor/phone-ovpn-servers-without-load.png) |
+
 ## Registro
 
 | En vivo | En pausa, solo avisos y errores | Vacío |

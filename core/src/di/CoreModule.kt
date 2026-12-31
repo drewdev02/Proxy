@@ -10,6 +10,7 @@ import org.uci.proxy.core.common.IdGenerator
 import org.uci.proxy.core.common.RandomIdGenerator
 import org.uci.proxy.core.data.StoredActiveProfileStore
 import org.uci.proxy.core.data.StoredNameServiceStatusRepository
+import org.uci.proxy.core.data.StoredOvpnAccountStore
 import org.uci.proxy.core.data.StoredProfileRepository
 import org.uci.proxy.core.data.StoredSettingsRepository
 import org.uci.proxy.core.log.LogBuffer
@@ -17,6 +18,7 @@ import org.uci.proxy.core.net.KtorTcpConnector
 import org.uci.proxy.core.port.ActiveProfileStore
 import org.uci.proxy.core.port.NameServiceReporter
 import org.uci.proxy.core.port.NameServiceStatusRepository
+import org.uci.proxy.core.port.OvpnAccountStore
 import org.uci.proxy.core.port.ProfileRepository
 import org.uci.proxy.core.port.SettingsRepository
 import org.uci.proxy.core.port.TcpConnector
@@ -61,6 +63,8 @@ val coreModule = module {
     singleOf(::StoredActiveProfileStore) { bind<ActiveProfileStore>() }
     // Cómo le fue a cada servicio de nombres para IP públicas, para mostrarlo en Ajustes.
     single<NameServiceStatusRepository> { StoredNameServiceStatusRepository(get(), get()) }
+    // Las cuentas de los proveedores de .ovpn: credenciales en el almacén seguro y listado en el de caché.
+    single<OvpnAccountStore> { StoredOvpnAccountStore(inject(CACHE_STORE), get(), get(), get(), get()) }
     singleOf(::IpNameServiceValidator)
     // Quien se entera de qué servicio de nombres funcionó: por defecto, el repositorio de este mismo proceso. El motor de
     // escritorio, que corre aparte, lo sustituye por uno que avisa a la ventana.

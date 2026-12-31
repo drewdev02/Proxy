@@ -1,7 +1,14 @@
 package org.uci.proxy.profile
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import org.uci.proxy.core.common.AppDispatchers
+import org.uci.proxy.core.data.StoredOvpnAccountStore
+import org.uci.proxy.core.fakes.InMemoryKeyValueStore
+import org.uci.proxy.core.fakes.InMemorySecretStore
+import org.uci.proxy.core.port.Logger
 import org.uci.proxy.core.port.OvpnAccess
+import org.uci.proxy.core.port.OvpnAccountStore
 import org.uci.proxy.core.port.OvpnCatalog
 import org.uci.proxy.core.port.OvpnCredentials
 import org.uci.proxy.core.port.OvpnFetch
@@ -25,6 +32,17 @@ internal val validOvpn = "client\ndev tun\nproto tcp\nremote 192.0.2.10 443\naut
     "<tls-crypt>\n-----BEGIN OpenVPN Static key V1-----\n" +
     (0 until 16).joinToString("\n") { "00112233445566778899aabbccddeeff" } +
     "\n-----END OpenVPN Static key V1-----\n</tls-crypt>\n"
+
+/** La cuenta de cada proveedor en los almacenes de verdad, sobre memoria: lo que ven varios editores seguidos. */
+internal class OvpnStorage(logger: Logger) {
+    val cache = InMemoryKeyValueStore()
+    val secrets = InMemorySecretStore()
+    private var saves = 0
+    val store: OvpnAccountStore =
+        StoredOvpnAccountStore(lazyOf(cache), secrets, ids = { "marca-${++saves}" }, AppDispatchers(UnconfinedTestDispatcher()), logger)
+
+    val isEmpty: Boolean get() = cache.values.isEmpty() && secrets.secrets.isEmpty()
+}
 
 internal class TestProvider(override val id: String, override val name: String, override val access: OvpnAccess) : OvpnProvider
 

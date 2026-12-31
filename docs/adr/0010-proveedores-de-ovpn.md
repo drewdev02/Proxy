@@ -17,7 +17,7 @@ da el archivo sin sesión, pero el listado de servidores y las credenciales de O
   `BrowserLogin` (API tras iniciar sesión en un navegador). Solo las dos últimas llevan un `OvpnCatalog`.
 - **Mismo reparto que la cuota ([ADR 0005](0005-cuota-uci-en-core-y-cliente-http-en-shared.md)):** `ProtonApi` (rutas,
   cabeceras y lectura) en `core`, y `ProtonOvpnProvider` y `OvpnHttp`, con Ktor, en `shared`.
-- **La sesión son las cookies del navegador y vive solo en memoria.** `toString()` no enseña sesión ni credenciales, los
+- **La sesión son las cookies del navegador y vive solo en memoria;** no se guarda nunca. `toString()` no enseña sesión ni credenciales, los
   mensajes de error no citan la respuesta y no se sigue ninguna redirección.
 - **Puede haber varias sesiones de Proton a la vez,** porque da una cookie `AUTH-` antes de iniciar sesión. Se prueban, las
   últimas primero y cuatro como mucho, solo mientras Proton rechace la sesión (401, o 403 con su código en el JSON); al
@@ -25,9 +25,29 @@ da el archivo sin sesión, pero el listado de servidores y las credenciales de O
 - **La ruta va en cada petición:** `Direct` o por el proxy de un perfil. Para lo segundo se reutiliza `LocalConnectProxy`,
   que ya sabía salir con NTLM para Tailscale; `LocalProxyGateway` lo abre solo mientras dura la petición.
 - **El editor lo pide con `OvpnImporter`**, uno por formulario: inicia sesión, lee credenciales y servidores y cierra
-  siempre la sesión, también al fallar o cancelar. El listado y las credenciales quedan en memoria mientras el editor siga
-  abierto; el archivo se baja después sin sesión, y de su comentario se toma solo el sufijo que Proton pide por servidor
+  siempre la sesión, también al fallar o cancelar. El archivo se baja después sin sesión, y de su comentario se toma solo el sufijo que Proton pide por servidor
   (`+b:0`), porque el usuario que lo acompaña es de relleno. Se añade al de la cuenta.
+
+### Lo que se guarda de la cuenta
+
+Con `OvpnAccountStore` (puerto; `StoredOvpnAccountStore` en `data`), para no iniciar sesión cada vez que se abre el editor:
+
+| Qué | Dónde | Clave |
+|---|---|---|
+| Usuario y contraseña de OpenVPN y nivel del plan | `SecretStore` | `ovpn.<proveedor>.credentials` |
+| Servidores del plan y fecha | `KeyValueStore` de caché (`CACHE_STORE`) | `ovpn.<proveedor>.catalog` |
+
+- **La caché va en un archivo aparte.** 1700 servidores ocupan cientos de KB. Los tres `KeyValueStore` admiten ese tamaño,
+  pero el archivo de ajustes se lee al arrancar y, en escritorio y Android, se reescribe entero con cada cambio. El de
+  caché solo se abre al usar un proveedor: `cache.properties` en escritorio, `proxyuci.cache` en Android y la suite
+  `org.uci.proxy.cache` en iOS.
+- **Las dos partes llevan versión y la misma marca,** nueva en cada guardado. Si falta una, no coinciden, están dañadas o
+  son de otra versión, no hay cuenta y se borra lo que quede. Al cambiar el formato se sube la versión, sin migración.
+- **El listado caduca a los 7 días** y la carga deja de mostrarse a la hora. Una fecha futura cuenta como caducada.
+- **«Actualizar» sustituye la cuenta solo al terminar bien,** con la sesión ya cerrada. «Olvidar cuenta» y una
+  `InvalidSession` al descargar borran las dos partes. Los perfiles guardados tienen su copia y no cambian.
+- **Un fallo del almacén no corta nada:** se registra solo la clase de la excepción, porque su mensaje podría citar lo
+  guardado, y se sigue en memoria. Solo se avisa si falla «Olvidar cuenta», porque entonces quedan datos en el equipo.
 
 ### El inicio de sesión en Android
 
@@ -51,6 +71,9 @@ da el archivo sin sesión, pero el listado de servidores y las credenciales de O
   humana de Proton, y a pedir la contraseña de la cuenta.
 - **Hacerse pasar por una app oficial** en `x-pm-appversion`: `Other` funciona.
 - **Que Ktor hable con el proxy del perfil:** sus motores no hacen NTLM ni piden las IP por nombre.
+
+- **Guardar la sesión,** que ahorraría también el inicio de sesión de cada semana: da acceso a la cuenta entera, no solo a
+  la VPN.
 
 ## Consecuencias
 

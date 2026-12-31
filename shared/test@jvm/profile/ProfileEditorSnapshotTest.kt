@@ -85,7 +85,7 @@ class ProfileEditorSnapshotTest {
         ),
     )
 
-    private val source = OvpnSource("vpn", "Mi VPN")
+    private val source = OvpnSource("vpn", "Mi VPN", hasAccount = true)
     private val servers = listOf(
         OvpnServer("1", "NL-FREE#12", "NL", "Ámsterdam", load = 18),
         OvpnServer("2", "NL-FREE#46", "NL", "Róterdam", load = 57),
@@ -128,6 +128,8 @@ class ProfileEditorSnapshotTest {
         val failed = OvpnImport.Choosing(source, servers, failure = OvpnImportFailure.Fetch(OvpnFetch.NoServer("2001")))
         mapOf(
             "countries" to (OvpnImport.Choosing(source, servers) to null),
+            "countries-refreshing" to (OvpnImport.Choosing(source, servers, refreshing = true) to null),
+            "servers-without-load" to (OvpnImport.Choosing(source, servers.map { it.copy(load = null) }) to "NL"),
             "servers-downloading" to (downloading to "NL"),
             "servers-failed" to (failed to "NL"),
         ).forEach { (name, content) ->

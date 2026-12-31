@@ -84,6 +84,9 @@
     <string name="profile_ovpn_source_web">Abrir la web de %1$s</string>
     <string name="profile_ovpn_source_web_failed">No se pudo abrir la página: %1$s</string>
     <string name="profile_ovpn_source_loading">Conectando con %1$s…</string>
+    <string name="profile_ovpn_source_storage">Las credenciales de la VPN se guardan en el almacén seguro del sistema. La sesión no se guarda.</string>
+    <string name="profile_ovpn_refresh">Actualizar</string>
+    <string name="profile_ovpn_forget">Olvidar cuenta</string>
     <string name="profile_ovpn_country_title">Elige un país</string>
     <string name="profile_ovpn_country_search">Buscar país</string>
     <string name="profile_ovpn_country_none">Ningún país coincide</string>
