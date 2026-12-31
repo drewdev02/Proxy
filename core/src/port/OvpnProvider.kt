@@ -85,8 +85,8 @@ class OvpnSession(val cookies: Map<String, String>) {
 class OvpnFile(
     val fileName: String,
     val text: String,
-    /** El usuario de OpenVPN que el archivo dice que hay que usar con este servidor, o null si no lo dice. */
-    val username: String?,
+    /** Lo que hay que añadir a [OvpnCredentials.username] para usar este servidor; null si nada. */
+    val usernameSuffix: String?,
 ) {
     override fun toString() = "OvpnFile($fileName)"
 }

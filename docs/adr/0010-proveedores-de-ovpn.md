@@ -26,7 +26,8 @@ da el archivo sin sesión, pero el listado de servidores y las credenciales de O
   que ya sabía salir con NTLM para Tailscale; `LocalProxyGateway` lo abre solo mientras dura la petición.
 - **El editor lo pide con `OvpnImporter`**, uno por formulario: inicia sesión, lee credenciales y servidores y cierra
   siempre la sesión, también al fallar o cancelar. El listado y las credenciales quedan en memoria mientras el editor siga
-  abierto; el archivo se baja después sin sesión, así que el usuario va sin el sufijo que Proton añade por servidor.
+  abierto; el archivo se baja después sin sesión, y de su comentario se toma solo el sufijo que Proton pide por servidor
+  (`+b:0`), porque el usuario que lo acompaña es de relleno. Se añade al de la cuenta.
 
 ### El inicio de sesión en Android
 

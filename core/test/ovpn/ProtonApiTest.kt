@@ -89,19 +89,19 @@ class ProtonApiTest {
     }
 
     @Test
-    fun `the user name comes from the comment of the file`() {
+    fun `the suffix of the user name comes from the comment of the file`() {
         val text = ovpn(comment = "# Please use \"ana123+b:0\" as the username")
         val file = success(ProtonApi.file(server, 200, text))
 
-        assertEquals("ana123+b:0", file.username)
+        assertEquals("+b:0", file.usernameSuffix)
         assertEquals(text, file.text)
         assertEquals("proton-US-FREE-46.ovpn", file.fileName)
     }
 
     @Test
-    fun `without the comment there is no user name`() {
-        assertNull(success(ProtonApi.file(server, 200, ovpn())).username)
-        assertNull(ProtonApi.suggestedUsername("setenv X Please use \"ana\"\n# Please use \"\""), "solo cuenta un comentario con un usuario")
+    fun `without the comment there is no suffix`() {
+        assertNull(success(ProtonApi.file(server, 200, ovpn())).usernameSuffix)
+        assertNull(ProtonApi.usernameSuffix("setenv X Please use \"ana+b:0\"\n# Please use \"ana\""), "solo cuenta un comentario con un sufijo")
     }
 
     @Test
@@ -157,7 +157,7 @@ class ProtonApiTest {
             OvpnSession(mapOf("AUTH-uid1" to "secreto")),
             OvpnCredentials("usuario-secreto", "secreto", 0),
             OvpnFetch.Success(OvpnCredentials("usuario-secreto", "secreto", 0)),
-            OvpnFile("a.ovpn", "texto secreto", "usuario-secreto"),
+            OvpnFile("a.ovpn", "texto secreto", "+b:0"),
             OvpnRoute.Profile(profile, "secreto", AppSettings()),
         ).joinToString()
 

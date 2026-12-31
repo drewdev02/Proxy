@@ -67,7 +67,7 @@ data class VpnDraft(
     fun withProviderFile(file: OvpnFile, credentials: OvpnCredentials): VpnDraft {
         val loaded = withOvpnFile(file.fileName, file.text)
         if (loaded.fileError != null) return loaded
-        return loaded.copy(username = file.username ?: credentials.username, password = credentials.password)
+        return loaded.copy(username = credentials.username + file.usernameSuffix.orEmpty(), password = credentials.password)
     }
 
     /** Los secretos guardados del perfil, que se leen aparte y llegan después de lo demás. */

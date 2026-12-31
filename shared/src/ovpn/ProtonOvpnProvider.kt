@@ -50,15 +50,11 @@ class ProtonOvpnProvider(private val http: OvpnHttp) :
             ?: NO_SESSION
     }
 
-    /**
-     * Con sesión, el archivo dice además qué usuario usar con ese servidor. Proton lo da también a una sesión sin iniciar,
-     * pero sin ese usuario: si falta, se prueba con las demás.
-     */
     override suspend fun download(server: OvpnServer, session: OvpnSession?, route: OvpnRoute) =
         if (session == null) {
             http.fetch(route, { config(server) }) { status, body -> ProtonApi.file(server, status, body) }
         } else {
-            signedIn(session, route, ProtonApi.CONFIG, address = { config(server) }, complete = { it.username != null }) { status, body -> ProtonApi.file(server, status, body) }
+            signedIn(session, route, ProtonApi.CONFIG, address = { config(server) }) { status, body -> ProtonApi.file(server, status, body) }
         }
 
     private fun HttpRequestBuilder.config(server: OvpnServer) {
@@ -70,7 +66,7 @@ class ProtonOvpnProvider(private val http: OvpnHttp) :
 
     /**
      * Pide [path] con cada sesión que traiga [session], de una en una, hasta la primera que valga. Solo se pasa a la
-     * siguiente si Proton rechazó la sesión, o si lo que dio no está [complete]; cualquier otro fallo se devuelve tal cual.
+     * siguiente si Proton rechazó la sesión; cualquier otro resultado se devuelve tal cual.
      */
     private suspend fun <T> signedIn(
         session: OvpnSession?,
@@ -78,10 +74,8 @@ class ProtonOvpnProvider(private val http: OvpnHttp) :
         path: String,
         // No `build`: lo taparía el método de HttpRequestBuilder.
         address: HttpRequestBuilder.() -> Unit = { url(ProtonApi.BASE_URL + path) },
-        complete: (T) -> Boolean = { true },
         read: (Int, String) -> OvpnFetch<T>,
     ): OvpnFetch<T> {
-        var incomplete: OvpnFetch<T>? = null
         var rejected: OvpnFetch<T> = NO_SESSION
         for (headers in session?.let(ProtonApi::sessionHeaders).orEmpty().take(MAX_SESSIONS)) {
             val result = http.fetch(
@@ -92,14 +86,10 @@ class ProtonOvpnProvider(private val http: OvpnHttp) :
                 },
                 read,
             )
-            when {
-                result is OvpnFetch.InvalidSession -> rejected = result
-                result is OvpnFetch.Success && !complete(result.value) -> incomplete = incomplete ?: result
-                // Con un resultado incompleto en la mano, un fallo posterior no lo estropea.
-                else -> return if (result is OvpnFetch.Success) result else incomplete ?: result
-            }
+            if (result !is OvpnFetch.InvalidSession) return result
+            rejected = result
         }
-        return incomplete ?: rejected
+        return rejected
     }
 
     private companion object {

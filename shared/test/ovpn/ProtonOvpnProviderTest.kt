@@ -90,9 +90,13 @@ class ProtonOvpnProviderTest {
 
     @Test
     fun `a download without a session sends no session headers and encodes the id`() = runTest {
-        val result = answering(ovpn).download(server, session = null, OvpnRoute.Direct)
+        // Sin sesión, Proton pone un usuario de relleno: de él solo vale el sufijo.
+        val anonymous = ovpn.replace("ana123", "vpn_username")
+        val result = answering(anonymous).download(server, session = null, OvpnRoute.Direct)
 
-        assertEquals(ovpn, assertIs<OvpnFetch.Success<OvpnFile>>(result).value.text)
+        val file = assertIs<OvpnFetch.Success<OvpnFile>>(result).value
+        assertEquals(anonymous, file.text)
+        assertEquals("+b:0", file.usernameSuffix)
         val request = requests.single()
         assertEquals("/api/vpn/v1/config", request.url.encodedPath)
         assertEquals("LogicalID=a%2Bb%2Fc%3D%3D&Country=US&Platform=Linux&Protocol=tcp", request.url.encodedQuery)
@@ -101,10 +105,10 @@ class ProtonOvpnProviderTest {
     }
 
     @Test
-    fun `a download with a session sends it and brings the user name`() = runTest {
+    fun `a download with a session sends it`() = runTest {
         val result = answering(ovpn).download(server, session, OvpnRoute.Direct)
 
-        assertEquals("ana123+b:0", assertIs<OvpnFetch.Success<OvpnFile>>(result).value.username)
+        assertEquals("+b:0", assertIs<OvpnFetch.Success<OvpnFile>>(result).value.usernameSuffix)
         assertEquals("AUTH-uid1=valor", requests.single().headers[HttpHeaders.Cookie])
         assertEquals("US", requests.single().url.parameters["Country"])
     }
@@ -237,17 +241,6 @@ class ProtonOvpnProviderTest {
         }
         assertIs<OvpnFetch.Unreachable>(offline.credentials(sessions("a", "b"), OvpnRoute.Direct))
         assertEquals(1, tries)
-    }
-
-    @Test
-    fun `the download prefers the session that brings the user name`() = runTest {
-        val anonymous = HttpStatusCode.OK to ovpn.substringAfter('\n')
-        val both = answeringEach("buena" to (HttpStatusCode.OK to ovpn), "vieja" to anonymous)
-        assertEquals("ana123+b:0", assertIs<OvpnFetch.Success<OvpnFile>>(both.download(server, sessions("buena", "vieja"), OvpnRoute.Direct)).value.username)
-
-        // Si ninguna lo trae, el archivo sigue valiendo.
-        val none = answeringEach("caducada" to unauthorized, "vieja" to anonymous)
-        assertNull(assertIs<OvpnFetch.Success<OvpnFile>>(none.download(server, sessions("caducada", "vieja"), OvpnRoute.Direct)).value.username)
     }
 
     @Test

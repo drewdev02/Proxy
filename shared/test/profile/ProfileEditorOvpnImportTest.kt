@@ -83,7 +83,7 @@ class ProfileEditorOvpnImportTest : MainDispatcherTest() {
 
         assertEquals(OvpnImport.Idle, state.ovpnImport)
         assertEquals("nl.ovpn", state.vpn.fileName)
-        assertEquals("usuario-vpn", state.vpn.username, "el archivo no dice otro")
+        assertEquals("usuario-vpn", state.vpn.username, "el archivo no pide sufijo")
         assertEquals(VPN_PASSWORD, state.vpn.password)
         assertEquals(RouteExit.VPN, state.routing.newRuleExit)
         viewModel.save()
@@ -91,8 +91,8 @@ class ProfileEditorOvpnImportTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `the username of the file wins over the one of the account`() {
-        catalog.file = { OvpnFetch.Success(OvpnFile("nl.ovpn", validOvpn, username = "usuario-vpn+b:1")) }
+    fun `the suffix the file asks for is added to the username of the account`() {
+        catalog.file = { OvpnFetch.Success(OvpnFile("nl.ovpn", validOvpn, usernameSuffix = "+b:1")) }
         openList()
 
         viewModel.downloadOvpn(freeServer)
@@ -114,7 +114,7 @@ class ProfileEditorOvpnImportTest : MainDispatcherTest() {
 
     @Test
     fun `a file this client cannot use keeps the credentials that were written`() {
-        catalog.file = { OvpnFetch.Success(OvpnFile("mal.ovpn", "client\ndev tap\n", username = null)) }
+        catalog.file = { OvpnFetch.Success(OvpnFile("mal.ovpn", "client\ndev tap\n", usernameSuffix = null)) }
         openList()
         viewModel.updateVpnUsername("anterior")
 

@@ -80,22 +80,22 @@ object ProtonApi {
             // Una página o un JSON no son un perfil que no sirva, sino otra cosa.
             if (body.lineSequence().none { it.trim() == "client" }) return@answer null
             parseOvpn(body)
-            OvpnFile(fileName(server), body, suggestedUsername(body))
+            OvpnFile(fileName(server), body, usernameSuffix(body))
         }
     } catch (e: OvpnConfigException) {
         OvpnFetch.UnusableFile(e.error, e.error.toString())
     }
 
     /**
-     * El usuario que Proton escribe en un comentario del `.ovpn` (`Please use "<usuario><sufijo>"`) si se bajó con sesión:
-     * el sufijo elige la IP de salida del servidor. Null si no está; no se inventa.
+     * El sufijo del usuario que Proton escribe en un comentario del `.ovpn` (`Please use "<usuario>+b:0"`): elige la IP de
+     * salida del servidor. Del usuario no se hace caso: sin sesión es uno de relleno (`vpn_username`). Null si no está.
      */
-    fun suggestedUsername(ovpn: String): String? = ovpn.lineSequence()
+    fun usernameSuffix(ovpn: String): String? = ovpn.lineSequence()
         .map { it.trim() }
         .filter { it.startsWith("#") || it.startsWith(";") }
-        .firstNotNullOfOrNull { USERNAME.find(it)?.groupValues?.get(1) }
+        .firstNotNullOfOrNull { USERNAME_SUFFIX.find(it)?.groupValues?.get(1) }
 
-    private val USERNAME = Regex("""Please use "([^"\s]+)"""", RegexOption.IGNORE_CASE)
+    private val USERNAME_SUFFIX = Regex("""Please use "[^"\s+]+(\+[^"\s]+)"""", RegexOption.IGNORE_CASE)
 
     /** `US-FREE#46` → `proton-US-FREE-46.ovpn`. */
     private fun fileName(server: OvpnServer) =

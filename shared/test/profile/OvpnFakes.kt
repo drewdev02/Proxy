@@ -32,7 +32,7 @@ internal class TestProvider(override val id: String, override val name: String, 
 internal class FakeOvpnCatalog : OvpnCatalog {
     var servers: () -> OvpnFetch<List<OvpnServer>> = { OvpnFetch.Success(listOf(freeServer, paidServer)) }
     var credentials: (OvpnSession?) -> OvpnFetch<OvpnCredentials> = { OvpnFetch.Success(OvpnCredentials("usuario-vpn", VPN_PASSWORD, maxTier = 0)) }
-    var file: () -> OvpnFetch<OvpnFile> = { OvpnFetch.Success(OvpnFile("nl.ovpn", validOvpn, username = null)) }
+    var file: () -> OvpnFetch<OvpnFile> = { OvpnFetch.Success(OvpnFile("nl.ovpn", validOvpn, usernameSuffix = null)) }
     var closed: () -> OvpnFetch<Unit> = { OvpnFetch.Success(Unit) }
 
     /** Con ellas, la petición queda en curso hasta completarlas. */
