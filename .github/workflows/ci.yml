@@ -31,12 +31,17 @@ jobs:
     timeout-minutes: 10
     env:
       KTLINT_VERSION: "2.0.0"
-      KTLINT_SHA256: 78c02e7af9127883b76fe691ff6607d140b4d6fcb09f3d19847fa111fe96c4f0
+      KTLINT_SHA256: 863fb449dff3d682a28eef9d00efec86e7da80228a413a11d235eda7472478e5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      # La versión para la JVM: el binario nativo de Linux de la 2.0.0 falla al arrancar en el ejecutor.
       - name: Instalar ktlint
         run: |
-          curl -sSLf -o ktlint "https://github.com/ktlint/ktlint/releases/download/$KTLINT_VERSION/ktlint_linux-x86-64"
+          curl -sSLf -o ktlint "https://github.com/ktlint/ktlint/releases/download/$KTLINT_VERSION/ktlint"
           echo "$KTLINT_SHA256  ktlint" | sha256sum -c -
           chmod +x ktlint && sudo mv ktlint /usr/local/bin/
       - name: Revisar el formato
