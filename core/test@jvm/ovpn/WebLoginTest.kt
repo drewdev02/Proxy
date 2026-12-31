@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.uci.proxy.core.common.AppDispatchers
 import org.uci.proxy.core.fakes.FakeProxyConnector
 import org.uci.proxy.core.fakes.RecordingLogger
@@ -320,7 +321,11 @@ class WebLoginTest {
         val result = assertIs<OvpnLoginResult.Failed>(signIn(profile) { true }.await())
 
         assertTrue("rechazó sus credenciales" in result.message, result.message)
-        assertTrue(runCatching { Socket(InetAddress.getLoopbackAddress(), port).close() }.isFailure, "el proxy local sigue abierto")
+        // El selector de Ktor suelta el puerto en su siguiente vuelta, poco después de cerrar.
+        val closed = withTimeoutOrNull(5.seconds) {
+            while (runCatching { Socket(InetAddress.getLoopbackAddress(), port).close() }.isSuccess) delay(50)
+        }
+        assertTrue(closed != null, "el proxy local sigue abierto")
     }
 
     @Test

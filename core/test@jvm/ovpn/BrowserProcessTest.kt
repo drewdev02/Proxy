@@ -19,6 +19,9 @@ class BrowserProcessTest {
         children.toString(),
     )
 
+    private fun isJava(handle: ProcessHandle) =
+        handle.info().command().map { Path.of(it).fileName.toString().substringBefore('.') == "java" }.orElse(false)
+
     @Test
     fun `stopping it also stops its children and nothing else`() = runBlocking {
         val other = JvmBrowserProcess.start(command(children = 0))
@@ -28,7 +31,8 @@ class BrowserProcessTest {
             val child = withTimeout(20.seconds) {
                 var found: ProcessHandle? = null
                 while (found == null) {
-                    found = handle.children().findFirst().orElse(null)
+                    // En Windows el sistema le cuelga además un conhost.exe, que no lanzó nadie de aquí.
+                    found = handle.children().filter { isJava(it) }.findFirst().orElse(null)
                     delay(50)
                 }
                 found
@@ -37,7 +41,8 @@ class BrowserProcessTest {
             process.stop(graceMs = 0)
 
             withTimeout(10.seconds) { process.awaitExit() }
-            assertFalse(process.isAlive || child.isAlive)
+            assertFalse(process.isAlive, "el proceso sigue vivo")
+            assertFalse(child.isAlive, "su hijo sigue vivo: ${child.info()}")
             assertTrue(other.isAlive)
         } finally {
             process.stop(0)
