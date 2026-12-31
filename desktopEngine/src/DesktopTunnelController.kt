@@ -106,7 +106,12 @@ class DesktopTunnelController(
 
     override suspend fun connect(profileId: String) {
         connectLock.withLock {
-            if (session?.isActive == true || !scope.isActive) return
+            session?.takeIf { it.isActive }?.let { running ->
+                if (mutableState.value !is TunnelState.Disconnected && mutableState.value !is TunnelState.Failed) return
+                // Ya publicó su final y solo le queda terminar: quien conecta al ver «Desconectado» no puede quedarse sin sesión.
+                running.join()
+            }
+            if (!scope.isActive) return
             val profile = profiles.profiles.value.firstOrNull { it.id == profileId }
             if (profile == null) {
                 mutableState.value = TunnelState.Failed(TunnelFailure.ProfileNotFound)
