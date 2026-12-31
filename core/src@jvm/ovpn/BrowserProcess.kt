@@ -31,6 +31,8 @@ internal class JvmBrowserProcess private constructor(private val process: Proces
         left.forEach { it.destroy() }
         if (!awaitEnd(left, KILL_WAIT_MS)) left.forEach { it.destroyForcibly() }
         awaitEnd(left, KILL_WAIT_MS)
+        // En Windows, `ProcessHandle` da por muerto al que aún está terminando; `Process` espera a que acabe del todo.
+        process.waitFor(KILL_WAIT_MS, TimeUnit.MILLISECONDS)
     }
 
     private fun awaitEnd(handles: List<ProcessHandle>, limitMs: Long): Boolean {
