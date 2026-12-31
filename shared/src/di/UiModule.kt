@@ -10,6 +10,7 @@ import org.uci.proxy.connection.ConnectionViewModel
 import org.uci.proxy.connection.TunnelShortcuts
 import org.uci.proxy.core.data.StoredQuotaStore
 import org.uci.proxy.core.ovpn.OvpnProviders
+import org.uci.proxy.core.port.OvpnLogin
 import org.uci.proxy.core.port.QuotaNotifier
 import org.uci.proxy.core.port.QuotaStore
 import org.uci.proxy.core.port.UciQuotaService
@@ -57,6 +58,8 @@ val uiModule = module {
     single { OvpnHttp(get(), get()) }
     singleOf(::ProtonOvpnProvider)
     single { OvpnProviders(listOf(get<ProtonOvpnProvider>())) }
+    // Cada plataforma que sabe mostrar la web de un servicio lo sustituye.
+    single<OvpnLogin> { OvpnLogin.None }
     // Cómo dejó la persona la barra lateral del escritorio (completa, en iconos u oculta, y su ancho).
     single { SidebarSettings(get()) }
     // Conectar y desconectar desde el menú de la app en el escritorio.
